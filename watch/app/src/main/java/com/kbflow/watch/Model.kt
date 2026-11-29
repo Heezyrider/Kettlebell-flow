@@ -30,6 +30,9 @@ data class Config(
     val rounds: Int = 5,
     val restSec: Int = 150,
     val delaySec: Int = 5,
+    /** Which of the phone's sequences this is, once synced. */
+    val sequenceId: String = "default",
+    val sequenceName: String = "Kettlebell Flow",
 )
 
 /** One finished workout. Field names match the phone app's log. */
@@ -42,6 +45,12 @@ data class LogEntry(
     val minutes: Int,
     /** 1 = very easy ... 6 = max effort; null when the rating was skipped. */
     val difficulty: Int?,
+    val sequenceId: String = "default",
+    val sequenceName: String = "Kettlebell Flow",
+    /** Which device logged it. */
+    val source: String = "watch",
+    /** Set when edited; the later edit wins when devices sync. */
+    val updatedAt: Long? = null,
 )
 
 val DIFFICULTY_LABELS = listOf("Very easy", "Easy", "Moderate", "Hard", "Very hard", "Max effort")
@@ -67,9 +76,9 @@ fun dayStreak(log: List<LogEntry>, now: Long, zone: ZoneId = ZoneId.systemDefaul
     return streak
 }
 
-/** True when the last EASY_RUN workouts were all completed at the current round count and rated easy. */
-fun shouldSuggestRound(log: List<LogEntry>, currentRounds: Int): Boolean {
-    val recent = log.takeLast(EASY_RUN)
+/** True when the last EASY_RUN workouts of this sequence were all completed at the current round count and rated easy. */
+fun shouldSuggestRound(log: List<LogEntry>, currentRounds: Int, sequenceId: String = "default"): Boolean {
+    val recent = log.filter { it.sequenceId == sequenceId }.takeLast(EASY_RUN)
     return recent.size == EASY_RUN && recent.all {
         it.difficulty != null && it.difficulty <= EASY_MAX && it.plannedRounds == currentRounds && it.rounds >= it.plannedRounds
     }
@@ -78,7 +87,7 @@ fun shouldSuggestRound(log: List<LogEntry>, currentRounds: Int): Boolean {
 fun formatTime(totalSec: Int): String = "%d:%02d".format(totalSec / 60, totalSec % 60)
 
 /** Settings and the workout log, kept on the watch. */
-class Store(context: Context) {
+class Store(private val context: Context) {
     private val prefs = context.getSharedPreferences("kbflow", Context.MODE_PRIVATE)
 
     fun loadConfig(): Config = runCatching {
@@ -88,13 +97,17 @@ class Store(context: Context) {
             val s = arr.getJSONObject(i)
             Exercise.byId(s.getString("exercise"))?.let { Step(it, s.getInt("reps"), s.optBoolean("enabled", true)) }
         }
-        Config(steps.ifEmpty { Config().steps }, o.getInt("rounds"), o.getInt("restSec"), o.getInt("delaySec"))
+        Config(
+            steps.ifEmpty { Config().steps }, o.getInt("rounds"), o.getInt("restSec"), o.getInt("delaySec"),
+            o.optString("sequenceId", "default"), o.optString("sequenceName", "Kettlebell Flow"),
+        )
     }.getOrDefault(Config())
 
     fun saveConfig(c: Config) {
         val steps = JSONArray()
         c.steps.forEach { steps.put(JSONObject().put("exercise", it.exercise.id).put("reps", it.reps).put("enabled", it.enabled)) }
         val o = JSONObject().put("steps", steps).put("rounds", c.rounds).put("restSec", c.restSec).put("delaySec", c.delaySec)
+            .put("sequenceId", c.sequenceId).put("sequenceName", c.sequenceName)
         prefs.edit().putString("config", o.toString()).apply()
     }
 
@@ -105,16 +118,25 @@ class Store(context: Context) {
             LogEntry(
                 o.getString("id"), o.getLong("at"), o.getInt("rounds"), o.getInt("plannedRounds"),
                 o.getInt("reps"), o.getInt("minutes"), if (o.has("difficulty")) o.getInt("difficulty") else null,
+                o.optString("sequenceId", "default"), o.optString("sequenceName", "Kettlebell Flow"),
+                o.optString("source", "watch"), if (o.has("updatedAt")) o.getLong("updatedAt") else null,
             )
         }
     }.getOrDefault(emptyList())
 
-    fun addLog(e: LogEntry) {
-        val arr = JSONArray(prefs.getString("log", "[]"))
-        val o = JSONObject().put("id", e.id).put("at", e.at).put("rounds", e.rounds).put("plannedRounds", e.plannedRounds)
-            .put("reps", e.reps).put("minutes", e.minutes)
-        e.difficulty?.let { o.put("difficulty", it) }
-        arr.put(o)
+    fun saveLog(log: List<LogEntry>) {
+        val arr = JSONArray()
+        for (e in log) {
+            val o = JSONObject().put("id", e.id).put("at", e.at).put("rounds", e.rounds).put("plannedRounds", e.plannedRounds)
+                .put("reps", e.reps).put("minutes", e.minutes)
+                .put("sequenceId", e.sequenceId).put("sequenceName", e.sequenceName).put("source", e.source)
+            e.difficulty?.let { o.put("difficulty", it) }
+            e.updatedAt?.let { o.put("updatedAt", it) }
+            arr.put(o)
+        }
         prefs.edit().putString("log", arr.toString()).apply()
     }
+
+    /** Separate file for sync bookkeeping (link, tokens, what has been uploaded). */
+    val syncPrefs: android.content.SharedPreferences = context.getSharedPreferences("kbflow.sync", Context.MODE_PRIVATE)
 }

@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,19 +43,69 @@ import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-private enum class Screen { HOME, WORKOUT }
+private enum class Screen { HOME, WORKOUT, LINK, ENTRY }
 
 @Composable
 fun App(store: Store, coach: Coach) {
     var screen by remember { mutableStateOf(Screen.HOME) }
     var config by remember { mutableStateOf(store.loadConfig()) }
     var log by remember { mutableStateOf(store.loadLog()) }
+    var editingId by remember { mutableStateOf<String?>(null) }
+
+    // Sync with the phone app (absent until a Firebase project is configured).
+    val client = remember { if (FirebaseConfig.enabled) SyncClient(store.syncPrefs) else null }
+    val scope = rememberCoroutineScope()
+    var linked by remember { mutableStateOf(client?.linked == true) }
+    var syncing by remember { mutableStateOf(false) }
+    var syncNote by remember { mutableStateOf("") }
+    var linkError by remember { mutableStateOf("") }
+    val clock = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+
+    val runSync: () -> Unit = {
+        if (client != null && client.linked && !syncing) {
+            syncing = true
+            scope.launch {
+                runCatching { withContext(Dispatchers.IO) { client.sync(store.loadLog()) } }
+                    .onSuccess { result ->
+                        store.saveLog(result.log)
+                        log = result.log
+                        result.config?.let {
+                            config = it
+                            store.saveConfig(it)
+                        }
+                        syncNote = ""
+                    }
+                    .onFailure { syncNote = "sync failed" }
+                syncing = false
+            }
+        }
+    }
+    LaunchedEffect(Unit) { runSync() }
+
+    val saveLog: (List<LogEntry>) -> Unit = { next ->
+        val sorted = next.sortedBy { it.at }
+        store.saveLog(sorted)
+        log = sorted
+        runSync()
+    }
+
+    val syncStatus = when {
+        client == null -> null
+        !linked -> ""
+        syncing -> "syncing"
+        syncNote.isNotEmpty() -> syncNote
+        client.lastSync > 0 -> "synced ${clock.format(Date(client.lastSync))}"
+        else -> "not synced yet"
+    }
 
     Box(Modifier.fillMaxSize().background(Dash.background)) {
         when (screen) {
@@ -62,19 +113,124 @@ fun App(store: Store, coach: Coach) {
                 coach = coach,
                 config = config,
                 log = log,
+                syncStatus = syncStatus,
                 onConfig = {
                     config = it
                     store.saveConfig(it)
                 },
                 onStart = { screen = Screen.WORKOUT },
+                onEntry = {
+                    editingId = it
+                    screen = Screen.ENTRY
+                },
+                onLink = {
+                    linkError = ""
+                    screen = Screen.LINK
+                },
+                onSync = runSync,
             )
 
             Screen.WORKOUT -> WorkoutScreen(config, coach) { entry ->
-                if (entry != null) {
-                    store.addLog(entry)
-                    log = store.loadLog()
-                }
+                if (entry != null) saveLog(log + entry)
                 screen = Screen.HOME
+            }
+
+            Screen.LINK -> LinkFace(
+                error = linkError,
+                onSubmit = { code ->
+                    if (client != null) {
+                        linkError = "checking"
+                        scope.launch {
+                            val ok = withContext(Dispatchers.IO) { runCatching { client.join(code) }.getOrDefault(false) }
+                            if (ok) {
+                                linked = true
+                                screen = Screen.HOME
+                                runSync()
+                            } else {
+                                linkError = "wrong or expired code"
+                            }
+                        }
+                    }
+                },
+                onBack = { screen = Screen.HOME },
+            )
+
+            Screen.ENTRY -> {
+                val entry = log.firstOrNull { it.id == editingId }
+                if (entry == null) {
+                    LaunchedEffect(Unit) { screen = Screen.HOME }
+                } else {
+                    EntryFace(
+                        entry = entry,
+                        onRate = { rating ->
+                            client?.noteEdited(entry.id)
+                            saveLog(log.map { if (it.id == entry.id) it.copy(difficulty = rating, updatedAt = System.currentTimeMillis()) else it })
+                        },
+                        onDelete = {
+                            client?.noteDeleted(entry.id)
+                            saveLog(log.filter { it.id != entry.id })
+                            screen = Screen.HOME
+                        },
+                        onBack = { screen = Screen.HOME },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Keypad for the 6-digit code the phone shows under "Link a device". */
+@Composable
+private fun LinkFace(error: String, onSubmit: (String) -> Unit, onBack: () -> Unit) {
+    var code by remember { mutableStateOf("") }
+    fun press(key: Char) {
+        when (key) {
+            '<' -> code = code.dropLast(1)
+            '>' -> if (code.length == 6) onSubmit(code)
+            else -> if (code.length < 6) code += key
+        }
+    }
+    BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Label(error.ifEmpty { "code from phone" }, size = 9.sp, color = if (error.isEmpty()) Dash.muted else Dash.orange)
+        Digits(code.padEnd(6, '·'), 20.sp, color = Dash.orange)
+        for (row in listOf("123", "456", "789", "<0>")) {
+            Row(Modifier.padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                for (key in row) {
+                    val label = when (key) {
+                        '<' -> "⌫"
+                        '>' -> "OK"
+                        else -> key.toString()
+                    }
+                    RoundButton(label, 34.dp, textSize = if (key == '>') 12.sp else 16.sp) { press(key) }
+                }
+            }
+        }
+    }
+}
+
+/** One log entry: change the rating or delete it. */
+@Composable
+private fun EntryFace(entry: LogEntry, onRate: (Int) -> Unit, onDelete: () -> Unit, onBack: () -> Unit) {
+    var confirmDelete by remember { mutableStateOf(false) }
+    val dateFormat = remember { SimpleDateFormat("EEE d MMM", Locale.getDefault()) }
+    BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Label(dateFormat.format(Date(entry.at)), size = 11.sp, color = Dash.orange)
+        Label("${entry.rounds}/${entry.plannedRounds} rounds · ${entry.reps} reps", size = 9.sp)
+        for (row in 0..1) {
+            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (col in 1..3) {
+                    val value = row * 3 + col
+                    RoundButton(value.toString(), 38.dp, filled = entry.difficulty == value) { onRate(value) }
+                }
+            }
+        }
+        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Pill("Back", height = 30.dp, onClick = onBack)
+            Pill(if (confirmDelete) "Sure?" else "Delete", danger = true, height = 30.dp) {
+                if (confirmDelete) onDelete()
+                confirmDelete = true
             }
         }
     }
@@ -83,7 +239,18 @@ fun App(store: Store, coach: Coach) {
 /* ---------- home ---------- */
 
 @Composable
-private fun HomeScreen(coach: Coach, config: Config, log: List<LogEntry>, onConfig: (Config) -> Unit, onStart: () -> Unit) {
+private fun HomeScreen(
+    coach: Coach,
+    config: Config,
+    log: List<LogEntry>,
+    /** null = sync not configured, "" = not linked yet, otherwise the status line. */
+    syncStatus: String?,
+    onConfig: (Config) -> Unit,
+    onStart: () -> Unit,
+    onEntry: (String) -> Unit,
+    onLink: () -> Unit,
+    onSync: () -> Unit,
+) {
     val now = System.currentTimeMillis()
     val streak = dayStreak(log, now)
     val today = doneToday(log, now)
@@ -128,7 +295,7 @@ private fun HomeScreen(coach: Coach, config: Config, log: List<LogEntry>, onConf
                 }
             }
         }
-        if (shouldSuggestRound(log, config.rounds)) {
+        if (shouldSuggestRound(log, config.rounds, config.sequenceId)) {
             item {
                 Pill("Easy ×$EASY_RUN — go to ${config.rounds + 1} rounds", Modifier.fillMaxWidth()) {
                     onConfig(config.copy(rounds = config.rounds + 1))
@@ -168,14 +335,22 @@ private fun HomeScreen(coach: Coach, config: Config, log: List<LogEntry>, onConf
                 onConfig(config.copy(steps = config.steps.mapIndexed { i, s -> if (i == index) s.copy(enabled = !s.enabled) else s }))
             }
         }
-        item { Label("log", Modifier.padding(top = 6.dp), size = 9.sp) }
+        if (syncStatus != null) {
+            item { Label("phone sync", Modifier.padding(top = 6.dp), size = 9.sp) }
+            if (syncStatus.isEmpty()) {
+                item { Pill("Link phone", Modifier.fillMaxWidth(), onClick = onLink) }
+            } else {
+                item { Pill(syncStatus, Modifier.fillMaxWidth(), height = 34.dp, onClick = onSync) }
+            }
+        }
+        item { Label("log · tap to edit", Modifier.padding(top = 6.dp), size = 9.sp) }
         if (log.isEmpty()) {
             item { Label("no workouts yet", size = 10.sp) }
         }
         item { Label("build $version", Modifier.padding(top = 6.dp), size = 8.sp) }
         items(log.takeLast(7).reversed()) { entry ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Label(dateFormat.format(Date(entry.at)), size = 10.sp, color = Dash.cream)
+            Column(Modifier.fillMaxWidth().clickable { onEntry(entry.id) }.padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Label(dateFormat.format(Date(entry.at)) + if (entry.source == "phone") " · phone" else "", size = 10.sp, color = Dash.cream)
                 Label(
                     "${entry.rounds}/${entry.plannedRounds} rounds · ${entry.reps} reps · " + (entry.difficulty?.let { "$it/6" } ?: "–"),
                     size = 9.sp,
@@ -241,7 +416,10 @@ private fun WorkoutScreen(config: Config, coach: Coach, onFinish: (LogEntry?) ->
     val save: (Int?) -> Unit = { difficulty ->
         onFinish(
             if (engine.totalReps > 0) {
-                LogEntry(UUID.randomUUID().toString(), System.currentTimeMillis(), engine.roundsDone, engine.rounds, engine.totalReps, engine.minutes, difficulty)
+                LogEntry(
+                    UUID.randomUUID().toString(), System.currentTimeMillis(), engine.roundsDone, engine.rounds,
+                    engine.totalReps, engine.minutes, difficulty, config.sequenceId, config.sequenceName,
+                )
             } else null,
         )
     }

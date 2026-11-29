@@ -34,6 +34,22 @@ When the last three workouts of a sequence were all completed in full at the cur
 
 The log is stored only in the browser's `localStorage`: clearing site data or uninstalling the app erases it.
 
+Each log row has an edit button: change the rating, rounds or date, or delete the entry.
+
+## Sync with the watch (optional)
+
+The phone app and the Wear OS app in `watch/` can share one workout log through a Firebase project of your own (free tier). Until one is configured, sync stays hidden and both apps work on their own.
+
+1. In the [Firebase console](https://console.firebase.google.com) create a project (Analytics not needed).
+2. **Build → Authentication → Get started → Sign-in method → Anonymous → Enable.**
+3. **Build → Firestore Database → Create database** (production mode, any region), then open the **Rules** tab, paste the contents of `firestore.rules` and publish.
+4. **Project settings → General → Your apps → Web app (`</>`)**, register it and note the `apiKey` and `projectId`.
+5. Put those two values in `src/firebaseConfig.ts` (phone) and in `FirebaseConfig` in `watch/app/src/main/java/com/kbflow/watch/Sync.kt` (watch), then push.
+
+Linking: on the phone tap **Turn on sync**; it shows a 6-digit code. On the watch choose **Link phone** and enter it. From then on both sync when opened and after each workout. The phone also publishes its current sequence (exercises, reps, skipped ones, rounds, rest, delay) and the watch adopts it.
+
+How it is kept private: each person's data lives under a long random id that only linked devices know; ids and link codes cannot be listed (see `firestore.rules`). There are no accounts; devices sign in anonymously. The API key is not a secret.
+
 ## Development
 
 ```bash

@@ -101,17 +101,24 @@ fun Pill(
 }
 
 @Composable
-fun RoundButton(text: String, size: Dp, modifier: Modifier = Modifier, textSize: TextUnit = 20.sp, onClick: () -> Unit) {
+fun RoundButton(
+    text: String,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    textSize: TextUnit = 20.sp,
+    filled: Boolean = false,
+    onClick: () -> Unit,
+) {
     Box(
         modifier
             .size(size)
             .clip(CircleShape)
-            .background(Dash.panel)
+            .background(if (filled) Dash.orange else Dash.panel)
             .border(1.5.dp, Dash.orange, CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Digits(text, textSize, color = Dash.orange)
+        Digits(text, textSize, color = if (filled) Dash.background else Dash.orange)
     }
 }
 
