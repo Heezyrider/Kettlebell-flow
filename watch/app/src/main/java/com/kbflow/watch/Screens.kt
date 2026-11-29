@@ -1,0 +1,353 @@
+package com.kbflow.watch
+
+import android.app.Activity
+import android.os.SystemClock
+import android.view.WindowManager
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
+
+private enum class Screen { HOME, WORKOUT }
+
+@Composable
+fun App(store: Store, coach: Coach) {
+    var screen by remember { mutableStateOf(Screen.HOME) }
+    var config by remember { mutableStateOf(store.loadConfig()) }
+    var log by remember { mutableStateOf(store.loadLog()) }
+
+    Box(Modifier.fillMaxSize().background(Dash.background)) {
+        when (screen) {
+            Screen.HOME -> HomeScreen(
+                config = config,
+                log = log,
+                onConfig = {
+                    config = it
+                    store.saveConfig(it)
+                },
+                onStart = { screen = Screen.WORKOUT },
+            )
+
+            Screen.WORKOUT -> WorkoutScreen(config, coach) { entry ->
+                if (entry != null) {
+                    store.addLog(entry)
+                    log = store.loadLog()
+                }
+                screen = Screen.HOME
+            }
+        }
+    }
+}
+
+/* ---------- home ---------- */
+
+@Composable
+private fun HomeScreen(config: Config, log: List<LogEntry>, onConfig: (Config) -> Unit, onStart: () -> Unit) {
+    val now = System.currentTimeMillis()
+    val streak = dayStreak(log, now)
+    val today = doneToday(log, now)
+    val canStart = config.steps.any { it.enabled }
+    val dateFormat = remember { SimpleDateFormat("EEE d MMM", Locale.getDefault()) }
+
+    ScalingLazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        state = rememberScalingLazyListState(),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 30.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        item { Label("KB Flow", size = 13.sp, color = Dash.orange) }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Digits(streak.toString(), 30.sp, color = Dash.orange)
+                Spacer(Modifier.width(8.dp))
+                Column {
+                    Label("day streak", size = 10.sp)
+                    Label(if (today) "done today" else "not done today", size = 10.sp, color = if (today) Dash.cream else Dash.muted)
+                }
+            }
+        }
+        if (shouldSuggestRound(log, config.rounds)) {
+            item {
+                Pill("Easy ×$EASY_RUN — go to ${config.rounds + 1} rounds", Modifier.fillMaxWidth()) {
+                    onConfig(config.copy(rounds = config.rounds + 1))
+                }
+            }
+        }
+        item {
+            Pill("Start", Modifier.fillMaxWidth(), primary = true, height = 52.dp) { if (canStart) onStart() }
+        }
+        item {
+            StepperRow("rounds", config.rounds.toString(),
+                onMinus = { onConfig(config.copy(rounds = (config.rounds - 1).coerceAtLeast(1))) },
+                onPlus = { onConfig(config.copy(rounds = (config.rounds + 1).coerceAtMost(30))) })
+        }
+        item {
+            StepperRow("rest", formatTime(config.restSec),
+                onMinus = { onConfig(config.copy(restSec = (config.restSec - 15).coerceAtLeast(30))) },
+                onPlus = { onConfig(config.copy(restSec = (config.restSec + 15).coerceAtMost(300))) })
+        }
+        item {
+            StepperRow("preview", "${config.delaySec}s",
+                onMinus = { onConfig(config.copy(delaySec = (config.delaySec - 1).coerceAtLeast(3))) },
+                onPlus = { onConfig(config.copy(delaySec = (config.delaySec + 1).coerceAtMost(10))) })
+        }
+        item { Label("exercises · tap to skip", Modifier.padding(top = 6.dp), size = 9.sp) }
+        items(config.steps.size) { index ->
+            val step = config.steps[index]
+            ExerciseRow(step) {
+                onConfig(config.copy(steps = config.steps.mapIndexed { i, s -> if (i == index) s.copy(enabled = !s.enabled) else s }))
+            }
+        }
+        item { Label("log", Modifier.padding(top = 6.dp), size = 9.sp) }
+        if (log.isEmpty()) {
+            item { Label("no workouts yet", size = 10.sp) }
+        }
+        items(log.takeLast(7).reversed()) { entry ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Label(dateFormat.format(Date(entry.at)), size = 10.sp, color = Dash.cream)
+                Label(
+                    "${entry.rounds}/${entry.plannedRounds} rounds · ${entry.reps} reps · " + (entry.difficulty?.let { "$it/6" } ?: "–"),
+                    size = 9.sp,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExerciseRow(step: Step, onToggle: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(36.dp)
+            .clip(shape)
+            .background(Dash.panel)
+            .border(1.5.dp, if (step.enabled) Dash.orange else Dash.dim, shape)
+            .clickable(onClick = onToggle)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Digits(step.reps.toString(), 14.sp, Modifier.width(24.dp), color = if (step.enabled) Dash.orange else Dash.dim)
+        Label(step.exercise.title, Modifier.weight(1f), size = 11.sp, color = if (step.enabled) Dash.cream else Dash.muted)
+        Label(if (step.enabled) "on" else "skip", size = 9.sp, color = if (step.enabled) Dash.orange else Dash.muted)
+    }
+}
+
+/* ---------- workout ---------- */
+
+@Composable
+private fun WorkoutScreen(config: Config, coach: Coach, onFinish: (LogEntry?) -> Unit) {
+    val engine = remember { WorkoutEngine(config.steps, config.rounds, config.restSec, config.delaySec, coach).also { it.start() } }
+    // The engine is plain Kotlin; this counter makes Compose redraw after each tick or action.
+    var frame by remember { mutableIntStateOf(0) }
+    val act: (() -> Unit) -> Unit = { block ->
+        block()
+        frame++
+    }
+
+    LaunchedEffect(engine) {
+        var last = SystemClock.elapsedRealtime()
+        while (true) {
+            delay(50)
+            val now = SystemClock.elapsedRealtime()
+            engine.tick(now - last)
+            last = now
+            frame++
+        }
+    }
+
+    // Keep the display on for the whole workout.
+    val activity = LocalContext.current as? Activity
+    DisposableEffect(Unit) {
+        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
+
+    val save: (Int?) -> Unit = { difficulty ->
+        onFinish(
+            if (engine.totalReps > 0) {
+                LogEntry(UUID.randomUUID().toString(), System.currentTimeMillis(), engine.roundsDone, engine.rounds, engine.totalReps, engine.minutes, difficulty)
+            } else null,
+        )
+    }
+
+    // The back button opens the menu; on the rating screen it skips the rating.
+    BackHandler {
+        if (engine.phase == Phase.RATING) save(null) else act { engine.paused = !engine.paused }
+    }
+
+    // Reading the counter subscribes this composable to engine updates.
+    @Suppress("UNUSED_VARIABLE")
+    val redraw = frame
+    val phase = engine.phase
+    val seconds = ((engine.timerMs + 999) / 1000).toInt()
+    val fraction = engine.timerMs.toFloat() / engine.timerTotalMs
+    val position = "R${engine.round}/${engine.rounds} · ${engine.stepIdx + 1}/${engine.steps.size}"
+
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        when (phase) {
+            Phase.INTRO -> IntroFace(engine.step, seconds, fraction, position, onStart = { act { engine.begin() } }, onMenu = { act { engine.paused = true } })
+            Phase.ACTIVE, Phase.TRANSITION -> ActiveFace(
+                engine.step, engine.reps, phase == Phase.TRANSITION, position,
+                onRep = { act { engine.addRep() } }, onMenu = { act { engine.paused = true } },
+            )
+            Phase.ROUND_DONE -> RoundDoneFace(engine.round, config.restSec,
+                onRest = { act { engine.rest() } }, onNext = { act { engine.nextRound() } }, onFinish = { act { engine.finish() } })
+            Phase.REST -> RestFace(seconds, fraction, engine.round + 1, engine.rounds,
+                onMore = { act { engine.addRest(30) } }, onGo = { act { engine.nextRound() } })
+            Phase.RATING -> RatingFace(engine.roundsDone, engine.rounds, engine.totalReps, onRate = { save(it) }, onSkip = { save(null) }, onMore = { act { engine.oneMoreRound() } })
+        }
+        if (engine.paused) {
+            MenuFace(
+                phase,
+                onResume = { act { engine.paused = false } },
+                onSkip = { act { engine.paused = false; engine.skip() } },
+                onDone = { act { engine.paused = false; engine.completeStep() } },
+                onEnd = { if (engine.totalReps > 0) act { engine.finish() } else onFinish(null) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun IntroFace(step: Step, seconds: Int, fraction: Float, position: String, onStart: () -> Unit, onMenu: () -> Unit) {
+    Box(
+        Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { onStart() }, onLongPress = { onMenu() }) },
+        contentAlignment = Alignment.Center,
+    ) {
+        TimerGauge(fraction, Modifier.fillMaxSize())
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Label(step.exercise.title, Modifier.width(130.dp), size = 12.sp, color = Dash.orange, maxLines = 2)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StickFigure(step.exercise, Modifier.size(78.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Digits(seconds.toString(), 38.sp, color = Dash.orange)
+                    Label("× ${step.reps}", size = 13.sp, color = Dash.cream)
+                }
+            }
+            Label("tap to start", size = 8.sp)
+        }
+        Label(position, Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), size = 9.sp)
+    }
+}
+
+@Composable
+private fun ActiveFace(step: Step, reps: Int, done: Boolean, position: String, onRep: () -> Unit, onMenu: () -> Unit) {
+    Box(
+        Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { onRep() }, onLongPress = { onMenu() }) },
+        contentAlignment = Alignment.Center,
+    ) {
+        RepGauge(reps, step.reps, Modifier.fillMaxSize())
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Label(step.exercise.title, Modifier.width(120.dp), size = 11.sp, color = Dash.orange, maxLines = 2)
+            Digits(reps.toString(), 70.sp, color = if (done) Dash.orange else Dash.cream)
+            Label("of ${step.reps}", size = 12.sp, color = Dash.cream)
+            Label("tap +1 · hold menu", Modifier.padding(top = 2.dp), size = 8.sp)
+        }
+        Label(position, Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), size = 9.sp)
+    }
+}
+
+@Composable
+private fun RoundDoneFace(round: Int, restSec: Int, onRest: () -> Unit, onNext: () -> Unit, onFinish: () -> Unit) {
+    Column(Modifier.fillMaxWidth(0.74f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Label("round $round done", size = 12.sp, color = Dash.orange)
+        Pill("Rest ${formatTime(restSec)}", Modifier.fillMaxWidth(), primary = true, onClick = onRest)
+        Pill("Next round", Modifier.fillMaxWidth(), onClick = onNext)
+        Pill("Finish", Modifier.fillMaxWidth(), danger = true, onClick = onFinish)
+    }
+}
+
+@Composable
+private fun RestFace(seconds: Int, fraction: Float, nextRound: Int, rounds: Int, onMore: () -> Unit, onGo: () -> Unit) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        TimerGauge(fraction, Modifier.fillMaxSize())
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Label("rest", size = 12.sp, color = Dash.orange)
+            Digits(formatTime(seconds), 44.sp)
+            Label("next: round $nextRound/$rounds", size = 9.sp)
+            Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Pill("+30s", height = 34.dp, onClick = onMore)
+                Pill("Go", primary = true, height = 34.dp, onClick = onGo)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RatingFace(roundsDone: Int, rounds: Int, reps: Int, onRate: (Int) -> Unit, onSkip: () -> Unit, onMore: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Label("how hard?  1 easy · 6 max", size = 9.sp, color = Dash.orange)
+        for (row in 0..1) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (col in 1..3) {
+                    val value = row * 3 + col
+                    RoundButton(value.toString(), 44.dp) { onRate(value) }
+                }
+            }
+        }
+        Label("$roundsDone/$rounds rounds · $reps reps", size = 9.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Pill("+1 round", height = 28.dp, onClick = onMore)
+            Pill("Skip", height = 28.dp, onClick = onSkip)
+        }
+    }
+}
+
+@Composable
+private fun MenuFace(phase: Phase, onResume: () -> Unit, onSkip: () -> Unit, onDone: () -> Unit, onEnd: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(Dash.background).pointerInput(Unit) { detectTapGestures { } }, contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.fillMaxWidth(0.74f).verticalScroll(rememberScrollState()).padding(vertical = 26.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Label("paused", size = 11.sp, color = Dash.orange)
+            Pill("Resume", Modifier.fillMaxWidth(), primary = true, onClick = onResume)
+            if (phase == Phase.ACTIVE) Pill("Done", Modifier.fillMaxWidth(), onClick = onDone)
+            if (phase == Phase.ACTIVE || phase == Phase.INTRO) Pill("Skip exercise", Modifier.fillMaxWidth(), onClick = onSkip)
+            Pill("End workout", Modifier.fillMaxWidth(), danger = true, onClick = onEnd)
+        }
+    }
+}
