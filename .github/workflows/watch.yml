@@ -1,0 +1,46 @@
+name: Build watch app
+
+on:
+  push:
+    branches: [main, claude/kettlebell-flow-pwa-dntwwe]
+    paths: ['watch/**', '.github/workflows/watch.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: watch
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: watch
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test and build
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+      - name: Collect APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk kbflow-watch.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kbflow-watch
+          path: watch/kbflow-watch.apk
+      # A rolling pre-release gives the APK a fixed download link for sideloading.
+      - name: Publish to the watch-latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view watch-latest >/dev/null 2>&1 || gh release create watch-latest --prerelease --target "$GITHUB_SHA" \
+            --title "Watch app (latest build)" --notes "Latest sideloadable build of the Wear OS app. Replaced on every push."
+          gh release upload watch-latest kbflow-watch.apk --clobber
