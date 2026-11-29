@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Short-lived 6-digit codes used to link a second device. A code can be
+    // looked up, created and deleted, but codes cannot be listed.
+    match /pair/{code} {
+      allow get, create, update, delete: if request.auth != null;
+    }
+    // One "space" per person, named by a long random id that only linked
+    // devices know. Spaces cannot be listed, so the id works as the key.
+    match /spaces/{space}/log/{entry} {
+      allow read, write: if request.auth != null && space.size() >= 32;
+    }
+    match /spaces/{space}/meta/{doc} {
+      allow read, write: if request.auth != null && space.size() >= 32;
+    }
+  }
+}
