@@ -13,6 +13,10 @@ export interface HistoryEntry {
   minutes: number;
   /** 1 = very easy ... 6 = maximum effort; absent when the rating was skipped. */
   difficulty?: number;
+  /** Which device logged it: 'phone' or 'watch'. */
+  source?: string;
+  /** Set when the entry is edited; the later edit wins when devices sync. */
+  updatedAt?: number;
 }
 
 export const DIFFICULTY_LABELS = ['Very easy', 'Easy', 'Moderate', 'Hard', 'Very hard', 'Max effort'];
@@ -39,6 +43,19 @@ export function addHistory(entry: HistoryEntry): void {
   } catch {
     /* storage unavailable: the workout still happened */
   }
+}
+
+export function saveHistory(list: HistoryEntry[]): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(list));
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Replaces the entry with the same id and stamps it as edited. */
+export function updateHistory(entry: HistoryEntry): void {
+  saveHistory(loadHistory().map((e) => (e.id === entry.id ? { ...entry, updatedAt: Date.now() } : e)).sort((a, b) => a.at - b.at));
 }
 
 export function removeHistory(id: string): void {

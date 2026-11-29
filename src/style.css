@@ -892,3 +892,39 @@ input[type='range'] {
     font-size: 1.6rem;
   }
 }
+
+/* ---------- log editing + sync ---------- */
+
+.hist-edit {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.6rem 0 0.3rem;
+}
+.rate-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.35rem;
+}
+.btn.rate-mini {
+  padding: 0;
+  font-size: 1.2rem;
+}
+.btn.rate-mini.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.hist-edit .input[type='date'] {
+  flex: none;
+  width: 11rem;
+}
+.link-code {
+  font-size: 3rem;
+  font-weight: 900;
+  letter-spacing: 0.3rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  text-align: center;
+}

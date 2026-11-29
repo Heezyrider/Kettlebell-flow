@@ -3,7 +3,20 @@ import { audioPrefs } from './audio';
 import { clear, h, stepper } from './dom';
 import { renderEditor } from './editor';
 import { getExercise } from './exercises';
-import { DIFFICULTY_LABELS, EASY_RUN, dayStreak, doneToday, loadHistory, removeHistory, shouldSuggestRound, type HistoryEntry } from './history';
+import { FIREBASE } from './firebaseConfig';
+import {
+  DIFFICULTY_LABELS,
+  EASY_RUN,
+  dayStreak,
+  doneToday,
+  loadHistory,
+  removeHistory,
+  saveHistory,
+  shouldSuggestRound,
+  updateHistory,
+  type HistoryEntry,
+} from './history';
+import { SyncClient, endpoints, localStateStore } from './sync';
 import { formatTime, loadSequences, loadSettings, saveSequences, saveSettings, uid, type Sequence } from './storage';
 import { Workout } from './workout';
 
@@ -60,30 +73,252 @@ function slider(label: string, min: number, max: number, step: number, value: nu
 }
 
 let showAllHistory = false;
+let editingId: string | null = null;
+let onSetupScreen = false;
 
-function historyRow(e: HistoryEntry): HTMLElement {
-  const date = new Date(e.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+/* ---------- sync with the watch ---------- */
+
+const sync = FIREBASE.apiKey && FIREBASE.projectId ? new SyncClient(endpoints(FIREBASE.apiKey, FIREBASE.projectId), localStateStore) : null;
+let syncNote = '';
+let syncBusy = false;
+let linkCode = '';
+
+/** What the watch needs to run the same workout as the phone. */
+function configForWatch(): unknown {
+  const seq = activeSequence();
+  return {
+    sequenceId: seq.id,
+    sequenceName: seq.name,
+    rounds: seq.rounds,
+    restSec: seq.restSec,
+    delaySec: settings.delaySec,
+    steps: seq.steps.map((s) => ({ exercise: s.exercise, reps: s.reps, enabled: s.enabled !== false })),
+  };
+}
+
+async function runSync(): Promise<void> {
+  if (!sync?.linked || syncBusy) return;
+  syncBusy = true;
+  const before = JSON.stringify(loadHistory());
+  try {
+    const merged = await sync.sync(loadHistory(), configForWatch());
+    saveHistory(merged);
+    syncNote = '';
+    // Only redraw when the log actually changed, so an open control is not disturbed.
+    if (onSetupScreen && JSON.stringify(merged) !== before) renderSetup();
+  } catch (e) {
+    syncNote = `Sync failed: ${e instanceof Error ? e.message : String(e)}`;
+  } finally {
+    syncBusy = false;
+    const el = document.getElementById('sync-status');
+    if (el) el.textContent = syncStatusText();
+  }
+}
+
+function syncStatusText(): string {
+  if (!sync) return '';
+  if (syncNote) return syncNote;
+  if (!sync.linked) return 'Off. Turn it on to share the log with your watch.';
+  const at = sync.lastSync;
+  return at ? `Last synced ${new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}` : 'Not synced yet';
+}
+
+function syncCard(): HTMLElement | null {
+  if (!sync) return null;
+  const client = sync;
+  const guarded = (fn: () => Promise<void>) => (): void => {
+    void fn()
+      .catch((e) => {
+        syncNote = e instanceof Error ? e.message : String(e);
+      })
+      .then(() => {
+        if (onSetupScreen) renderSetup();
+      });
+  };
+  const codeInput = h('input', { class: 'input', type: 'text', inputMode: 'numeric', maxLength: 6, placeholder: '6-digit code', 'aria-label': 'Link code' });
+
   return h(
-    'li',
-    { class: 'hist-row' },
-    h('span', { class: 'hist-date' }, date),
-    h('span', { class: 'hist-main' }, `${e.rounds}/${e.plannedRounds} rounds · ${e.reps} reps · ${e.minutes} min`),
-    h('span', { class: `hist-rate${e.difficulty ? ` d${e.difficulty}` : ''}` }, e.difficulty ? `${e.difficulty}/6 ${DIFFICULTY_LABELS[e.difficulty - 1]}` : 'not rated'),
-    showAllHistory &&
+    'section',
+    { class: 'card' },
+    h('span', { class: 'label' }, 'Sync with watch'),
+    h('p', { class: 'muted small', id: 'sync-status' }, syncStatusText()),
+    client.linked
+      ? [
+          linkCode
+            ? h('div', { class: 'suggest' }, h('p', null, 'On the watch: Link phone, then enter'), h('div', { class: 'link-code' }, linkCode), h('p', { class: 'muted small' }, 'Valid for 10 minutes, one use.'))
+            : null,
+          h(
+            'div',
+            { class: 'add-row' },
+            h('button', { type: 'button', class: 'btn primary', onclick: guarded(runSync) }, 'Sync now'),
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'btn',
+                onclick: guarded(async () => {
+                  linkCode = await client.createCode();
+                }),
+              },
+              'Link a device',
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'btn danger',
+                onclick: () => {
+                  if (!confirm('Stop syncing on this phone? The log stays here and on the other devices.')) return;
+                  client.unlink();
+                  linkCode = '';
+                  renderSetup();
+                },
+              },
+              'Turn off',
+            ),
+          ),
+        ]
+      : [
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn primary',
+              onclick: guarded(async () => {
+                client.enable();
+                await runSync();
+                linkCode = await client.createCode();
+              }),
+            },
+            'Turn on sync',
+          ),
+          h(
+            'div',
+            { class: 'add-row' },
+            codeInput,
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'btn',
+                onclick: guarded(async () => {
+                  syncNote = (await client.join(codeInput.value)) ? '' : 'That code is wrong or has expired.';
+                  await runSync();
+                }),
+              },
+              'Join with a code',
+            ),
+          ),
+        ],
+  );
+}
+
+/* ---------- workout log ---------- */
+
+function deleteEntry(e: HistoryEntry): void {
+  if (!confirm('Delete this workout from the log?')) return;
+  removeHistory(e.id);
+  sync?.noteDeleted(e.id);
+  editingId = null;
+  renderSetup();
+  void runSync();
+}
+
+function changeEntry(e: HistoryEntry, patch: Partial<HistoryEntry>): void {
+  updateHistory({ ...e, ...patch });
+  sync?.noteEdited(e.id);
+  renderSetup();
+  void runSync();
+}
+
+/** Local calendar date as yyyy-mm-dd, for <input type="date">. */
+function dateValue(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function entryEditor(e: HistoryEntry): HTMLElement {
+  return h(
+    'div',
+    { class: 'hist-edit' },
+    h('span', { class: 'label' }, 'How hard was it?'),
+    h(
+      'div',
+      { class: 'rate-row' },
+      DIFFICULTY_LABELS.map((label, i) =>
+        h(
+          'button',
+          { type: 'button', class: `btn rate-mini${e.difficulty === i + 1 ? ' on' : ''}`, title: label, onclick: () => changeEntry(e, { difficulty: i + 1 }) },
+          i + 1,
+        ),
+      ),
+    ),
+    h(
+      'div',
+      { class: 'field-row' },
+      h('span', { class: 'label' }, 'Rounds done'),
+      stepper({ value: e.rounds, min: 0, max: 30, onChange: (v) => changeEntry(e, { rounds: v, plannedRounds: Math.max(e.plannedRounds, v) }) }),
+    ),
+    h(
+      'label',
+      { class: 'field-row' },
+      h('span', { class: 'label' }, 'Date'),
+      h('input', {
+        class: 'input',
+        type: 'date',
+        value: dateValue(e.at),
+        onchange: (ev: Event) => {
+          const [y, m, d] = (ev.target as HTMLInputElement).value.split('-').map(Number);
+          if (!y || !m || !d) return;
+          const at = new Date(e.at);
+          at.setFullYear(y, m - 1, d);
+          changeEntry(e, { at: at.getTime() });
+        },
+      }),
+    ),
+    h(
+      'div',
+      { class: 'add-row' },
       h(
         'button',
         {
           type: 'button',
-          class: 'btn icon danger',
-          'aria-label': 'Delete entry',
+          class: 'btn',
           onclick: () => {
-            if (!confirm('Delete this workout from the log?')) return;
-            removeHistory(e.id);
+            editingId = null;
             renderSetup();
           },
         },
-        '✕',
+        'Done',
       ),
+      h('button', { type: 'button', class: 'btn danger', onclick: () => deleteEntry(e) }, 'Delete'),
+    ),
+  );
+}
+
+function historyRow(e: HistoryEntry): HTMLElement {
+  const date = new Date(e.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  const editing = editingId === e.id;
+  return h(
+    'li',
+    { class: 'hist-row' },
+    h('span', { class: 'hist-date' }, date, e.source === 'watch' ? ' ⌚' : ''),
+    h('span', { class: 'hist-main' }, `${e.rounds}/${e.plannedRounds} rounds · ${e.reps} reps · ${e.minutes} min`),
+    h('span', { class: `hist-rate${e.difficulty ? ` d${e.difficulty}` : ''}` }, e.difficulty ? `${e.difficulty}/6 ${DIFFICULTY_LABELS[e.difficulty - 1]}` : 'not rated'),
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'btn icon',
+        'aria-label': 'Edit entry',
+        onclick: () => {
+          editingId = editing ? null : e.id;
+          renderSetup();
+        },
+      },
+      '✎',
+    ),
+    editing ? entryEditor(e) : null,
   );
 }
 
@@ -156,20 +391,24 @@ function progressCard(seq: Sequence): HTMLElement {
               renderSetup();
             },
           },
-          showAllHistory ? 'Show recent only' : `Show all ${history.length} (and edit)`,
+          showAllHistory ? 'Show recent only' : `Show all ${history.length}`,
         )
       : null,
   );
 }
 
 function renderSetup(): void {
+  onSetupScreen = true;
   const seq = activeSequence();
-  const edit = (id: string): void =>
+  const edit = (id: string): void => {
+    onSetupScreen = false;
     renderEditor(root, sequences, settings, id, (activeId) => {
       settings.activeSequenceId = activeId;
       saveSettings(settings);
       renderSetup();
+      void runSync();
     });
+  };
 
   const facingBtn = (value: 'user' | 'environment', label: string): HTMLElement =>
     h(
@@ -194,6 +433,7 @@ function renderSetup(): void {
       h('header', { class: 'topbar' }, h('h1', null, 'Kettlebell Flow')),
 
       progressCard(seq),
+      syncCard(),
 
       h(
         'section',
@@ -312,7 +552,13 @@ function renderSetup(): void {
             type: 'button',
             class: 'btn primary start',
             disabled: !seq.steps.some((s) => s.enabled !== false),
-            onclick: () => new Workout(root, seq, settings, renderSetup),
+            onclick: () => {
+              onSetupScreen = false;
+              new Workout(root, seq, settings, () => {
+                renderSetup();
+                void runSync();
+              });
+            },
           },
           'Start workout',
         ),
@@ -320,6 +566,11 @@ function renderSetup(): void {
     ),
   );
 }
+
+// Pull the watch's workouts when the app opens or comes back to the front, and
+// publish the current sequence for the watch when it is put away.
+void runSync();
+document.addEventListener('visibilitychange', () => void runSync());
 
 audioPrefs.voice = settings.voice;
 audioPrefs.beep = settings.beep;
