@@ -1,8 +1,8 @@
 package com.kbflow.watch
 
-import android.app.Activity
+import android.content.Context
+import android.os.PowerManager
 import android.os.SystemClock
-import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -88,10 +89,23 @@ private fun HomeScreen(coach: Coach, config: Config, log: List<LogEntry>, onConf
     val today = doneToday(log, now)
     val canStart = config.steps.any { it.enabled }
     // Render the voice lines for this workout while the watch is idle on this screen.
-    LaunchedEffect(config) {
-        delay(1500)
-        coach.prepare(workoutPhrases(config.steps, config.rounds))
+    val phrases = remember(config) { workoutPhrases(config.steps, config.rounds) }
+    LaunchedEffect(phrases) {
+        delay(1500) // let a burst of setting changes settle first
+        coach.prepare(phrases)
     }
+    // Progress of that rendering; a buzz and beep tell you when it is finished.
+    val voice by produceState(coach.readiness(phrases), phrases) {
+        var wasReady = value.first >= value.second
+        while (true) {
+            delay(500)
+            value = coach.readiness(phrases)
+            val ready = value.first >= value.second
+            if (ready && !wasReady) coach.readyCue()
+            wasReady = ready
+        }
+    }
+    val voiceReady = voice.first >= voice.second
     val dateFormat = remember { SimpleDateFormat("EEE d MMM", Locale.getDefault()) }
     val context = LocalContext.current
     val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?" }
@@ -122,7 +136,15 @@ private fun HomeScreen(coach: Coach, config: Config, log: List<LogEntry>, onConf
             }
         }
         item {
-            Pill("Start", Modifier.fillMaxWidth(), primary = true, height = 52.dp) { if (canStart) onStart() }
+            Pill("Start", Modifier.fillMaxWidth(), primary = voiceReady, height = 52.dp) { if (canStart) onStart() }
+        }
+        item {
+            Label(
+                if (voiceReady) "voice ready" else "preparing voice ${voice.first}/${voice.second} · wait for buzz",
+                size = 9.sp,
+                color = if (voiceReady) Dash.orange else Dash.muted,
+                maxLines = 2,
+            )
         }
         item {
             StepperRow("rounds", config.rounds.toString(),
@@ -206,11 +228,14 @@ private fun WorkoutScreen(config: Config, coach: Coach, onFinish: (LogEntry?) ->
         }
     }
 
-    // Keep the display on for the whole workout.
-    val activity = LocalContext.current as? Activity
+    // The display is kept on by the activity; this keeps the processor awake too,
+    // so timers and counting carry on even if the screen does get switched off.
+    val context = LocalContext.current
     DisposableEffect(Unit) {
-        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        onDispose { activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+        val lock = (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "kbflow:workout")
+        runCatching { lock.acquire(3 * 60 * 60 * 1000L) }
+        onDispose { runCatching { if (lock.isHeld) lock.release() } }
     }
 
     val save: (Int?) -> Unit = { difficulty ->

@@ -115,6 +115,18 @@ class Coach(context: Context) : Cues {
         }
     }
 
+    /** How many of these phrases are rendered and ready to play: (ready, total). */
+    fun readiness(phrases: List<String>): Pair<Int, Int> {
+        val distinct = phrases.distinct()
+        return distinct.count { fileFor(it).let { f -> f.exists() && f.length() > 44 } } to distinct.size
+    }
+
+    /** "The voice is ready" signal on the home screen. */
+    fun readyCue() {
+        beep(ToneGenerator.TONE_PROP_ACK, 150)
+        buzz(150)
+    }
+
     private val speaking: Boolean
         get() = runCatching { player.isPlaying }.getOrDefault(false) ||
             (liveReady && runCatching { live.isSpeaking }.getOrDefault(false))
