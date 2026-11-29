@@ -87,6 +87,8 @@ private fun HomeScreen(config: Config, log: List<LogEntry>, onConfig: (Config) -
     val today = doneToday(log, now)
     val canStart = config.steps.any { it.enabled }
     val dateFormat = remember { SimpleDateFormat("EEE d MMM", Locale.getDefault()) }
+    val context = LocalContext.current
+    val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?" }
 
     ScalingLazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -142,6 +144,7 @@ private fun HomeScreen(config: Config, log: List<LogEntry>, onConfig: (Config) -
         if (log.isEmpty()) {
             item { Label("no workouts yet", size = 10.sp) }
         }
+        item { Label("build $version", Modifier.padding(top = 6.dp), size = 8.sp) }
         items(log.takeLast(7).reversed()) { entry ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Label(dateFormat.format(Date(entry.at)), size = 10.sp, color = Dash.cream)
@@ -189,7 +192,7 @@ private fun WorkoutScreen(config: Config, coach: Coach, onFinish: (LogEntry?) ->
     LaunchedEffect(engine) {
         var last = SystemClock.elapsedRealtime()
         while (true) {
-            delay(50)
+            delay(100)
             val now = SystemClock.elapsedRealtime()
             engine.tick(now - last)
             last = now
