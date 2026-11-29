@@ -2,101 +2,145 @@ package com.kbflow.watch
 
 import android.content.Context
 import android.media.AudioAttributes
-import android.media.AudioFormat
-import android.media.AudioTrack
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.media.ToneGenerator
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import java.io.File
 import java.util.Locale
-import kotlin.math.PI
-import kotlin.math.sin
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Voice, beeps and vibration. Every channel is optional: a watch on silent still buzzes.
  *
- * The watch speaker is tiny and shares the case with the vibration motor, so
- * the three are kept apart: while the voice is talking, countdown and rep
- * beeps are dropped and vibration is kept to the short rep tick.
+ * Speech synthesised live on the watch breaks up while the app is drawing,
+ * so every phrase a workout can say is rendered to a small audio file ahead
+ * of time ([prepare]) and simply played back during the workout. A phrase
+ * that is not rendered yet falls back to live speech.
+ *
+ * The watch speaker shares the case with the vibration motor, so while the
+ * voice is talking the countdown and rep beeps are dropped and long buzzes
+ * are held back.
  */
-class Coach(context: Context) : Cues, TextToSpeech.OnInitListener {
-    private val tts = TextToSpeech(context.applicationContext, this)
-    private var ready = false
-    private var pending: String? = null
-    private val vibrator: Vibrator? = context.getSystemService(Vibrator::class.java)
+class Coach(context: Context) : Cues {
+    private val app = context.applicationContext
+    private val dir = File(app.cacheDir, "speech").apply { mkdirs() }
+    private val queued = ConcurrentHashMap.newKeySet<String>()
 
-    private val media = AudioAttributes.Builder()
+    private val speechAttributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA)
-        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
         .build()
 
-    private val tickTone = tone(660.0 to 70)
-    private val repTone = tone(880.0 to 70)
-    private val goTone = tone(1175.0 to 300)
-    private val doneTone = tone(988.0 to 110, 1319.0 to 220)
+    private val player = MediaPlayer()
+    private val tone = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 90) }.getOrNull()
+    private val vibrator: Vibrator? = app.getSystemService(Vibrator::class.java)
 
-    /**
-     * Pre-rendered sine beeps with soft edges, played from memory. (The
-     * system ToneGenerator stuttered on the watch.)
-     */
-    private fun tone(vararg notes: Pair<Double, Int>): AudioTrack? = runCatching {
-        val rate = 22050
-        val fade = rate / 200 // 5 ms in and out, so beeps do not click
-        val pcm = notes.flatMap { (freq, ms) ->
-            val n = rate * ms / 1000
-            List(n) { i ->
-                val envelope = minOf(1.0, i / fade.toDouble(), (n - 1 - i) / fade.toDouble())
-                (sin(2 * PI * freq * i / rate) * envelope * 0.8 * Short.MAX_VALUE).toInt().toShort()
-            }
-        }.toShortArray()
-        AudioTrack.Builder()
-            .setAudioAttributes(media)
-            .setAudioFormat(
-                AudioFormat.Builder()
-                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                    .setSampleRate(rate)
-                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                    .build(),
-            )
-            .setBufferSizeInBytes(pcm.size * 2)
-            .setTransferMode(AudioTrack.MODE_STATIC)
-            .build()
-            .also { it.write(pcm, 0, pcm.size) }
-    }.getOrNull()
+    private val renderListener = object : UtteranceProgressListener() {
+        override fun onStart(utteranceId: String?) {}
 
-    private fun play(track: AudioTrack?) {
-        track ?: return
-        runCatching {
-            track.stop()
-            track.reloadStaticData()
-            track.play()
+        override fun onDone(utteranceId: String?) {
+            utteranceId ?: return
+            File(dir, "$utteranceId.tmp").renameTo(File(dir, "$utteranceId.wav"))
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun onError(utteranceId: String?) {
+            utteranceId ?: return
+            File(dir, "$utteranceId.tmp").delete()
+            queued.remove(utteranceId)
         }
     }
 
-    private val speaking: Boolean get() = ready && runCatching { tts.isSpeaking }.getOrDefault(false)
+    /** Speaks immediately; only used for phrases that have no file yet. */
+    private lateinit var live: TextToSpeech
+    private var liveReady = false
+    private var pendingSay: String? = null
 
-    override fun onInit(status: Int) {
-        ready = status == TextToSpeech.SUCCESS
-        if (ready) {
-            runCatching {
-                tts.language = Locale.US
-                tts.setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                        .build(),
-                )
+    /** Renders phrases to files in the background. */
+    private lateinit var renderer: TextToSpeech
+    private var rendererReady = false
+    private var pendingRender: List<String> = emptyList()
+
+    init {
+        live = TextToSpeech(app) { status ->
+            liveReady = status == TextToSpeech.SUCCESS
+            if (liveReady) {
+                runCatching {
+                    live.language = Locale.US
+                    live.setAudioAttributes(speechAttributes)
+                }
+                pendingSay?.let { say(it) }
             }
-            pending?.let { say(it) }
+            pendingSay = null
         }
-        pending = null
+        renderer = TextToSpeech(app) { status ->
+            rendererReady = status == TextToSpeech.SUCCESS
+            if (rendererReady) {
+                runCatching {
+                    renderer.language = Locale.US
+                    renderer.setOnUtteranceProgressListener(renderListener)
+                }
+                prepare(pendingRender)
+            }
+            pendingRender = emptyList()
+        }
     }
 
-    override fun say(text: String) {
-        if (!ready) {
-            pending = text
+    private fun key(text: String): String = text.hashCode().toUInt().toString(16)
+
+    private fun fileFor(text: String): File = File(dir, "${key(text)}.wav")
+
+    /** Renders the given phrases to audio files so they can be played back without stutter. */
+    fun prepare(phrases: List<String>) {
+        if (!rendererReady) {
+            pendingRender = phrases
             return
         }
-        runCatching { tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "kbflow") }
+        // Keep the cache from growing forever when reps and rounds change.
+        runCatching {
+            val files = dir.listFiles().orEmpty()
+            if (files.size > 150) {
+                val keep = phrases.map { "${key(it)}.wav" }.toSet()
+                files.filter { it.name !in keep }.forEach { it.delete() }
+            }
+        }
+        for (text in phrases.distinct()) {
+            val id = key(text)
+            if (fileFor(text).exists() || !queued.add(id)) continue
+            runCatching { renderer.synthesizeToFile(text, null, File(dir, "$id.tmp"), id) }
+        }
+    }
+
+    private val speaking: Boolean
+        get() = runCatching { player.isPlaying }.getOrDefault(false) ||
+            (liveReady && runCatching { live.isSpeaking }.getOrDefault(false))
+
+    override fun say(text: String) {
+        val file = fileFor(text)
+        if (file.exists() && file.length() > 44) {
+            val played = runCatching {
+                if (liveReady) live.stop()
+                player.reset()
+                player.setAudioAttributes(speechAttributes)
+                player.setDataSource(file.path)
+                player.prepare()
+                player.start()
+            }.isSuccess
+            if (played) return
+        }
+        if (!liveReady) {
+            pendingSay = text
+            return
+        }
+        runCatching { live.speak(text, TextToSpeech.QUEUE_FLUSH, null, "live") }
+    }
+
+    private fun beep(type: Int, ms: Int) {
+        runCatching { tone?.startTone(type, ms) }
     }
 
     private fun buzz(ms: Long) {
@@ -105,27 +149,29 @@ class Coach(context: Context) : Cues, TextToSpeech.OnInitListener {
 
     override fun countdownTick() {
         if (speaking) return
-        play(tickTone)
+        beep(ToneGenerator.TONE_PROP_BEEP, 80)
         buzz(30)
     }
 
     override fun go() {
-        play(goTone)
+        beep(ToneGenerator.TONE_PROP_BEEP2, 250)
         if (!speaking) buzz(200)
     }
 
     override fun rep() {
-        if (!speaking) play(repTone)
+        if (!speaking) beep(ToneGenerator.TONE_PROP_BEEP, 60)
         buzz(45)
     }
 
     override fun stepDone() {
-        play(doneTone)
+        beep(ToneGenerator.TONE_PROP_ACK, 220)
         buzz(250)
     }
 
     fun release() {
-        runCatching { tts.stop(); tts.shutdown() }
-        listOf(tickTone, repTone, goTone, doneTone).forEach { runCatching { it?.release() } }
+        runCatching { live.stop(); live.shutdown() }
+        runCatching { renderer.stop(); renderer.shutdown() }
+        runCatching { player.release() }
+        runCatching { tone?.release() }
     }
 }

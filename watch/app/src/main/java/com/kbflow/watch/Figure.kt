@@ -1,14 +1,11 @@
 package com.kbflow.watch
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -99,13 +96,16 @@ private fun mix(a: Offset, b: Offset, t: Float) = Offset(a.x + (b.x - a.x) * t, 
 fun StickFigure(exercise: Exercise, modifier: Modifier = Modifier, body: Color = Dash.cream, bell: Color = Dash.orange) {
     val frames = FIGURES.getValue(exercise)
     val loop = exercise == Exercise.HALOS
-    val transition = rememberInfiniteTransition(label = "figure")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(if (loop) 2600 else 2000, easing = LinearEasing), RepeatMode.Restart),
-        label = "phase",
-    )
+    val cycleMs = if (loop) 2600L else 2000L
+    // Redrawn about 16 times a second, not on every display frame: plenty for a
+    // stick figure and it leaves the watch's small processor free for audio.
+    val phase by produceState(0f, exercise) {
+        val start = SystemClock.elapsedRealtime()
+        while (true) {
+            value = ((SystemClock.elapsedRealtime() - start) % cycleMs) / cycleMs.toFloat()
+            delay(60)
+        }
+    }
     Canvas(modifier) {
         val last = frames.size - 1
         // Halos circle round and round; everything else plays out and back like a rep.

@@ -94,6 +94,15 @@ class EngineTest {
     }
 
     @Test
+    fun `the phrase list covers everything a workout says`() {
+        val e = engine(rounds = 2)
+        e.skip(); e.skip(); e.rest(); e.nextRound(); e.skip(); e.skip()
+        e.oneMoreRound(); e.finish()
+        val known = workoutPhrases(steps, 2)
+        assertEquals(emptyList<String>(), cues.said.filter { it !in known })
+    }
+
+    @Test
     fun `ending early is not complete`() {
         val e = engine()
         e.begin(); e.addRep()

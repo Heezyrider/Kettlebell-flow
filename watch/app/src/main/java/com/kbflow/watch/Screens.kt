@@ -58,6 +58,7 @@ fun App(store: Store, coach: Coach) {
     Box(Modifier.fillMaxSize().background(Dash.background)) {
         when (screen) {
             Screen.HOME -> HomeScreen(
+                coach = coach,
                 config = config,
                 log = log,
                 onConfig = {
@@ -81,11 +82,16 @@ fun App(store: Store, coach: Coach) {
 /* ---------- home ---------- */
 
 @Composable
-private fun HomeScreen(config: Config, log: List<LogEntry>, onConfig: (Config) -> Unit, onStart: () -> Unit) {
+private fun HomeScreen(coach: Coach, config: Config, log: List<LogEntry>, onConfig: (Config) -> Unit, onStart: () -> Unit) {
     val now = System.currentTimeMillis()
     val streak = dayStreak(log, now)
     val today = doneToday(log, now)
     val canStart = config.steps.any { it.enabled }
+    // Render the voice lines for this workout while the watch is idle on this screen.
+    LaunchedEffect(config) {
+        delay(1500)
+        coach.prepare(workoutPhrases(config.steps, config.rounds))
+    }
     val dateFormat = remember { SimpleDateFormat("EEE d MMM", Locale.getDefault()) }
     val context = LocalContext.current
     val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?" }

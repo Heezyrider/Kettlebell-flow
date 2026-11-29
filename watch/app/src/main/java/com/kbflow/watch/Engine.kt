@@ -13,6 +13,30 @@ interface Cues {
     fun stepDone()
 }
 
+fun introPhrase(round: Int, firstOfRound: Boolean, step: Step): String =
+    (if (firstOfRound) "Round $round. " else "") + "${step.exercise.title}, ${step.reps} reps"
+
+fun roundDonePhrase(round: Int): String = "Round $round complete"
+
+const val REST_PHRASE = "Rest"
+const val COMPLETE_PHRASE = "Workout complete. How hard was it?"
+const val ENDED_PHRASE = "Workout ended. How hard was it?"
+
+/** Everything a workout with these settings can say, so the voice can be rendered ahead of time. */
+fun workoutPhrases(steps: List<Step>, rounds: Int): List<String> {
+    val on = steps.filter { it.enabled }
+    if (on.isEmpty()) return emptyList()
+    return buildList {
+        // One round beyond the plan covers "one more round".
+        for (round in 1..rounds + 1) add(introPhrase(round, true, on[0]))
+        on.drop(1).forEach { add(introPhrase(1, false, it)) }
+        add(REST_PHRASE)
+        for (round in 1..rounds) add(roundDonePhrase(round))
+        add(COMPLETE_PHRASE)
+        add(ENDED_PHRASE)
+    }
+}
+
 /**
  * The workout state machine, free of Android code so it can be unit-tested:
  *
@@ -70,7 +94,7 @@ class WorkoutEngine(
         stepIdx = index
         reps = 0
         setTimer(delaySec * 1000L)
-        cues.say((if (index == 0) "Round $round. " else "") + "${step.exercise.title}, ${step.reps} reps")
+        cues.say(introPhrase(round, index == 0, step))
     }
 
     fun tick(dtMs: Long) {
@@ -126,7 +150,7 @@ class WorkoutEngine(
             finish()
         } else {
             phase = Phase.ROUND_DONE
-            cues.say("Round $round complete")
+            cues.say(roundDonePhrase(round))
         }
     }
 
@@ -134,7 +158,7 @@ class WorkoutEngine(
         if (phase != Phase.ROUND_DONE) return
         phase = Phase.REST
         setTimer(restSec * 1000L)
-        cues.say("Rest")
+        cues.say(REST_PHRASE)
     }
 
     fun addRest(seconds: Int) {
@@ -158,6 +182,6 @@ class WorkoutEngine(
     fun finish() {
         paused = false
         phase = Phase.RATING
-        cues.say(if (complete) "Workout complete. How hard was it?" else "Workout ended. How hard was it?")
+        cues.say(if (complete) COMPLETE_PHRASE else ENDED_PHRASE)
     }
 }

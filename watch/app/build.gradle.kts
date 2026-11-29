@@ -33,6 +33,13 @@ android {
         debug {
             signingConfig = signingConfigs.getByName("debug")
         }
+        // The build that goes on the watch: optimised and not debuggable, which
+        // makes Compose several times faster than a debug build. Same key.
+        release {
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
 
     compileOptions {
