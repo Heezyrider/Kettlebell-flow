@@ -96,8 +96,15 @@ function configForWatch(): unknown {
   };
 }
 
+let syncAgain = false;
+
 async function runSync(): Promise<void> {
-  if (!sync?.linked || syncBusy) return;
+  if (!sync?.linked) return;
+  if (syncBusy) {
+    // A sync is already running: run once more when it ends, so nothing is missed.
+    syncAgain = true;
+    return;
+  }
   syncBusy = true;
   const before = JSON.stringify(loadHistory());
   try {
@@ -107,12 +114,49 @@ async function runSync(): Promise<void> {
     // Only redraw when the log actually changed, so an open control is not disturbed.
     if (onSetupScreen && JSON.stringify(merged) !== before) renderSetup();
   } catch (e) {
-    syncNote = `Sync failed: ${e instanceof Error ? e.message : String(e)}`;
+    const msg = e instanceof Error ? e.message : String(e);
+    syncNote = `Sync failed: ${e instanceof DOMException && e.name === 'AbortError' ? 'no answer from the server' : msg}`;
   } finally {
     syncBusy = false;
     const el = document.getElementById('sync-status');
     if (el) el.textContent = syncStatusText();
+    if (syncAgain) {
+      syncAgain = false;
+      void runSync();
+    }
   }
+}
+
+/** While a link code is on screen, notice when the other device has used it. */
+let codeWatcher = 0;
+function watchLinkCode(): void {
+  clearInterval(codeWatcher);
+  if (!sync || !linkCode) return;
+  const client = sync;
+  codeWatcher = window.setInterval(() => {
+    const code = linkCode;
+    if (!code) {
+      clearInterval(codeWatcher);
+      return;
+    }
+    void client
+      .codePending(code)
+      .then((pending) => {
+        if (pending || linkCode !== code) return;
+        linkCode = '';
+        clearInterval(codeWatcher);
+        if (onSetupScreen) renderSetup();
+        void runSync();
+      })
+      .catch(() => {});
+  }, 5000);
+}
+
+/** Syncs a few seconds after the last change on the setup screen, so the watch gets the new sequence. */
+let settleTimer = 0;
+function syncSoon(): void {
+  clearTimeout(settleTimer);
+  settleTimer = window.setTimeout(() => void runSync(), 4000);
 }
 
 function syncStatusText(): string {
@@ -120,7 +164,11 @@ function syncStatusText(): string {
   if (syncNote) return syncNote;
   if (!sync.linked) return 'Off. Turn it on to share the log with your watch.';
   const at = sync.lastSync;
-  return at ? `Last synced ${new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}` : 'Not synced yet';
+  if (!at) return 'Not synced yet';
+  const log = loadHistory();
+  const fromWatch = log.filter((e) => e.source === 'watch').length;
+  const time = new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  return `Last synced ${time} · ${log.length} workouts, ${fromWatch} from the watch`;
 }
 
 function syncCard(): HTMLElement | null {
@@ -145,7 +193,25 @@ function syncCard(): HTMLElement | null {
     client.linked
       ? [
           linkCode
-            ? h('div', { class: 'suggest' }, h('p', null, 'On the watch: Link phone, then enter'), h('div', { class: 'link-code' }, linkCode), h('p', { class: 'muted small' }, 'Valid for 10 minutes, one use.'))
+            ? h(
+                'div',
+                { class: 'suggest' },
+                h('p', null, 'On the watch: Link phone, then enter'),
+                h('div', { class: 'link-code' }, linkCode),
+                h('p', { class: 'muted small' }, 'Valid for 10 minutes, one use. Disappears once the watch has used it.'),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    class: 'btn',
+                    onclick: () => {
+                      linkCode = '';
+                      renderSetup();
+                    },
+                  },
+                  'Hide code',
+                ),
+              )
             : null,
           h(
             'div',
@@ -158,6 +224,7 @@ function syncCard(): HTMLElement | null {
                 class: 'btn',
                 onclick: guarded(async () => {
                   linkCode = await client.createCode();
+                  watchLinkCode();
                 }),
               },
               'Link a device',
@@ -188,6 +255,7 @@ function syncCard(): HTMLElement | null {
                 client.enable();
                 await runSync();
                 linkCode = await client.createCode();
+                watchLinkCode();
               }),
             },
             'Turn on sync',
@@ -570,7 +638,12 @@ function renderSetup(): void {
 // Pull the watch's workouts when the app opens or comes back to the front, and
 // publish the current sequence for the watch when it is put away.
 void runSync();
-document.addEventListener('visibilitychange', () => void runSync());
+document.addEventListener('visibilitychange', () => {
+  // Only when coming to the front: a request started while going to the background gets frozen.
+  if (document.visibilityState === 'visible') void runSync();
+});
+root.addEventListener('click', () => onSetupScreen && syncSoon());
+root.addEventListener('change', () => onSetupScreen && syncSoon());
 
 audioPrefs.voice = settings.voice;
 audioPrefs.beep = settings.beep;

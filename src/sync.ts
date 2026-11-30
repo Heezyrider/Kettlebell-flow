@@ -71,13 +71,23 @@ function decode(doc: { fields?: Record<string, FsValue> }): Plain {
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 
+/**
+ * fetch with a 15 s limit. Without it a request the browser froze while the
+ * app was in the background can stay pending forever and block every later sync.
+ */
+const timedFetch: typeof fetch = (input, init) => {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 15_000);
+  return fetch(input, { ...init, signal: abort.signal }).finally(() => clearTimeout(timer));
+};
+
 export class SyncClient {
   private state: SyncState;
 
   constructor(
     private ep: Endpoints,
     private store: StateStore,
-    private http: typeof fetch = (...args) => fetch(...args),
+    private http: typeof fetch = timedFetch,
     private now: () => number = () => Date.now(),
   ) {
     this.state = store.load();
@@ -194,6 +204,12 @@ export class SyncClient {
       return code;
     }
     throw new Error('Could not create a link code, try again');
+  }
+
+  /** True while a code from createCode() is still waiting to be used. */
+  async codePending(code: string): Promise<boolean> {
+    const doc = await this.getDoc(`pair/${code}`);
+    return !!doc && Number(doc.expires) > this.now();
   }
 
   /** Joins the space behind a code from another device. Returns false for a wrong or expired code. */

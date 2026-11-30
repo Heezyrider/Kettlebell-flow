@@ -68,7 +68,9 @@ describe('SyncClient', () => {
     const code = await phone.createCode();
     expect(code).toMatch(/^\d{6}$/);
     expect(await watch.join('000000') || code === '000000').toBe(code === '000000');
+    expect(await phone.codePending(code)).toBe(true);
     expect(await watch.join(code)).toBe(true);
+    expect(await phone.codePending(code)).toBe(false);
     expect(await watch.join(code)).toBe(false); // codes are single-use
 
     let phoneLog = await phone.sync([entry('a', 1000)]);
