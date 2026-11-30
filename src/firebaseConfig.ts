@@ -4,6 +4,6 @@
  * are not secret: access is controlled by firestore.rules.
  */
 export const FIREBASE = {
-  apiKey: '',
-  projectId: '',
+  apiKey: 'AIzaSyDsC19DfMib5695NXp6nlaokQL_1hPYWMo',
+  projectId: 'kb-flow-logz',
 };

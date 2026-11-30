@@ -1,9 +1,9 @@
 /**
  * Integration test against the Firebase emulators (real REST shapes and the
- * real firestore.rules). Skipped unless FIREBASE_EMULATOR=1:
+ * real firestore.rules). Skipped unless VITE_FIREBASE_EMULATOR=1:
  *
  *   firebase emulators:start --project demo-kb --only auth,firestore
- *   FIREBASE_EMULATOR=1 npx vitest run src/sync.emulator.test.ts
+ *   VITE_FIREBASE_EMULATOR=1 npx vitest run src/sync.emulator.test.ts
  */
 import { describe, expect, it } from 'vitest';
 import type { HistoryEntry } from './history';
@@ -38,7 +38,7 @@ const entry = (id: string, at: number, difficulty?: number): HistoryEntry => ({
   difficulty,
 });
 
-describe.skipIf(!process.env.FIREBASE_EMULATOR)('SyncClient against the emulators', () => {
+describe.skipIf(!import.meta.env.VITE_FIREBASE_EMULATOR)('SyncClient against the emulators', () => {
   it('links, merges, edits and deletes', async () => {
     const tag = Date.now().toString(36);
     const phoneStore = memoryStore();

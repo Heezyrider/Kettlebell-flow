@@ -12,8 +12,8 @@ import java.net.URLEncoder
  * switch sync off. Not secret: access is controlled by firestore.rules.
  */
 object FirebaseConfig {
-    const val API_KEY = ""
-    const val PROJECT_ID = ""
+    const val API_KEY = "AIzaSyDsC19DfMib5695NXp6nlaokQL_1hPYWMo"
+    const val PROJECT_ID = "kb-flow-logz"
     val enabled: Boolean get() = API_KEY.isNotEmpty() && PROJECT_ID.isNotEmpty()
 }
 
