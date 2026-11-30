@@ -78,7 +78,7 @@ const CODE_TTL_MS = 10 * 60 * 1000;
 const timedFetch: typeof fetch = (input, init) => {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 15_000);
-  return fetch(input, { ...init, signal: abort.signal }).finally(() => clearTimeout(timer));
+  return fetch(input, { ...init, cache: 'no-store', signal: abort.signal }).finally(() => clearTimeout(timer));
 };
 
 export class SyncClient {

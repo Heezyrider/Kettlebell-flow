@@ -1,6 +1,9 @@
-// Minimal offline cache: network-first for pages, cache-first for everything
-// else (hashed assets, the WASM runtime and the pose model).
-const CACHE = 'kbflow-v1';
+// Minimal offline cache: network-first for pages, cache-first for the app's
+// own files and the pose model. Nothing else is touched: in particular the
+// sync requests to Firebase must always go to the network, or the app would
+// keep seeing an old copy of the log.
+const CACHE = 'kbflow-v2';
+const MODEL_HOST = 'storage.googleapis.com';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
@@ -14,7 +17,9 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || !req.url.startsWith('http')) return;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin && url.hostname !== MODEL_HOST) return;
   const put = (res) => {
     if (res && res.ok) {
       const copy = res.clone();
