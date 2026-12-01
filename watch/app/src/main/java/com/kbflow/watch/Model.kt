@@ -33,6 +33,8 @@ data class Config(
     /** Which of the phone's sequences this is, once synced. */
     val sequenceId: String = "default",
     val sequenceName: String = "Kettlebell Flow",
+    /** Count reps from the motion sensors where the exercise supports it. */
+    val sensor: Boolean = true,
 )
 
 /** One finished workout. Field names match the phone app's log. */
@@ -100,6 +102,7 @@ class Store(private val context: Context) {
         Config(
             steps.ifEmpty { Config().steps }, o.getInt("rounds"), o.getInt("restSec"), o.getInt("delaySec"),
             o.optString("sequenceId", "default"), o.optString("sequenceName", "Kettlebell Flow"),
+            o.optBoolean("sensor", true),
         )
     }.getOrDefault(Config())
 
@@ -107,7 +110,7 @@ class Store(private val context: Context) {
         val steps = JSONArray()
         c.steps.forEach { steps.put(JSONObject().put("exercise", it.exercise.id).put("reps", it.reps).put("enabled", it.enabled)) }
         val o = JSONObject().put("steps", steps).put("rounds", c.rounds).put("restSec", c.restSec).put("delaySec", c.delaySec)
-            .put("sequenceId", c.sequenceId).put("sequenceName", c.sequenceName)
+            .put("sequenceId", c.sequenceId).put("sequenceName", c.sequenceName).put("sensor", c.sensor)
         prefs.edit().putString("config", o.toString()).apply()
     }
 

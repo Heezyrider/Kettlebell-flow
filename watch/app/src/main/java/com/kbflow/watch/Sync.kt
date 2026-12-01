@@ -272,6 +272,7 @@ class SyncClient(private val prefs: SharedPreferences) {
             Exercise.byId(s.getString("exercise"))?.let { Step(it, s.getInt("reps"), s.optBoolean("enabled", true)) }
         }
         if (steps.isEmpty()) return null
+        // The sensor switch is a watch-only setting; the caller keeps its own value.
         Config(
             steps = steps,
             rounds = o.getInt("rounds").coerceIn(1, 30),

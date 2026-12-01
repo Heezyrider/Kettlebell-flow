@@ -1,6 +1,10 @@
 package com.kbflow.watch
 
 import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.PowerManager
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
@@ -79,8 +83,9 @@ fun App(store: Store, coach: Coach) {
                         store.saveLog(result.log)
                         log = result.log
                         result.config?.let {
-                            config = it
-                            store.saveConfig(it)
+                            val merged = it.copy(sensor = config.sensor)
+                            config = merged
+                            store.saveConfig(merged)
                         }
                         syncNote = ""
                     }
@@ -336,6 +341,11 @@ private fun HomeScreen(
                 onMinus = { onConfig(config.copy(delaySec = (config.delaySec - 1).coerceAtLeast(3))) },
                 onPlus = { onConfig(config.copy(delaySec = (config.delaySec + 1).coerceAtMost(10))) })
         }
+        item {
+            Pill(if (config.sensor) "Sensor counting on" else "Sensor counting off", Modifier.fillMaxWidth(), height = 34.dp) {
+                onConfig(config.copy(sensor = !config.sensor))
+            }
+        }
         item { Label("exercises · tap to skip", Modifier.padding(top = 6.dp), size = 9.sp) }
         items(config.steps.size) { index ->
             val step = config.steps[index]
@@ -424,6 +434,46 @@ private fun WorkoutScreen(config: Config, coach: Coach, onFinish: (LogEntry?) ->
         onDispose { runCatching { if (lock.isHeld) lock.release() } }
     }
 
+    // Rep counting from the wrist: while an exercise that has a motion counter is
+    // active, every sensor sample goes through it, and a detected rep is a +1.
+    DisposableEffect(Unit) {
+        val manager = context.getSystemService(SensorManager::class.java)
+        var counter: MotionCounter? = null
+        var counterFor = -1
+        var gx = 0f
+        var gy = 0f
+        var gz = 0f
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                val v = event.values
+                if (event.sensor.type == Sensor.TYPE_GYROSCOPE) {
+                    gx = v[0]
+                    gy = v[1]
+                    gz = v[2]
+                    return
+                }
+                if (engine.phase != Phase.ACTIVE || engine.paused) {
+                    counterFor = -1
+                    return
+                }
+                // A fresh counter for each exercise of each round.
+                val key = engine.round * 1000 + engine.stepIdx
+                if (key != counterFor) {
+                    counterFor = key
+                    counter = MOTION[engine.step.exercise]?.let { MotionCounter(it) }
+                }
+                if (counter?.add(event.timestamp / 1_000_000, v[0], v[1], v[2], gx, gy, gz) == true) act { engine.addRep() }
+            }
+
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+        }
+        if (config.sensor && manager != null) {
+            manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { manager.registerListener(listener, it, SensorManager.SENSOR_DELAY_GAME) }
+            manager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)?.let { manager.registerListener(listener, it, SensorManager.SENSOR_DELAY_GAME) }
+        }
+        onDispose { manager?.unregisterListener(listener) }
+    }
+
     val save: (Int?) -> Unit = { difficulty ->
         onFinish(
             if (engine.totalReps > 0) {
@@ -453,6 +503,7 @@ private fun WorkoutScreen(config: Config, coach: Coach, onFinish: (LogEntry?) ->
             Phase.INTRO -> IntroFace(engine.step, seconds, fraction, position, onStart = { act { engine.begin() } }, onMenu = { act { engine.paused = true } })
             Phase.ACTIVE, Phase.TRANSITION -> ActiveFace(
                 engine.step, engine.reps, phase == Phase.TRANSITION, position,
+                sensor = config.sensor && MOTION.containsKey(engine.step.exercise),
                 onRep = { act { engine.addRep() } }, onMenu = { act { engine.paused = true } },
             )
             Phase.ROUND_DONE -> RoundDoneFace(engine.round, config.restSec,
@@ -496,7 +547,7 @@ private fun IntroFace(step: Step, seconds: Int, fraction: Float, position: Strin
 }
 
 @Composable
-private fun ActiveFace(step: Step, reps: Int, done: Boolean, position: String, onRep: () -> Unit, onMenu: () -> Unit) {
+private fun ActiveFace(step: Step, reps: Int, done: Boolean, position: String, sensor: Boolean, onRep: () -> Unit, onMenu: () -> Unit) {
     Box(
         Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { onRep() }, onLongPress = { onMenu() }) },
         contentAlignment = Alignment.Center,
@@ -506,7 +557,7 @@ private fun ActiveFace(step: Step, reps: Int, done: Boolean, position: String, o
             Label(step.exercise.title, Modifier.width(120.dp), size = 11.sp, color = Dash.orange, maxLines = 2)
             Digits(reps.toString(), 70.sp, color = if (done) Dash.orange else Dash.cream)
             Label("of ${step.reps}", size = 12.sp, color = Dash.cream)
-            Label("tap +1 · hold menu", Modifier.padding(top = 2.dp), size = 8.sp)
+            Label(if (sensor) "sensor counts · tap +1" else "tap +1 · hold menu", Modifier.padding(top = 2.dp), size = 8.sp, color = if (sensor) Dash.orange else Dash.muted)
         }
         Label(position, Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), size = 9.sp)
     }
