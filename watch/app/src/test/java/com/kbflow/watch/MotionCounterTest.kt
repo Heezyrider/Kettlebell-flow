@@ -68,6 +68,21 @@ class MotionCounterTest {
             assertEquals("$exercise lo < hi", true, c.lo < c.hi)
             assertEquals("$exercise min rep", true, c.minRepMs in 500..3000)
         }
-        assertEquals(false, MOTION.containsKey(Exercise.PUSHUPS))
+        assertEquals(Exercise.entries.toSet(), MOTION.keys)
+    }
+
+    @Test
+    fun `countOnLow credits the rep on the way down`() {
+        val counter = MotionCounter(cfg.copy(countOnLow = true))
+        val signal = wave(2.7)
+        val times = mutableListOf<Long>()
+        var t = 0L
+        while (t < 27_000) {
+            if (counter.add(t, signal(t / 1000.0))) times += t
+            t += 20
+        }
+        assertEquals(10, times.size)
+        // The first dip bottoms out at 1.35 s; the rep is credited around then, not at 2.7 s.
+        assertEquals(true, times[0] in 900..1700)
     }
 }

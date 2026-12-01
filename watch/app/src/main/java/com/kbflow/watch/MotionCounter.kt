@@ -6,15 +6,26 @@ enum class Channel { AX, AY, AZ, GX, GY, GZ }
 /**
  * How one exercise is counted from the wrist. The chosen axis is smoothed
  * (time constant [tauMs]) and a rep is counted each time it comes back up
- * into the hi zone (>= [hi]) after having been in the lo zone (<= [lo]).
+ * into the hi zone (>= [hi]) after having been in the lo zone (<= [lo]), or,
+ * with [countOnLow], each time it drops into the lo zone coming from hi.
  */
-data class MotionConfig(val channel: Channel, val tauMs: Double, val lo: Double, val hi: Double, val minRepMs: Long)
+data class MotionConfig(
+    val channel: Channel,
+    val tauMs: Double,
+    val lo: Double,
+    val hi: Double,
+    val minRepMs: Long,
+    val countOnLow: Boolean = false,
+)
 
 /**
  * Derived from recordings of 10 reps of each exercise with the watch on the
  * left wrist (see RecScreen). Each replays to exactly 10, and still does with
- * the thresholds shifted 15% of the signal range either way. Push-ups have no
- * entry: the hand is planted, so they stay tap-to-count.
+ * the thresholds shifted 15% of the signal range either way.
+ *
+ * Push-ups: the hand is planted but the wrist still tilts as the forearm
+ * leans; that tilt is counted at the bottom of each rep, which caught the
+ * first rep of the recording where counting at the top did not.
  *
  * To retune: record the exercise again and pick lo/hi about 30% in from the
  * 10th and 90th percentile of the smoothed axis.
@@ -28,6 +39,7 @@ val MOTION: Map<Exercise, MotionConfig> = mapOf(
     Exercise.HALOS to MotionConfig(Channel.AY, 300.0, -3.61, 1.95, 1100),
     Exercise.ROWS to MotionConfig(Channel.AX, 300.0, -8.90, -7.45, 900),
     Exercise.SQUATS to MotionConfig(Channel.AX, 150.0, 7.37, 9.67, 900),
+    Exercise.PUSHUPS to MotionConfig(Channel.AY, 300.0, -3.3, -1.3, 900, countOnLow = true),
 )
 
 /** Counts reps from a stream of sensor samples. Plain Kotlin, so it can be unit-tested. */
@@ -75,7 +87,7 @@ class MotionCounter(private val cfg: MotionConfig) {
         pending = 0
         val previous = zone
         zone = z
-        if (previous == 0 || z != 1) return false
+        if (previous == 0 || z != (if (cfg.countOnLow) -1 else 1)) return false
         if (tMs - lastRep < cfg.minRepMs) return false
         lastRep = tMs
         return true
