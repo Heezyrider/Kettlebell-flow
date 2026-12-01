@@ -1,0 +1,145 @@
+/**
+ * Numbers for the Progress tab, all derived from the workout log.
+ * Days are local calendar day numbers (see dayOf); weeks run Monday to Sunday.
+ */
+import { dayOf, type HistoryEntry } from './history';
+
+export interface DayTotal {
+  reps: number;
+  rounds: number;
+  workouts: number;
+  /** At least one workout that day completed all its planned rounds. */
+  full: boolean;
+}
+
+export function dayTotals(log: HistoryEntry[]): Map<number, DayTotal> {
+  const days = new Map<number, DayTotal>();
+  for (const e of log) {
+    const d = dayOf(e.at);
+    const t = days.get(d) ?? { reps: 0, rounds: 0, workouts: 0, full: false };
+    t.reps += e.reps;
+    t.rounds += e.rounds;
+    t.workouts += 1;
+    t.full = t.full || (e.plannedRounds > 0 && e.rounds >= e.plannedRounds);
+    days.set(d, t);
+  }
+  return days;
+}
+
+/** Day number of the Monday of the week containing `day` (day 0 was a Thursday). */
+export const weekStart = (day: number): number => day - ((((day + 3) % 7) + 7) % 7);
+
+/** A Date at midnight UTC for a day number; format it with timeZone: 'UTC'. */
+export const dayDate = (day: number): Date => new Date(day * 86400000);
+
+export function longestStreak(log: HistoryEntry[]): { days: number; end: number } | null {
+  const days = [...new Set(log.map((e) => dayOf(e.at)))].sort((a, b) => a - b);
+  let best: { days: number; end: number } | null = null;
+  let run = 0;
+  days.forEach((d, i) => {
+    run = i > 0 && d === days[i - 1] + 1 ? run + 1 : 1;
+    if (!best || run >= best.days) best = { days: run, end: d };
+  });
+  return best;
+}
+
+export function bestDay(log: HistoryEntry[]): { reps: number; day: number } | null {
+  let best: { reps: number; day: number } | null = null;
+  for (const [day, t] of dayTotals(log)) if (!best || t.reps > best.reps) best = { reps: t.reps, day };
+  return best;
+}
+
+export function weekTotals(log: HistoryEntry[]): Map<number, { reps: number; days: number }> {
+  const weeks = new Map<number, { reps: number; days: number }>();
+  for (const [day, t] of dayTotals(log)) {
+    const w = weeks.get(weekStart(day)) ?? { reps: 0, days: 0 };
+    w.reps += t.reps;
+    w.days += 1;
+    weeks.set(weekStart(day), w);
+  }
+  return weeks;
+}
+
+export function bestWeek(log: HistoryEntry[]): { reps: number; start: number } | null {
+  let best: { reps: number; start: number } | null = null;
+  for (const [start, w] of weekTotals(log)) if (!best || w.reps > best.reps) best = { reps: w.reps, start };
+  return best;
+}
+
+/** Reps per day for the current week, and last week's total up to the same weekday. */
+export function thisWeek(log: HistoryEntry[], now: number): { bars: number[]; total: number; lastWeekSoFar: number; todayIndex: number } {
+  const days = dayTotals(log);
+  const today = dayOf(now);
+  const start = weekStart(today);
+  const bars = Array.from({ length: 7 }, (_, i) => days.get(start + i)?.reps ?? 0);
+  const todayIndex = today - start;
+  let lastWeekSoFar = 0;
+  for (let i = 0; i <= todayIndex; i++) lastWeekSoFar += days.get(start - 7 + i)?.reps ?? 0;
+  return { bars, total: bars.reduce((a, b) => a + b, 0), lastWeekSoFar, todayIndex };
+}
+
+const MILESTONES = [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
+
+/** The all-time rep milestone being worked towards, and the one before it. */
+export function milestone(totalReps: number): { previous: number; next: number } {
+  const next = MILESTONES.find((m) => m > totalReps) ?? Math.ceil((totalReps + 1) / 1000000) * 1000000;
+  const previous = [...MILESTONES].reverse().find((m) => m <= totalReps) ?? 0;
+  return { previous, next };
+}
+
+/** All-time reps per exercise, from the entries that carry a breakdown. Largest first. */
+export function exerciseTotals(log: HistoryEntry[]): { exercise: string; reps: number }[] {
+  const totals = new Map<string, number>();
+  for (const e of log) for (const x of e.exercises ?? []) totals.set(x.exercise, (totals.get(x.exercise) ?? 0) + x.reps);
+  return [...totals].map(([exercise, reps]) => ({ exercise, reps })).filter((x) => x.reps > 0).sort((a, b) => b.reps - a.reps);
+}
+
+export interface Achievement {
+  id: string;
+  name: string;
+  target: number;
+  /** Current progress towards the target (capped at it). */
+  value: number;
+  /** When it was reached (ms), if it has been. */
+  earnedAt?: number;
+}
+
+interface AchievementDef {
+  id: string;
+  name: string;
+  target: number;
+  value: (log: HistoryEntry[]) => number;
+}
+
+const sum = (log: HistoryEntry[], f: (e: HistoryEntry) => number): number => log.reduce((a, e) => a + f(e), 0);
+const mostDaysInAWeek = (log: HistoryEntry[]): number => Math.max(0, ...[...weekTotals(log).values()].map((w) => w.days));
+
+const DEFS: AchievementDef[] = [
+  { id: 'first', name: 'First workout', target: 1, value: (l) => l.length },
+  ...[3, 7, 14, 30].map((n) => ({ id: `streak${n}`, name: `${n}-day streak`, target: n, value: (l: HistoryEntry[]) => longestStreak(l)?.days ?? 0 })),
+  { id: 'fullweek', name: 'Full week: 7 days out of 7', target: 7, value: mostDaysInAWeek },
+  ...[10, 25, 50, 100].map((n) => ({ id: `workouts${n}`, name: `${n} workouts`, target: n, value: (l: HistoryEntry[]) => l.length })),
+  ...[500, 1000, 2500, 5000, 10000].map((n) => ({ id: `reps${n}`, name: `${n.toLocaleString('en')} reps in total`, target: n, value: (l: HistoryEntry[]) => sum(l, (e) => e.reps) })),
+  { id: 'day300', name: '300 reps in one day', target: 300, value: (l) => bestDay(l)?.reps ?? 0 },
+  { id: 'max', name: 'Finished a max-effort workout', target: 1, value: (l) => l.filter((e) => e.difficulty === 6).length },
+  { id: 'watch', name: 'First workout on the watch', target: 1, value: (l) => l.filter((e) => e.source === 'watch').length },
+];
+
+/** Every achievement with its progress; earned ones carry the time of the workout that earned them. */
+export function achievements(log: HistoryEntry[]): Achievement[] {
+  const sorted = [...log].sort((a, b) => a.at - b.at);
+  return DEFS.map((def) => {
+    const value = Math.min(def.target, def.value(sorted));
+    if (value < def.target) return { id: def.id, name: def.name, target: def.target, value };
+    // Earned: find the first workout after which the target was met (progress never goes down
+    // as workouts are added, so a binary search over the log prefix works).
+    let lo = 1;
+    let hi = sorted.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (def.value(sorted.slice(0, mid)) >= def.target) hi = mid;
+      else lo = mid + 1;
+    }
+    return { id: def.id, name: def.name, target: def.target, value, earnedAt: sorted[lo - 1].at };
+  });
+}

@@ -69,7 +69,7 @@ export function removeHistory(id: string): void {
 }
 
 /** Local calendar day number, so "today" follows the phone's time zone. */
-const dayOf = (ms: number): number => {
+export const dayOf = (ms: number): number => {
   const d = new Date(ms);
   return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
 };
