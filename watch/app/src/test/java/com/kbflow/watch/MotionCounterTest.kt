@@ -38,8 +38,8 @@ class MotionCounterTest {
 
     @Test
     fun `smoothing swallows short spikes`() {
-        // A 60 ms jolt to -30 every second, on top of a steady high signal.
-        assertEquals(0, count(cfg, 20.0) { t -> if ((t * 1000).toLong() % 1000 < 60) -30.0 else 5.0 })
+        // A 60 ms jolt to -30 once a second (half a second in), on top of a steady high signal.
+        assertEquals(0, count(cfg, 20.0) { t -> if (Math.round(t * 1000) % 1000 in 500..559) -30.0 else 5.0 })
     }
 
     @Test
