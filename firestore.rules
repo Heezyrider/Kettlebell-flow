@@ -14,5 +14,11 @@ service cloud.firestore {
     match /spaces/{space}/meta/{doc} {
       allow read, write: if request.auth != null && space.size() >= 32;
     }
+    // Motion recordings from the watch, used to build the rep counters. They
+    // sit under a random "recording code" shown on the watch; whoever is given
+    // that code can read them, and nothing else.
+    match /rec/{key}/items/{item} {
+      allow read, write: if request.auth != null && key.size() >= 8;
+    }
   }
 }

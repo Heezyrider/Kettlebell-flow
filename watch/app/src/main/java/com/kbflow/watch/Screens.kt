@@ -52,7 +52,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-private enum class Screen { HOME, WORKOUT, LINK, ENTRY }
+private enum class Screen { HOME, WORKOUT, LINK, ENTRY, REC }
 
 @Composable
 fun App(store: Store, coach: Coach) {
@@ -128,6 +128,7 @@ fun App(store: Store, coach: Coach) {
                     screen = Screen.LINK
                 },
                 onSync = runSync,
+                onRecord = { screen = Screen.REC },
             )
 
             Screen.WORKOUT -> WorkoutScreen(config, coach) { entry ->
@@ -154,6 +155,12 @@ fun App(store: Store, coach: Coach) {
                 },
                 onBack = { screen = Screen.HOME },
             )
+
+            Screen.REC -> if (client != null) {
+                RecScreen(store, client, coach) { screen = Screen.HOME }
+            } else {
+                LaunchedEffect(Unit) { screen = Screen.HOME }
+            }
 
             Screen.ENTRY -> {
                 val entry = log.firstOrNull { it.id == editingId }
@@ -250,6 +257,7 @@ private fun HomeScreen(
     onEntry: (String) -> Unit,
     onLink: () -> Unit,
     onSync: () -> Unit,
+    onRecord: () -> Unit,
 ) {
     val now = System.currentTimeMillis()
     val streak = dayStreak(log, now)
@@ -342,6 +350,9 @@ private fun HomeScreen(
             } else {
                 item { Pill(syncStatus, Modifier.fillMaxWidth(), height = 34.dp, onClick = onSync) }
             }
+        }
+        if (syncStatus != null) {
+            item { Pill("Record motion", Modifier.fillMaxWidth(), height = 34.dp, onClick = onRecord) }
         }
         item { Label("log · tap to edit", Modifier.padding(top = 6.dp), size = 9.sp) }
         if (log.isEmpty()) {

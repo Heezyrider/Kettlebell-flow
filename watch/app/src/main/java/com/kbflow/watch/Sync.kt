@@ -147,6 +147,19 @@ class SyncClient(private val prefs: SharedPreferences) {
         return out
     }
 
+    /* ---------- motion recordings ---------- */
+
+    /**
+     * Uploads one motion recording to rec/{key}/items/{id}. Works without a
+     * phone link: the recording code alone names where it goes.
+     */
+    fun saveRecording(key: String, rec: JSONObject) {
+        val f = JSONObject()
+        for (name in listOf("id", "exercise", "wrist", "device", "app", "data")) f.put(name, sv(rec.optString(name)))
+        for (name in listOf("reps", "at", "durationMs", "samples")) f.put(name, iv(rec.optLong(name)))
+        setDoc("rec/$key/items/${rec.getString("id")}", f)
+    }
+
     /* ---------- linking ---------- */
 
     /** Joins the phone's space using the 6-digit code it shows. False for a wrong or expired code. */
