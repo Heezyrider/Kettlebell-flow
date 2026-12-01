@@ -1,0 +1,391 @@
+<title>KB Flow directions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Azeret+Mono:wght@400;600&family=Barlow+Condensed:wght@300;500;800&family=Big+Shoulders+Display:wght@300;600;900&family=Doto:wght@500;900&family=Familjen+Grotesk:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&family=Instrument+Sans:wght@400;600&family=Literata:opsz,wght@7..72,300;7..72,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday — a design review for a training tool
+   IDEA a designer's pin-board: four instrument panels laid side by side
+   PICTURE each direction's own phone + watch mock, live CSS/SVG
+   COLOUR page chrome neutral graphite/paper; each direction owns its palette
+   TYPE Archivo for the page, each direction specimens its own faces
+   LAYOUT laptop: mock column left, notes right; phone: stacked, mocks first */
+:root{color-scheme:light dark;--bg:light-dark(oklch(0.97 0.004 80),oklch(0.17 0.006 70));--ink:light-dark(oklch(0.2 0.01 70),oklch(0.93 0.01 80));--mut:light-dark(oklch(0.48 0.012 70),oklch(0.7 0.012 75));--rule:light-dark(oklch(0.86 0.006 75),oklch(0.3 0.008 70));--card:light-dark(#fff,oklch(0.21 0.007 70));--or:oklch(0.72 0.19 50)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:800 clamp(34px,5vw,52px)/1.05 Archivo;font-stretch:75%;letter-spacing:-.02em;margin:0 0 12px}
+h2{font:800 clamp(28px,3.6vw,40px)/1.05 Archivo;font-stretch:80%;letter-spacing:-.02em;margin:0}
+h3{font:600 17px/1.3 Archivo;margin:22px 0 8px}
+p{margin:0 0 10px;max-width:68ch}
+a{color:inherit}
+.lede{color:var(--mut);font-size:17px}
+.brief{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px;margin-top:20px}
+.brief div{border-top:2px solid var(--ink);padding-top:8px;font-size:15px}
+.brief b{display:block;font-size:13px;color:var(--mut);font-weight:600}
+.dir{border-top:1px solid var(--rule)}
+.dhead{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
+.tag{font:900 22px/1 Archivo;font-stretch:62%;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:3px}
+.grid{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:clamp(20px,4vw,56px);margin-top:20px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.mocks{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+.phone{width:290px;height:600px;border-radius:38px;padding:12px;background:#0a0a0a;box-shadow:0 0 0 1px #333;flex:none}
+.scr{width:100%;height:100%;border-radius:28px;overflow:hidden;position:relative}
+.side{display:flex;flex-direction:column;gap:14px;width:120px}
+.mini{width:120px;height:200px;border-radius:18px;padding:5px;background:#0a0a0a;flex:none}
+.mini .scr{border-radius:13px}
+.watch{width:120px;height:120px;border-radius:50%;padding:6px;background:#111;box-shadow:0 0 0 3px #2a2a2a;flex:none}
+.watch .scr{border-radius:50%}
+.cap{font-size:13px;color:var(--mut);margin-top:4px}
+.refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:8px}
+.ref{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;font-size:14px;line-height:1.4}
+.ref a{font-weight:600;text-decoration-thickness:1px;text-underline-offset:2px}
+.ref span{display:block;color:var(--mut);margin-top:3px}
+.spec{border:1px solid var(--rule);border-radius:6px;padding:14px;overflow:hidden}
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:6px}
+.sw div{border-radius:5px;padding:46px 8px 8px;font-size:12px;line-height:1.3;border:1px solid rgba(128,128,128,.25)}
+.sw b{display:block;font-size:13px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0;font-size:15px}
+dt{font-weight:600}dd{margin:0}
+.risk{color:var(--mut)}
+.mix{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:10px}
+.mi{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:12px;font-size:14px;line-height:1.4}
+.mi i{font:900 18px/1 Archivo;font-stretch:62%;font-style:normal;margin-right:6px}
+.row{display:flex;gap:4px;margin-top:8px}.row s{flex:1;height:22px;border-radius:3px;text-decoration:none}
+.ask{background:var(--ink);color:var(--bg)}
+.ask p{max-width:60ch;font-size:18px}
+.note{font-size:13px;color:var(--mut)}
+
+/* ===== A Kronograaf ===== */
+.A{--bg:oklch(0.16 0.008 60);--dial:oklch(0.21 0.01 60);--ln:oklch(0.34 0.015 60);--tx:oklch(0.93 0.03 85);--mu:oklch(0.68 0.03 75);--hand:oklch(0.73 0.19 50);--lume:oklch(0.88 0.08 95);background:var(--bg);color:var(--tx);font-family:'Instrument Sans',sans-serif}
+.A .num{font-family:'Barlow Condensed';font-weight:300}
+/* ===== B Laborilaud ===== */
+.B{--al:oklch(0.91 0.008 85);--al2:oklch(0.86 0.01 85);--key:oklch(0.28 0.008 80);--face:oklch(0.97 0.005 85);--ink:oklch(0.22 0.01 80);--mu:oklch(0.5 0.01 80);--or:oklch(0.68 0.2 45);--lcd:oklch(0.82 0.035 115);--seg:oklch(0.25 0.03 130);background:var(--al);color:var(--ink);font-family:Archivo,sans-serif}
+.B .dot{font-family:Doto,monospace;font-weight:900}
+/* ===== C Talvealmanahh ===== */
+.C{--night:oklch(0.19 0.025 255);--deep:oklch(0.24 0.03 255);--snow:oklch(0.94 0.012 240);--mu:oklch(0.7 0.025 245);--birch:oklch(0.82 0.02 80);--ember:oklch(0.72 0.17 48);--stitch:oklch(0.58 0.16 30);background:var(--night);color:var(--snow);font-family:'Familjen Grotesk',sans-serif}
+.C .lit{font-family:Literata,serif}
+/* ===== D Raadioskaala ===== */
+.D{--glass:oklch(0.13 0.01 50);--walnut:oklch(0.3 0.05 50);--scale:oklch(0.9 0.05 85);--amber:oklch(0.8 0.14 70);--needle:oklch(0.66 0.21 38);--mu:oklch(0.62 0.04 70);background:var(--glass);color:var(--scale);font-family:'IBM Plex Mono',monospace}
+.D .bs{font-family:'Big Shoulders Display';font-weight:900}
+</style>
+
+<header class="band"><div class="wrap">
+<h1>Kettlebell Flow: four directions</h1>
+<p class="lede">The workout screen already works on the floor. The Train and Progress tabs are a generic dashboard wearing the right colours. Each direction below keeps the instrument-orange, works for phone <em>and</em> watch, and changes how today's session is started and how progress is read, not only how it looks.</p>
+<div class="brief">
+<div><b>Feel</b>Calm ritual · precise instrument</div>
+<div><b>Never</b>Toy-like: no confetti, no cartoon badges</div>
+<div><b>Medium</b>Phone on the floor, 2–3 m away, home, indoor light. Watch on the wrist.</div>
+<div><b>Language</b>English + Estonian. All faces below cover õ ä ö ü š ž.</div>
+</div>
+</div></header>
+
+<!-- ================= A ================= -->
+<section class="band dir"><div class="wrap">
+<div class="dhead"><span class="tag">A</span><h2>Kronograaf</h2></div>
+<p class="lede">A chronograph you train by: warm graphite dial, cream condensed numerals, one orange hand. The session <em>is</em> a dial, so phone and round watch become the same object.</p>
+<div class="grid">
+<div class="mocks">
+ <div class="phone"><div class="scr A" id="mockA"></div></div>
+ <div class="side">
+  <div><div class="mini"><div class="scr A" id="miniA"></div></div><div class="cap">Counting, from 3 m</div></div>
+  <div><div class="watch"><div class="scr A" id="watchA"></div></div><div class="cap">Watch: same dial</div></div>
+ </div>
+</div>
+<div>
+<h3>References</h3>
+<div class="refs">
+<div class="ref"><a href="https://en.wikipedia.org/wiki/Tachymeter_(watch)">Tachymeter bezel</a><span>A scale printed around the edge: use the bezel as the session's progress ring.</span></div>
+<div class="ref"><a href="https://en.wikipedia.org/wiki/Chronograph">Chronograph sub-dials</a><span>Small inset dials for rounds, rest and elapsed time, so there are no KPI tiles.</span></div>
+<div class="ref"><a href="https://www.britannica.com/technology/tachometer/images-videos">Tachometer dial</a><span>Thick and thin graduations, red zone: the rep gauge you already have, made stricter.</span></div>
+<div class="ref"><a href="https://en.wikipedia.org/wiki/Swiss_railway_clock">Railway clock second hand</a><span>The stop-and-go hand: one rep = one stepped tick.</span></div>
+<div class="ref"><a href="https://www.wikipedia.com/wiki/File:Instrument_Panel_of_a_Cessna_in_Tasmania,_jjron,_9.4.2005.jpg">Cessna instrument panel</a><span>Several gauges read at a glance without words. Matte black, cream marks.</span></div>
+<div class="ref"><a href="https://en.wikipedia.org/wiki/Luminous_paint">Lume</a><span>One pale-green accent for "in position", like watch lume: not traffic-light green.</span></div>
+</div>
+<h3>Type</h3>
+<div class="spec A" style="padding:16px">
+ <div class="num" style="font-size:96px;line-height:.85;color:var(--hand)">5<span style="font-size:32px;color:var(--mu);font-weight:500"> / 5</span></div>
+ <div style="font:800 26px/1.1 'Barlow Condensed';letter-spacing:.04em;margin-top:6px">RINNALE TÕSTE · CLEANS</div>
+ <div style="font-size:16px;margin-top:6px">Järgmine: kiik · Then: swings. Ring 2/5, puhkus 2:30.</div>
+ <div style="font-size:13px;color:var(--mu);margin-top:4px">Barlow Condensed 300/800 + Instrument Sans 400/600 · õ ä ö ü š ž Õ Ä Ö Ü Š Ž</div>
+</div>
+<h3>Palette · restrained (orange ≤ 10%)</h3>
+<div class="sw">
+ <div style="background:oklch(0.16 0.008 60);color:#eee"><b>Case</b>oklch(.16 .008 60)</div>
+ <div style="background:oklch(0.21 0.01 60);color:#eee"><b>Dial</b>oklch(.21 .01 60)</div>
+ <div style="background:oklch(0.93 0.03 85);color:#222"><b>Numerals</b>oklch(.93 .03 85)</div>
+ <div style="background:oklch(0.73 0.19 50);color:#111"><b>Hand</b>oklch(.73 .19 50)</div>
+ <div style="background:oklch(0.88 0.08 95);color:#222"><b>Lume / in position</b>oklch(.88 .08 95)</div>
+ <div style="background:oklch(0.6 0.2 28);color:#fff"><b>Red zone</b>oklch(.6 .2 28)</div>
+</div>
+<h3>What changes</h3>
+<dl>
+<dt>Today</dt><dd>One dial: 9 bezel sectors = today's exercises (tap a sector to skip it), sub-dials for rounds and rest. Start = press the <em>crown</em> on the right edge.</dd>
+<dt>Progress</dt><dd>A year bezel: 365 ticks, done days raised, best week marked by a second hand. "Am I getting stronger" is a hand moving clockwise week over week, not 9 tiles.</dd>
+<dt>Motion · sound</dt><dd>Stepped ticks (CSS <code>steps()</code>), never springs. A soft mechanical tick per rep, a wrist haptic tick on the watch.</dd>
+<dt class="risk">Risks</dt><dd class="risk">Luxury-watch kitsch (fake metal, Roman numerals). A round layout wastes the tall phone screen, so lists must live below the dial.</dd>
+</dl>
+</div></div></div></section>
+
+<!-- ================= B ================= -->
+<section class="band dir"><div class="wrap">
+<div class="dhead"><span class="tag">B</span><h2>Laborilaud</h2></div>
+<p class="lede">A Braun-school bench instrument: brushed-aluminium grey, graphite keys, one orange key, a dot-matrix LCD window. The session is <em>programmed</em> like a step sequencer. The counting screen stays dark, as an LCD window.</p>
+<div class="grid">
+<div class="mocks">
+ <div class="phone"><div class="scr B" id="mockB"></div></div>
+ <div class="side">
+  <div><div class="mini"><div class="scr" id="miniB" style="background:oklch(0.16 0.01 120)"></div></div><div class="cap">Counting = LCD window</div></div>
+  <div><div class="watch"><div class="scr" id="watchB" style="background:oklch(0.82 0.035 115)"></div></div><div class="cap">Watch: one LCD</div></div>
+ </div>
+</div>
+<div>
+<h3>References</h3>
+<div class="refs">
+<div class="ref"><a href="https://collections.vam.ac.uk/item/O1360553">Braun ET66 calculator (V&amp;A)</a><span>Convex round keys and one coloured key for the one action that matters (Rams &amp; Lubs, 1987).</span></div>
+<div class="ref"><a href="https://collections.lacma.org/object/242170">Braun T3 pocket radio (LACMA)</a><span>A perforated grille field and one dial: texture from repetition, not decoration.</span></div>
+<div class="ref"><a href="https://teenage.engineering/products/op-1/original">Teenage Engineering OP-1</a><span>Step keys with LEDs, four coloured encoders: the sequence as a row of physical steps.</span></div>
+<div class="ref"><a href="https://collections.vam.ac.uk/item/O1344593">OP-1 in the V&amp;A</a><span>Proof the language holds as a museum object, not just a gadget.</span></div>
+<div class="ref"><a href="https://en.wikipedia.org/wiki/Dieter_Rams">Rams: "less, but better"</a><span>The review rule. Every key earns its place.</span></div>
+<div class="ref"><a href="https://en.wikipedia.org/wiki/Seven-segment_display">Segment / dot-matrix displays</a><span>Numerals made of dots: crisp at 3 m, honest about being a readout.</span></div>
+</div>
+<h3>Type</h3>
+<div class="spec B" style="padding:16px">
+ <div class="dot" style="font-size:88px;line-height:.9;color:var(--ink)">3/5</div>
+ <div style="font:800 28px/1.1 Archivo;font-stretch:70%;margin-top:6px">Pokaalkükk · Goblet squat</div>
+ <div style="font-size:16px;margin-top:4px;font-stretch:100%">Ringid 5 · Puhkus 2:30 · Viivitus 5 s</div>
+ <div style="font-size:13px;color:var(--mu);margin-top:4px">Doto 900 (readouts only) + Archivo, width axis 62–125 · õ ä ö ü š ž Õ Ä Ö Ü Š Ž</div>
+</div>
+<h3>Palette · restrained, one orange key</h3>
+<div class="sw">
+ <div style="background:oklch(0.91 0.008 85);color:#222"><b>Aluminium</b>oklch(.91 .008 85)</div>
+ <div style="background:oklch(0.28 0.008 80);color:#eee"><b>Key</b>oklch(.28 .008 80)</div>
+ <div style="background:oklch(0.97 0.005 85);color:#222"><b>Key face</b>oklch(.97 .005 85)</div>
+ <div style="background:oklch(0.68 0.2 45);color:#111"><b>Start key</b>oklch(.68 .2 45)</div>
+ <div style="background:oklch(0.82 0.035 115);color:#222"><b>LCD</b>oklch(.82 .035 115)</div>
+ <div style="background:oklch(0.25 0.03 130);color:#eee"><b>Segment</b>oklch(.25 .03 130)</div>
+</div>
+<h3>What changes</h3>
+<dl>
+<dt>Today</dt><dd>9 step keys in a 3×3 field, each with an LED (lit = in today's workout) and its rep count printed on it. Long-press to change reps. Rounds and rest are two rotary knobs. One orange key: Start.</dd>
+<dt>Progress</dt><dd>A till-roll printout: each workout prints one dot-matrix line (date, rounds, reps, rating). Weekly totals are a "subtotal" line. Scroll the paper.</dd>
+<dt>Motion · sound</dt><dd>60 ms key travel, a dry click on every press (Web Audio), LED blink on a counted rep. Nothing floats or fades.</dd>
+<dt class="risk">Risks</dt><dd class="risk">A light UI glares in a dim room, so it must switch to dark when the workout starts. The TE/Braun look is becoming its own cliché if copied too literally.</dd>
+</dl>
+</div></div></div></section>
+
+<!-- ================= C ================= -->
+<section class="band dir"><div class="wrap">
+<div class="dhead"><span class="tag">C</span><h2>Talvealmanahh</h2></div>
+<p class="lede">A northern almanac for a daily practice: winter-night blue, snow-white type, one ember orange. Each day knows its own light (sunrise, sunset, day length at Tallinn's latitude). The training log grows like a knitted mitten pattern: one stitch per workout.</p>
+<div class="grid">
+<div class="mocks">
+ <div class="phone"><div class="scr C" id="mockC"></div></div>
+ <div class="side">
+  <div><div class="mini"><div class="scr C" id="miniC"></div></div><div class="cap">Reps as stitches</div></div>
+  <div><div class="watch"><div class="scr C" id="watchC"></div></div><div class="cap">Watch: stitch ring</div></div>
+ </div>
+</div>
+<div>
+<h3>References</h3>
+<div class="refs">
+<div class="ref"><a href="https://folkart.ee/wp-content/uploads/2019/09/Estonian-mittens-from-Parnu.pdf">Estonian mittens from Pärnu (Eesti Rahvakunsti ja Käsitöö Liit)</a><span>A grid of stitches that adds up to a motif: the model for the progress view.</span></div>
+<div class="ref"><a href="https://digar.ee/arhiiv/en/books/203142">"Estonian Knitting 3: Mittens" (DIGAR)</a><span>Parish-by-parish patterns: each sequence could carry its own motif.</span></div>
+<div class="ref"><a href="https://catalog.ethnomuseum.ru/entity/OBJECT/70965">Muhu apron embroidery, 19th c.</a><span>Saturated stitch colour on a dark ground: where the one red-orange accent comes from.</span></div>
+<div class="ref"><a href="https://ravelry.com/patterns/library/mittens-from-vormsi-island">Vormsi mitten (ERM collection)</a><span>Two colours and strict geometry. Folk pattern without the kitsch.</span></div>
+<div class="ref"><a href="https://en.wikipedia.org/wiki/Polar_night">Northern day length</a><span>About 6 h of daylight in December, 18 h in June. The app can show the season it is.</span></div>
+<div class="ref"><a href="https://en.wikipedia.org/wiki/Almanac">Almanacs</a><span>Day, light, season and a short note on one page. Calm, read every morning.</span></div>
+</div>
+<h3>Type</h3>
+<div class="spec C" style="padding:16px">
+ <div class="lit" style="font-size:92px;line-height:.9;font-weight:300">4<span style="font-size:30px;color:var(--mu)"> / 5</span></div>
+ <div style="font:700 28px/1.1 'Familjen Grotesk';margin-top:6px">Kätekõverdused · Push-ups</div>
+ <div style="font-size:16px;margin-top:4px">Teisipäev, 1. detsember · päeva pikkus ≈ 6 h 20 min</div>
+ <div style="font-size:13px;color:var(--mu);margin-top:4px">Literata 300 numerals (upright, no italics) + Familjen Grotesk 400/700 · õ ä ö ü š ž Õ Ä Ö Ü Š Ž</div>
+</div>
+<h3>Palette · restrained, ember + stitch red</h3>
+<div class="sw">
+ <div style="background:oklch(0.19 0.025 255);color:#eee"><b>Winter night</b>oklch(.19 .025 255)</div>
+ <div style="background:oklch(0.24 0.03 255);color:#eee"><b>Dusk</b>oklch(.24 .03 255)</div>
+ <div style="background:oklch(0.94 0.012 240);color:#222"><b>Snow</b>oklch(.94 .012 240)</div>
+ <div style="background:oklch(0.82 0.02 80);color:#222"><b>Birch</b>oklch(.82 .02 80)</div>
+ <div style="background:oklch(0.72 0.17 48);color:#111"><b>Ember (action)</b>oklch(.72 .17 48)</div>
+ <div style="background:oklch(0.58 0.16 30);color:#fff"><b>Stitch red</b>oklch(.58 .16 30)</div>
+</div>
+<h3>What changes</h3>
+<dl>
+<dt>Today</dt><dd>An almanac page: date, today's light, then "Today's session", one sentence and a Start button. Settings fold away. Morning and evening get different first lines.</dd>
+<dt>Progress</dt><dd>The mitten: a year as a stitch grid, each day a stitch whose colour is the rating. Each finished round in a workout completes one arm of an eight-point star (the Estonian folk star, <em>kaheksakand</em>).</dd>
+<dt>Motion · sound</dt><dd>Slow ease-out fades only (300–500 ms). Rest is a breathing count, not a racing timer. Soft low tones, not beeps.</dd>
+<dt class="risk">Risks</dt><dd class="risk">Hygge/folk kitsch if motifs become wallpaper: they may only ever show <em>data</em>. Blue-night contrast must hold at 3 m, so the counting screen still goes near-black.</dd>
+</dl>
+</div></div></div></section>
+
+<!-- ================= D ================= -->
+<section class="band dir"><div class="wrap">
+<div class="dhead"><span class="tag">D</span><h2>Raadioskaala</h2></div>
+<p class="lede">The tuning glass of a Tallinn-made hi-fi radio: black glass, cream scale lettering, an amber backlight and a red-orange needle sliding along. The session is a <em>linear</em> scale, so where you are is readable from across the room without reading a word.</p>
+<div class="grid">
+<div class="mocks">
+ <div class="phone"><div class="scr D" id="mockD"></div></div>
+ <div class="side">
+  <div><div class="mini"><div class="scr D" id="miniD"></div></div><div class="cap">Needle = rep progress</div></div>
+  <div><div class="watch"><div class="scr D" id="watchD"></div></div><div class="cap">Watch: arc scale</div></div>
+ </div>
+</div>
+<div>
+<h3>References</h3>
+<div class="refs">
+<div class="ref"><a href="https://en.wikipedia.org/wiki/Radio_Factory_RET">Raadio-Elektrotehnika Tehas (RET), Tallinn</a><span>Built the "Estonia" stereo radiograms: local hardware heritage, not a borrowed brand.</span></div>
+<div class="ref"><a href="https://radiomuseum.org/r/tallinn_estonia_3.html">Estonia 3, 1962–64 (Radiomuseum)</a><span>A wide glass station scale with push-buttons. Copy the layout, not the logo.</span></div>
+<div class="ref"><a href="https://radiomuseum.org/r/tallinn_estonia_stereo.html">Estonia Stereo</a><span>Band rows stacked on one glass: rounds as stacked scale rows.</span></div>
+<div class="ref"><a href="https://en.wikipedia.org/wiki/VU_meter">VU meter</a><span>The needle-in-a-window, amber backlit: the rep gauge's new form.</span></div>
+<div class="ref"><a href="https://www.goethe.de/prj/zei/en/art/24960414.html">"The nine coolest radio devices" (Goethe-Institut)</a><span>How radios made a dial the whole face of the object.</span></div>
+<div class="ref"><a href="https://en.wikipedia.org/wiki/Nixie_tube">Warm-glow readouts</a><span>The backlight "warms up" when the session starts: the one signature moment.</span></div>
+</div>
+<h3>Type</h3>
+<div class="spec D" style="padding:16px">
+ <div class="bs" style="font-size:96px;line-height:.85;color:var(--amber)">05</div>
+ <div class="bs" style="font-size:30px;font-weight:600;letter-spacing:.06em;margin-top:6px">SÕUDMINE · ROWS</div>
+ <div style="font-size:15px;margin-top:4px">RING II / V · PUHKUS 2:30 · 40,2 MIN</div>
+ <div style="font-size:13px;color:var(--mu);margin-top:4px">Big Shoulders Display 600/900 + IBM Plex Mono 400/600 · õ ä ö ü š ž Õ Ä Ö Ü Š Ž</div>
+</div>
+<h3>Palette · committed (warm field)</h3>
+<div class="sw">
+ <div style="background:oklch(0.13 0.01 50);color:#eee"><b>Glass</b>oklch(.13 .01 50)</div>
+ <div style="background:oklch(0.3 0.05 50);color:#eee"><b>Walnut</b>oklch(.3 .05 50)</div>
+ <div style="background:oklch(0.9 0.05 85);color:#222"><b>Scale</b>oklch(.9 .05 85)</div>
+ <div style="background:oklch(0.8 0.14 70);color:#111"><b>Backlight</b>oklch(.8 .14 70)</div>
+ <div style="background:oklch(0.66 0.21 38);color:#111"><b>Needle</b>oklch(.66 .21 38)</div>
+ <div style="background:oklch(0.62 0.04 70);color:#111"><b>Faint scale</b>oklch(.62 .04 70)</div>
+</div>
+<h3>What changes</h3>
+<dl>
+<dt>Today</dt><dd>One glass scale: exercises as "stations" along it, rounds as stacked band rows (I–V). Drag the needle to start mid-sequence. Big push-buttons below for Start, Edit and Rounds.</dd>
+<dt>Progress</dt><dd>Stacked weekly scales: the needle's resting point on each row is that week's volume. Climbing to the right is getting stronger, readable in one look.</dd>
+<dt>Motion · sound</dt><dd>The needle glides with a slight damped settle (no bounce). The backlight warms over 600 ms on start. Optional faint "station click" between exercises.</dd>
+<dt class="risk">Risks</dt><dd class="risk">Soviet-retro nostalgia as costume. Small scale lettering is illegible at 3 m, so the scale is ambient and the number stays huge.</dd>
+</dl>
+</div></div></div></section>
+
+<!-- ================= MIX ================= -->
+<section class="band dir"><div class="wrap">
+<h2>Mix &amp; match</h2>
+<p class="lede">Pick across directions, e.g. "C overall, A1 type, D3 for the workout screen".</p>
+<div class="mix" id="mix"></div>
+</div></section>
+
+<section class="band ask"><div class="wrap">
+<h2>Your pick</h2>
+<p>Reply with a direction or a combination. I'll then lock it into <code>DESIGN.md</code> plus tokens shared by the phone CSS and the watch's <code>Dash.kt</code>, and rebuild Today, the workout screen and Progress.</p>
+<p class="note" style="color:inherit;opacity:.7">Mocks are rough sketches with sample data. Reference links go to the source pages; nothing is embedded.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ex=[['Sõudmine',5],['Rinnale tõste',5],['Kiik',5],['Pokaalkükk',5],['Biitseps',5],['Triitseps',5],['Pullover',5],['Halo',10],['Kätekõverdused',10]];
+const P=(cx,cy,r,a)=>[cx+r*Math.sin(a),cy-r*Math.cos(a)];
+const arc=(cx,cy,r,a0,a1)=>{const[x0,y0]=P(cx,cy,r,a0),[x1,y1]=P(cx,cy,r,a1);return`M${x0} ${y0}A${r} ${r} 0 ${a1-a0>Math.PI?1:0} 1 ${x1} ${y1}`};
+const ticks=(cx,cy,r,n,len,col,w,from=0,span=2*Math.PI,major=0)=>{let s='';for(let i=0;i<=n-(span>=6.28?1:0);i++){const a=from+span*i/n,L=major&&i%major==0?len*1.8:len,[x0,y0]=P(cx,cy,r,a),[x1,y1]=P(cx,cy,r-L,a);s+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${col}" stroke-width="${major&&i%major==0?w*1.6:w}"/>`}return s};
+
+/* ---- A ---- */
+{let s=`<svg viewBox="0 0 266 576" width="100%" height="100%"><g font-family="Instrument Sans">
+<text x="20" y="44" fill="var(--mu)" font-size="12">Teisipäev 1.12 · 1 päev järjest</text>
+<text x="20" y="70" fill="var(--tx)" font-size="22" font-weight="600">Täna tegemata</text>
+<circle cx="133" cy="232" r="118" fill="var(--dial)" stroke="var(--ln)"/>`;
+const g=0.05;ex.forEach((e,i)=>{const a0=i/9*2*Math.PI+g/2,a1=(i+1)/9*2*Math.PI-g/2;s+=`<path d="${arc(133,232,110,a0,a1)}" stroke="${i==6?'var(--ln)':'var(--hand)'}" stroke-width="10" fill="none"/>`;const[x,y]=P(133,232,90,(a0+a1)/2);s+=`<text x="${x}" y="${y+5}" text-anchor="middle" font-family="Barlow Condensed" font-size="15" font-weight="500" fill="${i==6?'var(--mu)':'var(--tx)'}">${e[1]}</text>`});
+s+=ticks(133,232,80,60,4,'var(--ln)',1,0,2*Math.PI,5);
+s+=`<circle cx="98" cy="252" r="26" fill="var(--bg)" stroke="var(--ln)"/><text x="98" y="258" text-anchor="middle" font-family="Barlow Condensed" font-size="22" fill="var(--tx)">5</text><text x="98" y="272" text-anchor="middle" font-size="7" fill="var(--mu)">RINGI</text>
+<circle cx="168" cy="252" r="26" fill="var(--bg)" stroke="var(--ln)"/><text x="168" y="258" text-anchor="middle" font-family="Barlow Condensed" font-size="20" fill="var(--tx)">2:30</text><text x="168" y="272" text-anchor="middle" font-size="7" fill="var(--mu)">PUHKUS</text>
+<text x="112" y="200" text-anchor="middle" font-family="Barlow Condensed" font-weight="300" font-size="44" fill="var(--tx)">50</text><text x="112" y="214" text-anchor="middle" font-size="8" fill="var(--mu)">KORDUST RINGIS</text>
+<line x1="133" y1="232" x2="${P(133,232,104,0.2)[0]}" y2="${P(133,232,104,0.2)[1]}" stroke="var(--hand)" stroke-width="3"/><circle cx="133" cy="232" r="5" fill="var(--hand)"/>
+<rect x="250" y="216" width="16" height="32" rx="3" fill="var(--hand)"/><text x="240" y="236" text-anchor="end" font-size="10" fill="var(--hand)" font-weight="600">ALUSTA ▸</text>
+<text x="20" y="384" fill="var(--mu)" font-size="11">Kettlebell Flow · ≈ 32 min</text>`;
+ex.slice(0,6).forEach((e,i)=>{s+=`<text x="20" y="${412+i*24}" font-size="14" fill="${i==6?'var(--mu)':'var(--tx)'}"><tspan font-family="Barlow Condensed" font-size="16" fill="var(--hand)">${e[1]}</tspan>  ${e[0]}</text><line x1="20" x2="246" y1="${419+i*24}" y2="${419+i*24}" stroke="var(--ln)" stroke-width=".5"/>`});
+s+=`<text x="20" y="560" fill="var(--mu)" font-size="11">Täna · Areng · Seaded</text></g></svg>`;$('mockA').innerHTML=s;}
+{let s=`<svg viewBox="0 0 110 190" width="100%" height="100%"><circle cx="55" cy="88" r="46" fill="var(--dial)"/>${ticks(55,88,44,30,3,'var(--ln)',1,-2.4,4.8,6)}<path d="${arc(55,88,44,-2.4,-2.4+4.8*.6)}" stroke="var(--hand)" stroke-width="4" fill="none"/>
+<text x="55" y="100" text-anchor="middle" font-family="Barlow Condensed" font-weight="300" font-size="40" fill="var(--tx)">3</text><text x="55" y="118" text-anchor="middle" font-family="Barlow Condensed" font-size="10" fill="var(--mu)">/ 5</text>
+<text x="10" y="20" font-family="Barlow Condensed" font-size="12" font-weight="800" fill="var(--hand)">KIIK</text><text x="55" y="160" text-anchor="middle" font-size="7" fill="var(--lume)">● ASENDIS</text></svg>`;$('miniA').innerHTML=s;}
+{let s=`<svg viewBox="0 0 108 108" width="100%" height="100%">`;ex.forEach((e,i)=>{s+=`<path d="${arc(54,54,48,i/9*6.283+.05,(i+1)/9*6.283-.05)}" stroke="${i<3?'var(--hand)':'var(--ln)'}" stroke-width="5" fill="none"/>`});s+=`<text x="54" y="64" text-anchor="middle" font-family="Barlow Condensed" font-weight="300" font-size="34" fill="var(--tx)">3</text><text x="54" y="78" text-anchor="middle" font-size="7" fill="var(--mu)">KIIK 3/5</text></svg>`;$('watchA').innerHTML=s;}
+
+/* ---- B ---- */
+{let keys=ex.map((e,i)=>`<div style="background:${i==6?'var(--al2)':'var(--face)'};border-radius:50%;aspect-ratio:1;display:grid;place-items:center;align-content:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12),0 1px 0 #fff;position:relative">
+<span style="position:absolute;top:9px;width:6px;height:6px;border-radius:50%;background:${i==6?'oklch(0.75 0.01 80)':'var(--or)'}"></span>
+<b style="font:900 22px/1 Doto,monospace">${e[1]}</b><span style="font-size:9px;font-stretch:75%;margin-top:2px;color:var(--mu)">${e[0]}</span></div>`).join('');
+let knob=(v,l)=>`<div style="text-align:center"><div style="width:62px;height:62px;border-radius:50%;background:var(--key);margin:0 auto;position:relative;box-shadow:0 2px 0 rgba(0,0,0,.2)"><span style="position:absolute;left:50%;top:6px;width:3px;height:16px;background:var(--face);transform-origin:50% 25px;transform:translateX(-50%) rotate(40deg)"></span></div><div style="font:900 16px Doto;margin-top:4px">${v}</div><div style="font-size:10px;color:var(--mu)">${l}</div></div>`;
+$('mockB').innerHTML=`<div style="padding:34px 16px 16px;height:100%;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;font-size:11px;font-stretch:80%;color:var(--mu)"><span>KB FLOW</span><span>T 1.12</span></div>
+<div style="background:var(--lcd);border-radius:6px;padding:10px 12px;color:var(--seg);box-shadow:inset 0 2px 4px rgba(0,0,0,.25)"><div style="font:900 15px/1.2 Doto">TÄNA: TEGEMATA</div><div style="font:500 13px/1.3 Doto">8 HARJ · 5 RINGI · ≈32 MIN</div></div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">${keys}</div>
+<div style="display:flex;justify-content:space-around;margin-top:4px">${knob('5','RINGID')}${knob('2:30','PUHKUS')}</div>
+<div style="margin-top:auto;background:var(--or);border-radius:14px;padding:16px;text-align:center;font:700 18px Archivo;font-stretch:80%;box-shadow:inset 0 -4px 0 rgba(0,0,0,.15)">Alusta</div>
+<div style="display:flex;justify-content:space-around;font-size:11px;color:var(--mu)"><span style="color:var(--ink)">● Täna</span><span>Areng</span><span>Seaded</span></div></div>`;
+$('miniB').innerHTML=`<div style="padding:12px 8px;color:oklch(0.82 0.12 115);font-family:Doto;height:100%;display:flex;flex-direction:column"><div style="font:900 10px Doto">POKAALKÜKK</div><div style="font:900 64px/1 Doto;margin-top:22px;text-align:center">3</div><div style="font:900 14px Doto;text-align:center;opacity:.6">/ 5</div><div style="margin-top:auto;display:flex;gap:3px">${[1,1,1,0,0].map(v=>`<i style="flex:1;height:6px;background:currentColor;opacity:${v?1:.2}"></i>`).join('')}</div></div>`;
+$('watchB').innerHTML=`<div style="height:100%;display:grid;place-items:center;align-content:center;color:var(--seg);text-align:center"><div style="font:900 9px Doto">KIIK</div><div style="font:900 40px/1 Doto">3/5</div><div style="font:500 8px Doto">RING 2</div></div>`;}
+
+/* ---- C ---- */
+{let st='';const seed=[0,1,1,0,1,0,1,1,1,0,1,1,0,1,1,1,1,0,1,0,1,1,1,0,1,1,1,1,0,1,1,1,0,1,1,1,1,1,0,1,1,0,1,1,1,1,1,1,0,1,1,1,1,0,1,1,1,1,1,1,0,1,1];
+for(let i=0;i<91;i++){const v=i<seed.length?seed[i]:-1;const c=v<0?'oklch(0.3 0.03 255)':v?((i*7)%5==0?'var(--stitch)':'var(--snow)'):'oklch(0.36 0.03 255)';st+=`<i style="display:block;aspect-ratio:1;background:${c};clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)"></i>`}
+$('mockC').innerHTML=`<div style="padding:40px 20px 18px;height:100%;display:flex;flex-direction:column">
+<div style="font-size:13px;color:var(--mu)">Teisipäev</div><div class="lit" style="font-size:34px;line-height:1;font-weight:300">1. detsember</div>
+<div style="font-size:13px;color:var(--birch);margin-top:8px">Päike 8.58–15.21 · valget aega ≈ 6 h 20 min</div>
+<div style="margin-top:22px;font-size:13px;color:var(--mu)">Tänane trenn</div>
+<div style="font:700 21px/1.25 'Familjen Grotesk';margin-top:2px">Kettlebell Flow: 8 harjutust, 5 ringi, puhkus 2.30. Umbes 32 minutit.</div>
+<div style="margin-top:16px;border:1.5px solid var(--ember);color:var(--ember);border-radius:999px;padding:13px;text-align:center;font-weight:700">Alusta</div>
+<div style="margin-top:24px;font-size:13px;color:var(--mu);display:flex;justify-content:space-between"><span>Talv · 13 nädalat</span><span>54 trenni</span></div>
+<div style="display:grid;grid-template-columns:repeat(13,1fr);gap:3px;margin-top:8px">${st}</div>
+<div style="margin-top:auto;display:flex;justify-content:space-around;font-size:12px;color:var(--mu)"><span style="color:var(--snow)">Täna</span><span>Kinnas</span><span>Seaded</span></div></div>`;
+const star=(n)=>{let s='';for(let k=0;k<8;k++){s+=`<path transform="rotate(${k*45} 55 70)" d="M55 70 L49 46 L55 34 L61 46 Z" fill="${k<n?'var(--ember)':'oklch(0.32 0.03 255)'}"/>`}return s};
+$('miniC').innerHTML=`<svg viewBox="0 0 110 190" width="100%" height="100%"><text x="10" y="18" font-family="Familjen Grotesk" font-size="9" font-weight="700" fill="var(--snow)">Kätekõverdused</text>${star(3)}<text x="55" y="140" text-anchor="middle" font-family="Literata" font-weight="300" font-size="34" fill="var(--snow)">4<tspan font-size="12" fill="var(--mu)"> /10</tspan></text><text x="55" y="168" text-anchor="middle" font-size="7" fill="var(--mu)" font-family="Familjen Grotesk">ring 3 · täht kasvab</text></svg>`;
+let ring='';for(let i=0;i<10;i++){const[x,y]=P(54,54,44,i/10*6.283);ring+=`<text x="${x}" y="${y+3}" text-anchor="middle" font-size="9" fill="${i<4?'var(--ember)':'oklch(0.4 0.03 255)'}">✕</text>`}
+$('watchC').innerHTML=`<svg viewBox="0 0 108 108" width="100%" height="100%">${ring}<text x="54" y="62" text-anchor="middle" font-family="Literata" font-weight="300" font-size="28" fill="var(--snow)">4</text><text x="54" y="76" text-anchor="middle" font-size="7" fill="var(--mu)" font-family="Familjen Grotesk">kätekõverdused</text></svg>`;}
+
+/* ---- D ---- */
+{const ab=['SÕU','TÕS','KIIK','KÜKK','BII','TRII','PUL','HALO','KÄTE'];
+let sc=`<svg viewBox="0 0 250 200" width="100%" height="200"><rect width="250" height="200" fill="oklch(0.17 0.02 60)"/><rect width="250" height="200" fill="url(#gl)"/><defs><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="oklch(0.8 0.14 70)" stop-opacity=".16"/><stop offset="1" stop-color="oklch(0.8 0.14 70)" stop-opacity="0"/></linearGradient></defs>`;
+['I','II','III','IV','V'].forEach((r,j)=>{const y=40+j*30;sc+=`<text x="8" y="${y+4}" font-family="IBM Plex Mono" font-size="9" fill="var(--mu)">${r}</text><line x1="28" x2="242" y1="${y}" y2="${y}" stroke="var(--mu)" stroke-width=".6"/>`;for(let i=0;i<=36;i++){const x=28+i*214/36;sc+=`<line x1="${x}" x2="${x}" y1="${y-(i%4==0?6:3)}" y2="${y}" stroke="var(--scale)" stroke-width="${i%4==0?1:.5}" opacity="${j==1?1:.45}"/>`}});
+ab.forEach((a,i)=>{const x=28+i*214/8;sc+=`<text x="${x}" y="22" text-anchor="middle" font-family="Big Shoulders Display" font-weight="600" font-size="11" fill="var(--scale)">${a}</text>`});
+sc+=`<line x1="40" x2="40" y1="10" y2="190" stroke="var(--needle)" stroke-width="2.5"/></svg>`;
+$('mockD').innerHTML=`<div style="padding:36px 14px 16px;height:100%;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span class="bs" style="font-size:26px;letter-spacing:.08em">KB FLOW</span><span style="font-size:10px;color:var(--mu)">T 01.12 · 1 PÄEV</span></div>
+<div style="border-radius:6px;overflow:hidden;border:6px solid var(--walnut)">${sc}</div>
+<div style="font-size:11px;color:var(--mu)">NÕEL: RING II · SÕUDMINE</div>
+<div style="display:flex;gap:16px;align-items:flex-end"><div class="bs" style="font-size:64px;line-height:.8;color:var(--amber)">5×9</div><div style="font-size:11px;line-height:1.5;color:var(--scale)">RINGID 5<br>PUHKUS 2:30<br>≈ 32 MIN</div></div>
+<div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px;margin-top:auto">
+<div class="bs" style="background:var(--needle);color:var(--glass);text-align:center;padding:14px 0;font-size:20px;border-radius:3px">ALUSTA</div>
+<div class="bs" style="background:var(--walnut);text-align:center;padding:14px 0;font-size:16px;font-weight:600;border-radius:3px">MUUDA</div>
+<div class="bs" style="background:var(--walnut);text-align:center;padding:14px 0;font-size:16px;font-weight:600;border-radius:3px">ARENG</div></div></div>`;
+let m=`<svg viewBox="0 0 110 190" width="100%" height="100%"><text x="8" y="18" font-family="Big Shoulders Display" font-weight="900" font-size="13" fill="var(--scale)">SÕUDMINE</text><text x="55" y="100" text-anchor="middle" font-family="Big Shoulders Display" font-weight="900" font-size="58" fill="var(--amber)">03</text>`;
+for(let i=0;i<=20;i++){const x=10+i*4.5;m+=`<line x1="${x}" x2="${x}" y1="${150-(i%4==0?8:4)}" y2="150" stroke="var(--scale)" stroke-width="${i%4==0?1:.5}"/>`}
+m+=`<line x1="64" x2="64" y1="134" y2="160" stroke="var(--needle)" stroke-width="2"/><text x="55" y="176" text-anchor="middle" font-size="7" fill="var(--mu)" font-family="IBM Plex Mono">0 · · · · 5</text></svg>`;$('miniD').innerHTML=m;
+let w=`<svg viewBox="0 0 108 108" width="100%" height="100%">${ticks(54,54,46,20,5,'var(--scale)',.8,-1.9,3.8,4)}`;const[nx,ny]=P(54,54,44,-1.9+3.8*.6);w+=`<line x1="54" y1="54" x2="${nx}" y2="${ny}" stroke="var(--needle)" stroke-width="2"/><text x="54" y="84" text-anchor="middle" font-family="Big Shoulders Display" font-weight="900" font-size="22" fill="var(--amber)">3/5</text></svg>`;$('watchD').innerHTML=w;}
+
+/* ---- mix ---- */
+const mix=[
+['A1','Type','Barlow Condensed 300/800 + Instrument Sans','font-family:"Barlow Condensed";font-size:22px;font-weight:800','KÕRGUS 5 / 5'],
+['B1','Type','Doto readouts + Archivo (width axis)','font-family:Doto;font-weight:900;font-size:22px','3/5 PUHKUS'],
+['C1','Type','Literata 300 numerals + Familjen Grotesk','font-family:Literata;font-weight:300;font-size:24px','4 / 10 ringi'],
+['D1','Type','Big Shoulders Display + IBM Plex Mono','font-family:"Big Shoulders Display";font-weight:900;font-size:24px','SÕUDMINE 05'],
+['A2','Palette','Graphite dial, cream, hand orange, lume',['oklch(0.16 0.008 60)','oklch(0.21 0.01 60)','oklch(0.93 0.03 85)','oklch(0.73 0.19 50)','oklch(0.88 0.08 95)']],
+['B2','Palette','Aluminium, graphite keys, LCD, one orange key',['oklch(0.91 0.008 85)','oklch(0.28 0.008 80)','oklch(0.82 0.035 115)','oklch(0.68 0.2 45)','oklch(0.97 0.005 85)']],
+['C2','Palette','Winter night, snow, birch, ember, stitch red',['oklch(0.19 0.025 255)','oklch(0.94 0.012 240)','oklch(0.82 0.02 80)','oklch(0.72 0.17 48)','oklch(0.58 0.16 30)']],
+['D2','Palette','Black glass, walnut, cream scale, amber, needle',['oklch(0.13 0.01 50)','oklch(0.3 0.05 50)','oklch(0.9 0.05 85)','oklch(0.8 0.14 70)','oklch(0.66 0.21 38)']],
+['A3','Today','Session as a dial: bezel sectors = exercises, sub-dials for rounds and rest'],
+['B3','Today','Step-sequencer keys with LEDs, knobs for rounds and rest, one orange key'],
+['C3','Today','Almanac page: date, daylight, one sentence and Start. Settings folded away.'],
+['D3','Today','Linear tuning scale: exercises as stations, rounds as band rows, drag the needle'],
+['A4','Progress','Year bezel of 365 ticks. Weekly volume as a hand moving clockwise.'],
+['B4','Progress','Till-roll printout: one dot-matrix line per workout, weekly subtotals'],
+['C4','Progress','Mitten stitch grid. Each round completes an arm of the eight-point star.'],
+['D4','Progress','Stacked weekly scales. Needle position = that week\'s volume.'],
+['A5','Signature','Press the crown to start. Stepped hand + haptic tick per rep.'],
+['B5','Signature','Dry key click on every press, LED blink on a counted rep'],
+['C5','Signature','Breathing-count rest, soft low tones. Daylight line changes by season.'],
+['D5','Signature','Backlight warms up on start. Needle glides between exercises.'],
+];
+$('mix').innerHTML=mix.map(([id,k,t,a,b])=>`<div class="mi"><i>${id}</i><b>${k}</b><div>${t}</div>${Array.isArray(a)?`<div class="row">${a.map(c=>`<s style="background:${c}"></s>`).join('')}</div>`:a?`<div style="${a};margin-top:8px;line-height:1.1">${b}</div>`:''}</div>`).join('');
+}
+</script>
