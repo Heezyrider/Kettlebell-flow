@@ -16,6 +16,7 @@ import {
   updateHistory,
   type HistoryEntry,
 } from './history';
+import { progressCards, type ProgressState } from './progress';
 import { SyncClient, endpoints, localStateStore } from './sync';
 import { formatTime, loadSequences, loadSettings, saveSequences, saveSettings, uid, type Sequence } from './storage';
 import { Workout } from './workout';
@@ -73,6 +74,9 @@ function slider(label: string, min: number, max: number, step: number, value: nu
 }
 
 let showAllHistory = false;
+type Tab = 'train' | 'progress' | 'settings';
+let tab: Tab = 'train';
+const progressState: ProgressState = { monthOffset: 0, selectedDay: null, allAchievements: false };
 let editingId: string | null = null;
 let onSetupScreen = false;
 
@@ -437,23 +441,20 @@ function historyRow(e: HistoryEntry): HTMLElement {
   );
 }
 
-/** Streak, recent workouts and the "add a round" suggestion. */
-function progressCard(seq: Sequence): HTMLElement {
+/** Train tab: streak, today, and the "add a round" suggestion. */
+function statusCard(seq: Sequence): HTMLElement {
   const history = loadHistory();
   const now = Date.now();
-  const streak = dayStreak(history, now);
-  const today = doneToday(history, now);
   const last = history[history.length - 1];
   const suggest = shouldSuggestRound(history, seq.id, seq.rounds) && settings.suggestionDismissedAt !== last?.id;
-  const shown = (showAllHistory ? history : history.slice(-5)).slice().reverse();
-
+  const today = doneToday(history, now);
   return h(
     'section',
     { class: 'card' },
     h(
       'div',
       { class: 'field-row' },
-      h('span', { class: 'streak' }, h('b', null, streak), ' day streak'),
+      h('span', { class: 'streak' }, h('b', null, dayStreak(history, now)), ' day streak'),
       h('span', { class: `today${today ? ' done' : ''}` }, today ? '✓ Done today' : 'Not done today'),
     ),
     suggest &&
@@ -492,6 +493,17 @@ function progressCard(seq: Sequence): HTMLElement {
           ),
         ),
       ),
+  );
+}
+
+/** Progress tab: the full log, newest first. */
+function logCard(): HTMLElement {
+  const history = loadHistory();
+  const shown = (showAllHistory ? history : history.slice(-5)).slice().reverse();
+  return h(
+    'section',
+    { class: 'card' },
+    h('span', { class: 'label' }, 'Log'),
     history.length
       ? h('ul', { class: 'hist-list' }, shown.map(historyRow))
       : h('p', { class: 'muted small' }, 'No workouts logged yet. Finish one and rate it to start your log.'),
@@ -540,16 +552,24 @@ function renderSetup(): void {
       label,
     );
 
-  clear(root);
-  root.append(
+  const tabButton = (id: Tab, label: string): HTMLElement =>
     h(
-      'div',
-      { class: 'screen' },
-      h('header', { class: 'topbar' }, h('h1', null, 'Kettlebell Flow')),
+      'button',
+      {
+        type: 'button',
+        class: `tab${tab === id ? ' on' : ''}`,
+        'aria-current': tab === id ? 'page' : undefined,
+        onclick: () => {
+          tab = id;
+          renderSetup();
+          window.scrollTo(0, 0);
+        },
+      },
+      label,
+    );
 
-      progressCard(seq),
-      syncCard(),
-
+  const train = (): (HTMLElement | null)[] => [
+    statusCard(seq),
       h(
         'section',
         { class: 'card' },
@@ -612,7 +632,6 @@ function renderSetup(): void {
         ),
         h('p', { class: 'muted small' }, 'Tap an exercise to skip it for this workout · 📷 camera counts · ✋ tap to count'),
       ),
-
       h(
         'section',
         { class: 'card' },
@@ -639,25 +658,11 @@ function renderSetup(): void {
           saveSettings(settings);
         }),
       ),
-
-      h(
-        'section',
-        { class: 'card' },
-        h('div', { class: 'field-row' }, h('span', { class: 'label' }, 'Camera'), h('div', { class: 'segmented' }, facingBtn('user', 'Front'), facingBtn('environment', 'Back'))),
-        toggle('Mirror front camera', () => settings.mirror, (v) => (settings.mirror = v)),
-        toggle('Voice announcements', () => settings.voice, (v) => (settings.voice = audioPrefs.voice = v)),
-        toggle('Beeps', () => settings.beep, (v) => (settings.beep = audioPrefs.beep = v)),
-        toggle('Debug mode (live signal + thresholds)', () => settings.debug, (v) => (settings.debug = v)),
-      ),
-
       h(
         'p',
         { class: 'tip' },
         '📱 Prop the phone 2–3 m away, about hip height, so your whole body — head to feet — is in the picture. Turn the volume up.',
       ),
-
-      h('p', { class: 'muted small' }, `Build ${__BUILD__}`),
-
       h(
         'div',
         { class: 'start-wrap' },
@@ -678,7 +683,33 @@ function renderSetup(): void {
           'Start workout',
         ),
       ),
+  ];
+
+  const progress = (): (HTMLElement | null)[] => [...progressCards(loadHistory(), Date.now(), progressState, renderSetup, historyRow), logCard()];
+
+  const settingsTab = (): (HTMLElement | null)[] => [
+      h(
+        'section',
+        { class: 'card' },
+        h('div', { class: 'field-row' }, h('span', { class: 'label' }, 'Camera'), h('div', { class: 'segmented' }, facingBtn('user', 'Front'), facingBtn('environment', 'Back'))),
+        toggle('Mirror front camera', () => settings.mirror, (v) => (settings.mirror = v)),
+        toggle('Voice announcements', () => settings.voice, (v) => (settings.voice = audioPrefs.voice = v)),
+        toggle('Beeps', () => settings.beep, (v) => (settings.beep = audioPrefs.beep = v)),
+        toggle('Debug mode (live signal + thresholds)', () => settings.debug, (v) => (settings.debug = v)),
+      ),
+    syncCard(),
+    h('p', { class: 'muted small' }, `Build ${__BUILD__}`),
+  ];
+
+  clear(root);
+  root.append(
+    h(
+      'div',
+      { class: `screen tab-${tab}` },
+      h('header', { class: 'topbar' }, h('h1', null, 'Kettlebell Flow')),
+      tab === 'train' ? train() : tab === 'progress' ? progress() : settingsTab(),
     ),
+    h('nav', { class: 'tabbar' }, tabButton('train', 'Train'), tabButton('progress', 'Progress'), tabButton('settings', 'Settings')),
   );
 }
 
