@@ -10,6 +10,7 @@ import { doneBeep, goBeep, repBeep, speak, stopSpeaking, tickBeep, unlockAudio }
 import { clear, h, stepper } from './dom';
 import { getExercise, type Detector, type ExerciseDef, type Landmark } from './exercises';
 import { createFigure } from './figure';
+import { createGauge, type Gauge } from './gauge';
 import { DIFFICULTY_LABELS, addHistory } from './history';
 import { PoseEngine, WakeLock } from './pose';
 import { RepCounter } from './repCounter';
@@ -25,7 +26,7 @@ const WARN_AFTER_MS = 1200;
  * position, red = joints missing. Green is reserved for the flash on a
  * counted rep, so it never suggests more certainty than there is.
  */
-const SKELETON = { ok: '#f2f4f7', hold: '#ffb020', lost: '#ff5d5d' };
+const SKELETON = { ok: '#f2e2c4', hold: '#ff7a1a', lost: '#e5391b' };
 
 export class Workout {
   private seq: Sequence;
@@ -34,6 +35,8 @@ export class Workout {
   private stepIdx = 0;
   private reps = 0;
   private totalReps = 0;
+  /** Reps done per exercise id over the whole workout; editable on the finish screen. */
+  private doneBy = new Map<string, number>();
   private roundsDone = 0;
   private recorded = false;
   private paused = false;
@@ -71,6 +74,9 @@ export class Workout {
   private debugEl = h('div', { class: 'debug', hidden: true });
   private debugUpdate: ((raw: number | null) => void) | null = null;
   private timerEl: HTMLElement | null = null;
+  private timerGauge: Gauge | null = null;
+  private timerTotalMs = 1;
+  private repGauge = createGauge();
   private plusBtn: HTMLButtonElement;
   private skipBtn: HTMLButtonElement;
   private doneBtn: HTMLButtonElement;
@@ -103,7 +109,7 @@ export class Workout {
       { class: 'workout' },
       this.stage,
       h('div', { class: 'hud-top' }, this.hudRound, this.hudName),
-      h('div', { class: 'counter' }, this.repsEl, this.targetEl),
+      h('div', { class: 'counter' }, this.repGauge.el, h('div', { class: 'counter-inner' }, this.repsEl, this.targetEl)),
       this.tallyEl,
       this.modeTag,
       this.warn,
@@ -198,6 +204,7 @@ export class Workout {
     this.stopFigure?.();
     this.stopFigure = null;
     this.timerEl = null;
+    this.timerGauge = null;
     clear(this.overlay);
     this.overlay.append(h('div', { class: 'ov-inner' }, ...content));
     this.overlay.hidden = false;
@@ -207,12 +214,14 @@ export class Workout {
     this.stopFigure?.();
     this.stopFigure = null;
     this.timerEl = null;
+    this.timerGauge = null;
     this.overlay.hidden = true;
     clear(this.overlay);
   }
 
   private setTimer(seconds: number, done: () => void): void {
     this.timerMs = seconds * 1000;
+    this.timerTotalMs = Math.max(1, this.timerMs);
     this.onTimer = done;
     this.lastTick = performance.now();
   }
@@ -243,6 +252,7 @@ export class Workout {
     if (!this.timerEl) return;
     const sec = Math.max(0, Math.ceil(this.timerMs / 1000));
     this.timerEl.textContent = this.phase === 'rest' ? formatTime(sec) : String(sec);
+    this.timerGauge?.timer(this.timerMs / this.timerTotalMs);
   }
 
   private updateHud(): void {
@@ -250,7 +260,8 @@ export class Workout {
     this.hudRound.textContent = `Round ${this.round}/${this.seq.rounds} · ${this.stepIdx + 1}/${n}`;
     this.hudName.textContent = this.exercise.name;
     this.repsEl.textContent = String(this.reps);
-    this.targetEl.textContent = `/ ${this.step.reps}`;
+    this.targetEl.textContent = `of ${this.step.reps}`;
+    this.repGauge.reps(this.reps, this.step.reps);
     const playing = this.phase === 'active';
     this.plusBtn.disabled = !playing;
     this.skipBtn.disabled = !(playing || this.phase === 'intro');
@@ -286,6 +297,7 @@ export class Workout {
     const camera = this.cameraCounts(step);
     const next = this.seq.steps[this.stepIdx + 1];
     const timer = h('div', { class: 'ov-count' });
+    const introDial = createGauge();
     this.showOverlay(
       h('div', { class: 'ov-kicker' }, `Round ${this.round}/${this.seq.rounds} · exercise ${this.stepIdx + 1}/${this.seq.steps.length}`),
       h('div', { class: 'ov-title' }, ex.name),
@@ -296,7 +308,7 @@ export class Workout {
         h(
           'div',
           { class: 'ov-side' },
-          timer,
+          h('div', { class: 'dial small' }, introDial.el, timer),
           h('div', { class: 'ov-reps-label' }, 'reps'),
           stepper({
             value: step.reps,
@@ -315,6 +327,7 @@ export class Workout {
     );
     this.stopFigure = fig.stop;
     this.timerEl = timer;
+    this.timerGauge = introDial;
     this.renderTimer();
   }
 
@@ -416,7 +429,9 @@ export class Workout {
     this.reps++;
     this.totalReps++;
     this.engine.flashUntil = performance.now() + 350;
+    this.doneBy.set(this.step.exercise, (this.doneBy.get(this.step.exercise) ?? 0) + 1);
     this.repsEl.textContent = String(this.reps);
+    this.repGauge.reps(this.reps, this.step.reps);
     this.repsEl.classList.remove('pulse');
     void this.repsEl.offsetWidth; // restart the CSS animation
     this.repsEl.classList.add('pulse');
@@ -482,10 +497,11 @@ export class Workout {
 
   private renderRest(): void {
     const timer = h('div', { class: 'ov-count rest' });
+    const restDial = createGauge();
     const first = this.seq.steps[0];
     this.showOverlay(
       h('div', { class: 'ov-kicker' }, `Rest before round ${this.round + 1}/${this.seq.rounds}`),
-      timer,
+      h('div', { class: 'dial' }, restDial.el, timer),
       h('p', { class: 'ov-next' }, `Next: ${getExercise(first.exercise).name} × ${first.reps}`),
       h(
         'div',
@@ -497,6 +513,7 @@ export class Workout {
             class: 'btn big',
             onclick: () => {
               this.timerMs += 30000;
+              this.timerTotalMs = Math.max(this.timerTotalMs, this.timerMs);
               this.renderTimer();
             },
           },
@@ -507,6 +524,7 @@ export class Workout {
       h('button', { type: 'button', class: 'btn big danger', onclick: () => this.finish() }, 'Finish'),
     );
     this.timerEl = timer;
+    this.timerGauge = restDial;
     this.renderTimer();
   }
 
@@ -524,10 +542,36 @@ export class Workout {
     this.updateHud();
     const mins = Math.round((performance.now() - this.startedAt) / 60000);
     const complete = this.roundsDone >= this.seq.rounds;
+    const stats = h('p', { class: 'ov-sub' });
+    const showStats = (): void => {
+      stats.textContent = `${this.roundsDone}/${this.seq.rounds} rounds · ${this.repsDone()} reps · ${mins} min`;
+    };
+    showStats();
     speak(complete ? 'Workout complete. How hard was it?' : 'Workout ended. How hard was it?');
     this.showOverlay(
       h('div', { class: 'ov-title small' }, complete ? 'Workout complete' : 'Workout ended'),
-      h('p', { class: 'ov-sub' }, `${this.roundsDone}/${this.seq.rounds} rounds · ${this.totalReps} reps · ${mins} min`),
+      stats,
+      h(
+        'details',
+        { class: 'fix-reps' },
+        h('summary', null, 'Correct the reps'),
+        this.exerciseTotals().map(({ exercise }) =>
+          h(
+            'div',
+            { class: 'edit-row' },
+            h('span', { class: 'edit-label' }, getExercise(exercise).name),
+            stepper({
+              value: this.doneBy.get(exercise) ?? 0,
+              min: 0,
+              max: 999,
+              onChange: (v) => {
+                this.doneBy.set(exercise, v);
+                showStats();
+              },
+            }),
+          ),
+        ),
+      ),
       h('div', { class: 'ov-next' }, 'How hard was it?'),
       h(
         'div',
@@ -556,9 +600,19 @@ export class Workout {
     );
   }
 
+  /** Reps per exercise in sequence order (each exercise once), as counted or corrected. */
+  private exerciseTotals(): { exercise: string; reps: number }[] {
+    const ids = [...new Set(this.seq.steps.map((s) => s.exercise))];
+    return ids.map((exercise) => ({ exercise, reps: this.doneBy.get(exercise) ?? 0 }));
+  }
+
+  private repsDone(): number {
+    return [...this.doneBy.values()].reduce((a, b) => a + b, 0);
+  }
+
   /** Writes the workout to the log (once) and leaves. */
   private record(minutes: number, difficulty?: number): void {
-    if (!this.recorded && this.totalReps > 0) {
+    if (!this.recorded && this.repsDone() > 0) {
       this.recorded = true;
       addHistory({
         id: uid(),
@@ -567,7 +621,8 @@ export class Workout {
         sequenceName: this.seq.name,
         rounds: this.roundsDone,
         plannedRounds: this.seq.rounds,
-        reps: this.totalReps,
+        reps: this.repsDone(),
+        exercises: this.exerciseTotals(),
         minutes,
         difficulty,
       });
