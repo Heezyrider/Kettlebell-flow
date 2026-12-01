@@ -299,6 +299,17 @@ function changeEntry(e: HistoryEntry, patch: Partial<HistoryEntry>): void {
   void runSync();
 }
 
+/** What the entry's sequence would give for the rounds done: reps per exercise, skipped ones left out. */
+function plannedBreakdown(e: HistoryEntry): { exercise: string; reps: number }[] {
+  const seq = sequences.find((x) => x.id === e.sequenceId) ?? activeSequence();
+  const totals = new Map<string, number>();
+  for (const step of seq.steps) {
+    if (step.enabled === false) continue;
+    totals.set(step.exercise, (totals.get(step.exercise) ?? 0) + step.reps * e.rounds);
+  }
+  return [...totals].map(([exercise, reps]) => ({ exercise, reps }));
+}
+
 /** Local calendar date as yyyy-mm-dd, for <input type="date">. */
 function dateValue(ms: number): string {
   const d = new Date(ms);
@@ -349,7 +360,20 @@ function entryEditor(e: HistoryEntry): HTMLElement {
             ),
           ),
         )
-      : null,
+      : h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn',
+            onclick: () => {
+              // No per-exercise record for this workout (logged on the watch or before this
+              // feature): start from the plan, rounds done x planned reps, and edit from there.
+              const exercises = plannedBreakdown(e);
+              changeEntry(e, { exercises, reps: exercises.reduce((a, b) => a + b.reps, 0) });
+            },
+          },
+          'Edit reps per exercise',
+        ),
     h(
       'label',
       { class: 'field-row' },
