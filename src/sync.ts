@@ -71,6 +71,16 @@ function decode(doc: { fields?: Record<string, FsValue> }): Plain {
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 
+function parseExercises(json: unknown): HistoryEntry['exercises'] {
+  if (typeof json !== 'string') return undefined;
+  try {
+    const list = JSON.parse(json) as unknown;
+    return Array.isArray(list) ? (list as HistoryEntry['exercises']) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * fetch with a 15 s limit. Without it a request the browser froze while the
  * app was in the background can stay pending forever and block every later sync.
@@ -263,7 +273,14 @@ export class SyncClient {
     const uploaded = new Set(this.state.uploaded);
     for (const e of local) {
       if (uploaded.has(e.id)) continue;
-      await this.setDoc(`${base}/log/${e.id}`, { ...e, source: e.source ?? 'phone', deleted: false });
+      // The per-exercise breakdown travels as one JSON string; documents hold flat fields only.
+      const { exercises, ...flat } = e;
+      await this.setDoc(`${base}/log/${e.id}`, {
+        ...flat,
+        exercisesJson: exercises ? JSON.stringify(exercises) : undefined,
+        source: e.source ?? 'phone',
+        deleted: false,
+      });
       uploaded.add(e.id);
       this.state.uploaded = [...uploaded];
       this.save();
@@ -293,6 +310,8 @@ export class SyncClient {
         difficulty: doc.difficulty === undefined ? undefined : Number(doc.difficulty),
         source: doc.source === undefined ? undefined : String(doc.source),
         updatedAt: doc.updatedAt === undefined ? undefined : Number(doc.updatedAt),
+        // An edit made on the watch does not carry the breakdown; keep the local one then.
+        exercises: parseExercises(doc.exercisesJson) ?? mine?.exercises,
       });
     }
     this.state.uploaded = [...uploaded];

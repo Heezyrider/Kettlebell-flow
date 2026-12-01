@@ -327,6 +327,29 @@ function entryEditor(e: HistoryEntry): HTMLElement {
       h('span', { class: 'label' }, 'Rounds done'),
       stepper({ value: e.rounds, min: 0, max: 30, onChange: (v) => changeEntry(e, { rounds: v, plannedRounds: Math.max(e.plannedRounds, v) }) }),
     ),
+    e.exercises?.length
+      ? h(
+          'div',
+          { class: 'edit-list' },
+          h('span', { class: 'label' }, 'Reps per exercise'),
+          e.exercises.map((x, i) =>
+            h(
+              'div',
+              { class: 'edit-row' },
+              h('span', { class: 'edit-label' }, getExercise(x.exercise).name),
+              stepper({
+                value: x.reps,
+                min: 0,
+                max: 999,
+                onChange: (v) => {
+                  const exercises = (e.exercises ?? []).map((y, j) => (j === i ? { ...y, reps: v } : y));
+                  changeEntry(e, { exercises, reps: exercises.reduce((a, b) => a + b.reps, 0) });
+                },
+              }),
+            ),
+          ),
+        )
+      : null,
     h(
       'label',
       { class: 'field-row' },

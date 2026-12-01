@@ -73,8 +73,10 @@ describe('SyncClient', () => {
     expect(await phone.codePending(code)).toBe(false);
     expect(await watch.join(code)).toBe(false); // codes are single-use
 
-    let phoneLog = await phone.sync([entry('a', 1000)]);
+    const breakdown = [{ exercise: 'rows', reps: 25 }, { exercise: 'swings', reps: 250 }];
+    let phoneLog = await phone.sync([entry('a', 1000, { exercises: breakdown })]);
     let watchLog = await watch.sync([entry('b', 2000, { source: 'watch', difficulty: undefined })]);
+    expect(watchLog[0].exercises).toEqual(breakdown);
     phoneLog = await phone.sync(phoneLog);
 
     expect(watchLog.map((e) => e.id)).toEqual(['a', 'b']);

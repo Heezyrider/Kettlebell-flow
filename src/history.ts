@@ -15,6 +15,8 @@ export interface HistoryEntry {
   difficulty?: number;
   /** Which device logged it: 'phone' or 'watch'. */
   source?: string;
+  /** Reps per exercise, when the workout was logged on the phone. */
+  exercises?: { exercise: string; reps: number }[];
   /** Set when the entry is edited; the later edit wins when devices sync. */
   updatedAt?: number;
 }
