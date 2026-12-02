@@ -1,0 +1,154 @@
+/**
+ * The Today screen's session dial (DESIGN.md: "The session is a dial").
+ *
+ * Bezel sectors are the sequence's exercises (tap one to skip it today),
+ * sub-dials show rounds and rest, the numeral at six o'clock is the reps in one
+ * round, and the crown on the right edge starts the workout with the
+ * crown-press wind-up (M4).
+ */
+import { beep, unlockAudio } from './audio';
+import { h } from './dom';
+
+export interface DialStep {
+  name: string;
+  reps: number;
+  enabled: boolean;
+}
+
+export interface DialOptions {
+  steps: DialStep[];
+  rounds: number;
+  /** Rest between rounds, already formatted (e.g. "2:30"). */
+  rest: string;
+  onToggle: (index: number) => void;
+  onStart: () => void;
+}
+
+const NS = 'http://www.w3.org/2000/svg';
+const C = 150;
+const TAU = Math.PI * 2;
+
+function s<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, text?: string): SVGElementTagNameMap[K] {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+/** Point at angle `a` (0 = twelve o'clock, clockwise) on a circle of radius `r`. */
+const at = (r: number, a: number): [number, number] => [C + r * Math.sin(a), C - r * Math.cos(a)];
+
+function arc(r: number, a0: number, a1: number): string {
+  const [x0, y0] = at(r, a0);
+  const [x1, y1] = at(r, a1);
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+
+export function sessionDial(opts: DialOptions): HTMLElement {
+  const n = Math.max(1, opts.steps.length);
+  const gap = n > 1 ? 0.05 : 0;
+  const svg = s('svg', { viewBox: '0 0 300 300', role: 'group', 'aria-label': "Today's exercises" });
+
+  // Minute-track ticks inside the bezel.
+  for (let i = 0; i < 60; i++) {
+    const major = i % 5 === 0;
+    const [x0, y0] = at(119, (i / 60) * TAU);
+    const [x1, y1] = at(major ? 110 : 114, (i / 60) * TAU);
+    svg.append(s('line', { x1: x0.toFixed(2), y1: y0.toFixed(2), x2: x1.toFixed(2), y2: y1.toFixed(2), class: `dial-tick${major ? ' major' : ''}` }));
+  }
+
+  // Bezel sectors, one per exercise.
+  const sectors: SVGPathElement[] = [];
+  const nums: SVGTextElement[] = [];
+  opts.steps.forEach((step, i) => {
+    const a0 = (i / n) * TAU + gap / 2;
+    const a1 = ((i + 1) / n) * TAU - gap / 2;
+    const label = `${step.name}, ${step.reps} reps, ${step.enabled ? 'in today’s workout' : 'skipped today'}`;
+    const toggle = (): void => opts.onToggle(i);
+    const hit = s('path', { d: arc(132, a0, a1), class: 'sector-hit' });
+    const sector = s('path', {
+      d: arc(132, a0, a1),
+      class: `sector${step.enabled ? '' : ' off'}`,
+      tabindex: 0,
+      role: 'button',
+      'aria-pressed': String(step.enabled),
+      'aria-label': label,
+    });
+    for (const el of [hit, sector]) el.addEventListener('click', toggle);
+    sector.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggle();
+      }
+    });
+    // Reps printed on the bezel itself, like a tachymeter scale.
+    const [tx, ty] = at(132, (a0 + a1) / 2);
+    const num = s('text', { x: tx.toFixed(1), y: (ty + 4.3).toFixed(1), class: `sector-num${step.enabled ? '' : ' off'}` }, String(step.reps));
+    svg.append(hit, sector, num);
+    sectors.push(sector);
+    nums.push(num);
+  });
+
+  // Sub-dials at nine and three o'clock.
+  const subdial = (cx: number, value: string, caption: string): void => {
+    svg.append(
+      s('circle', { cx, cy: C, r: 30, class: 'subdial' }),
+      s('text', { x: cx, y: C + 5, class: 'subdial-val' }, value),
+      s('text', { x: cx, y: C + 19, class: 'dial-cap' }, caption),
+    );
+  };
+  subdial(C - 58, String(opts.rounds), 'rounds');
+  subdial(C + 58, opts.rest, 'rest');
+
+  // Reps in one round, at six o'clock.
+  const perRound = opts.steps.reduce((sum, st) => sum + (st.enabled ? st.reps : 0), 0);
+  svg.append(
+    s('text', { x: C, y: C + 80, class: 'dial-main' }, String(perRound)),
+    s('text', { x: C, y: C + 97, class: 'dial-cap' }, 'reps a round'),
+  );
+
+  // The hand rests at twelve: the start of the first exercise.
+  const [hx, hy] = at(126, 0);
+  svg.append(s('line', { x1: C, y1: C, x2: hx, y2: hy, class: 'dial-hand' }), s('circle', { cx: C, cy: C, r: 5, class: 'dial-pin' }));
+
+  const dial = h('div', { class: 'dial sapphire' });
+  dial.append(svg);
+
+  const anyOn = opts.steps.some((st) => st.enabled);
+  const crown = h(
+    'button',
+    { type: 'button', class: 'crown', disabled: !anyOn, 'aria-label': 'Start workout' },
+    'Start',
+    h('i', { 'aria-hidden': 'true' }),
+  );
+
+  let started = false;
+  crown.addEventListener('click', () => {
+    if (started) return;
+    started = true;
+    // The wind-up delays the workout by half a second, so audio and speech are
+    // unlocked here, inside the tap.
+    unlockAudio();
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    beep(220, 40, 0.35);
+    if (reduced) {
+      opts.onStart();
+      return;
+    }
+    // Crown press (DESIGN.md, M4): crown in and out, then the bezel lights
+    // sector by sector, 40 ms apart, then the workout opens.
+    crown.classList.add('pressed');
+    setTimeout(() => crown.classList.remove('pressed'), 120);
+    dial.classList.add('winding');
+    const lit = sectors.map((el, i) => [el, nums[i]] as const).filter((_, i) => opts.steps[i].enabled);
+    lit.forEach((pair, k) =>
+      setTimeout(() => {
+        for (const el of pair) el.classList.add('lit');
+        beep(520 + k * 45, 22, 0.18);
+      }, 160 + k * 40),
+    );
+    setTimeout(opts.onStart, 160 + lit.length * 40 + 220);
+  });
+
+  return h('div', { class: 'dial-wrap' }, dial, crown);
+}

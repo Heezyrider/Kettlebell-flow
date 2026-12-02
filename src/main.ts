@@ -19,6 +19,7 @@ import {
 import { progressCards, type ProgressState } from './progress';
 import { SyncClient, endpoints, localStateStore } from './sync';
 import { formatTime, loadSequences, loadSettings, saveSequences, saveSettings, uid, type Sequence } from './storage';
+import { sessionDial } from './today';
 import { Workout } from './workout';
 
 const root = document.getElementById('app') as HTMLElement;
@@ -441,22 +442,20 @@ function historyRow(e: HistoryEntry): HTMLElement {
   );
 }
 
-/** Train tab: streak, today, and the "add a round" suggestion. */
-function statusCard(seq: Sequence): HTMLElement {
+/** Today tab header: the date, whether today is done, the streak, and the "add a round" suggestion. */
+function todayHead(seq: Sequence): HTMLElement {
   const history = loadHistory();
   const now = Date.now();
   const last = history[history.length - 1];
   const suggest = shouldSuggestRound(history, seq.id, seq.rounds) && settings.suggestionDismissedAt !== last?.id;
   const today = doneToday(history, now);
+  const streak = dayStreak(history, now);
+  const date = new Date(now).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   return h(
-    'section',
-    { class: 'card' },
-    h(
-      'div',
-      { class: 'field-row' },
-      h('span', { class: 'streak' }, h('b', null, dayStreak(history, now)), ' day streak'),
-      h('span', { class: `today${today ? ' done' : ''}` }, today ? '✓ Done today' : 'Not done today'),
-    ),
+    'header',
+    { class: 'today-head' },
+    h('span', { class: 'today-date' }, date, streak > 0 ? ` · ${streak}-day streak` : ''),
+    h('h1', { class: today ? 'done' : '' }, today ? 'Done today' : 'Not done today'),
     suggest &&
       h(
         'div',
@@ -568,73 +567,70 @@ function renderSetup(): void {
       label,
     );
 
+  const toggleStep = (i: number): void => {
+    const step = seq.steps[i];
+    step.enabled = step.enabled === false;
+    saveSequences(sequences);
+    renderSetup();
+  };
+
+  const startWorkout = (): void => {
+    onSetupScreen = false;
+    new Workout(root, seq, settings, () => {
+      renderSetup();
+      void runSync();
+    });
+  };
+
+  /** Rough length from this sequence's recent workouts, if there are any. */
+  const recent = loadHistory()
+    .filter((e) => e.sequenceId === seq.id && e.minutes > 0)
+    .slice(-5);
+  const minutes = recent.length ? Math.round(recent.reduce((a, e) => a + e.minutes, 0) / recent.length) : 0;
+  const onCount = seq.steps.filter((st) => st.enabled !== false).length;
+
   const train = (): (HTMLElement | null)[] => [
-    statusCard(seq),
-      h(
-        'section',
-        { class: 'card' },
-        h('span', { class: 'label' }, 'Sequence'),
-        h(
-          'div',
-          { class: 'add-row' },
-          h(
-            'select',
-            {
-              class: 'input',
-              'aria-label': 'Sequence',
-              onchange: (e: Event) => {
-                settings.activeSequenceId = (e.target as HTMLSelectElement).value;
-                saveSettings(settings);
-                renderSetup();
-              },
-            },
-            sequences.map((s) => h('option', { value: s.id, selected: s.id === seq.id }, s.name)),
-          ),
-          h('button', { type: 'button', class: 'btn', onclick: () => edit(seq.id) }, 'Edit'),
+    todayHead(seq),
+    sessionDial({
+      steps: seq.steps.map((st) => ({ name: getExercise(st.exercise).name, reps: st.reps, enabled: st.enabled !== false })),
+      rounds: seq.rounds,
+      rest: formatTime(seq.restSec),
+      onToggle: toggleStep,
+      onStart: startWorkout,
+    }),
+    h(
+      'div',
+      { class: 'seq-line' },
+      h('b', null, seq.name),
+      h('span', null, `${onCount} of ${seq.steps.length} exercises${minutes ? ` · about ${minutes} min` : ''}`),
+    ),
+    h(
+      'ul',
+      { class: 'ex-list', 'aria-label': 'Exercises. Tap one to skip it for this workout.' },
+      seq.steps.map((st, i) => {
+        const ex = getExercise(st.exercise);
+        const on = st.enabled !== false;
+        return h(
+          'li',
+          null,
           h(
             'button',
-            {
-              type: 'button',
-              class: 'btn',
-              onclick: () => {
-                const fresh: Sequence = { id: uid(), name: 'New sequence', steps: [], rounds: 3, restSec: 120 };
-                sequences.push(fresh);
-                saveSequences(sequences);
-                edit(fresh.id);
-              },
-            },
-            'New',
+            { type: 'button', class: `ex-pick${on ? '' : ' off'}`, 'aria-pressed': String(on), onclick: () => toggleStep(i) },
+            h('b', null, st.reps),
+            h('span', { class: 'ex-name' }, ex.name),
+            h('small', null, on ? (st.mode === 'camera' && ex.detector ? 'Camera' : 'Tap') : 'Skipped'),
           ),
-        ),
-        h(
-          'div',
-          { class: 'seq-preview' },
-          seq.steps.map((s) => {
-            const ex = getExercise(s.exercise);
-            const on = s.enabled !== false;
-            return h(
-              'button',
-              {
-                type: 'button',
-                class: `btn seq-item${on ? '' : ' off'}`,
-                'aria-pressed': String(on),
-                onclick: () => {
-                  s.enabled = !on;
-                  saveSequences(sequences);
-                  renderSetup();
-                },
-              },
-              h('span', { class: 'seq-check' }, on ? '✓' : ''),
-              h('span', { class: 'seq-name' }, h('b', null, s.reps), ` ${ex.name}`),
-              h('span', { class: 'muted' }, s.mode === 'camera' && ex.detector ? '📷' : '✋'),
-            );
-          }),
-        ),
-        h('p', { class: 'muted small' }, 'Tap an exercise to skip it for this workout · 📷 camera counts · ✋ tap to count'),
-      ),
+        );
+      }),
+    ),
+    h('p', { class: 'muted small' }, 'Tap an exercise, here or on the dial, to skip it today.'),
+    h(
+      'details',
+      { class: 'adjust' },
+      h('summary', null, 'Rounds, rest and sequence'),
       h(
-        'section',
-        { class: 'card' },
+        'div',
+        { class: 'adjust-body' },
         h(
           'div',
           { class: 'field-row' },
@@ -653,36 +649,45 @@ function renderSetup(): void {
           seq.restSec = v;
           saveSequences(sequences);
         }),
-        slider('"Next exercise" delay', 3, 10, 1, settings.delaySec, (v) => `${v} s`, (v) => {
+        slider('Pause before each exercise', 3, 10, 1, settings.delaySec, (v) => `${v} s`, (v) => {
           settings.delaySec = v;
           saveSettings(settings);
         }),
-      ),
-      h(
-        'p',
-        { class: 'tip' },
-        '📱 Prop the phone 2–3 m away, about hip height, so your whole body — head to feet — is in the picture. Turn the volume up.',
-      ),
-      h(
-        'div',
-        { class: 'start-wrap' },
         h(
-          'button',
-          {
-            type: 'button',
-            class: 'btn primary start',
-            disabled: !seq.steps.some((s) => s.enabled !== false),
-            onclick: () => {
-              onSetupScreen = false;
-              new Workout(root, seq, settings, () => {
+          'div',
+          { class: 'add-row' },
+          h(
+            'select',
+            {
+              class: 'input',
+              'aria-label': 'Sequence',
+              onchange: (e: Event) => {
+                settings.activeSequenceId = (e.target as HTMLSelectElement).value;
+                saveSettings(settings);
                 renderSetup();
-                void runSync();
-              });
+              },
             },
-          },
-          'Start workout',
+            sequences.map((sq) => h('option', { value: sq.id, selected: sq.id === seq.id }, sq.name)),
+          ),
+          h('button', { type: 'button', class: 'btn', onclick: () => edit(seq.id) }, 'Edit sequence'),
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn',
+              onclick: () => {
+                const fresh: Sequence = { id: uid(), name: 'New sequence', steps: [], rounds: 3, restSec: 120 };
+                sequences.push(fresh);
+                saveSequences(sequences);
+                edit(fresh.id);
+              },
+            },
+            'New',
+          ),
         ),
       ),
+    ),
+    h('p', { class: 'tip' }, 'Prop the phone 2–3 m away at hip height, so your whole body is in the picture, head to feet. Turn the volume up.'),
   ];
 
   const progress = (): (HTMLElement | null)[] => [...progressCards(loadHistory(), Date.now(), progressState, renderSetup, historyRow), logCard()];
@@ -706,10 +711,10 @@ function renderSetup(): void {
     h(
       'div',
       { class: `screen tab-${tab}` },
-      h('header', { class: 'topbar' }, h('h1', null, 'Kettlebell Flow')),
+      tab === 'train' ? null : h('header', { class: 'topbar' }, h('h1', null, tab === 'progress' ? 'Progress' : 'Settings')),
       tab === 'train' ? train() : tab === 'progress' ? progress() : settingsTab(),
     ),
-    h('nav', { class: 'tabbar' }, tabButton('train', 'Train'), tabButton('progress', 'Progress'), tabButton('settings', 'Settings')),
+    h('nav', { class: 'tabbar' }, tabButton('train', 'Today'), tabButton('progress', 'Progress'), tabButton('settings', 'Settings')),
   );
 }
 

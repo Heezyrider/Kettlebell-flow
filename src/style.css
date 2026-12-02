@@ -715,30 +715,45 @@ input[type='range'] {
   max-width: 30rem;
 }
 
+/* Chronophotograph figure (DESIGN.md, F2). */
 .fig-limb {
   fill: none;
   stroke: var(--text);
-  stroke-width: 4.2;
+  stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .fig-head {
-  fill: var(--bg);
+  fill: var(--case);
   stroke: var(--text);
-  stroke-width: 4.2;
+  stroke-width: 3;
+}
+.fig-ghosts {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.22;
+}
+.fig-path {
+  fill: none;
+  stroke: var(--hand);
+  stroke-width: 1.2;
+  stroke-dasharray: 1.5 2.5;
+  stroke-linecap: round;
 }
 .fig-ground {
   stroke: var(--line);
-  stroke-width: 2.5;
-  stroke-linecap: round;
+  stroke-width: 1.5;
 }
 .fig-bell circle {
-  fill: var(--accent);
+  fill: var(--hand);
 }
 .fig-bell-handle {
   fill: none;
-  stroke: var(--accent);
-  stroke-width: 2.6;
+  stroke: var(--hand);
+  stroke-width: 2.4;
   stroke-linecap: round;
 }
 
@@ -1071,33 +1086,35 @@ input[type='range'] {
   text-align: center;
 }
 
-/* ---------- retro dashboard skin ---------- */
+/* ---------- Kronograaf layer (DESIGN.md) ----------
+   Overrides the base rules above: hairline sections instead of boxes,
+   8px pushers instead of pills, sentence-case labels, Tektur numerals. */
 
 body {
-  background: radial-gradient(120% 80% at 50% 0%, var(--dial) 0%, var(--bg) 60%);
-  background-attachment: fixed;
+  background: var(--case);
 }
 h1 {
-  color: var(--accent);
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  font-size: 1.2rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--t-l);
+  line-height: 1.05;
+  color: var(--text);
 }
-.label,
+.label {
+  color: var(--muted);
+  font-size: var(--t-s);
+  font-weight: 400;
+}
 .ov-kicker,
 .hud-round,
 .ov-reps-label,
 .edit-label,
 .bar-btn small,
-.btn {
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-.label,
-.ov-kicker,
-.hud-round {
-  font-size: 0.8rem;
-  font-weight: 700;
+.mode-tag {
+  font-family: var(--font-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 .label b,
 .stepper-value,
@@ -1107,68 +1124,68 @@ h1 {
 .btn.rate b,
 .seq-name b,
 .dbg-value {
-  font-family: var(--digits);
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ov-count {
+  font-weight: 400;
 }
 .btn {
-  border-width: 1.5px;
-  border-radius: 999px;
-  font-size: 0.9rem;
-  font-weight: 700;
+  border-width: 1px;
+  border-radius: var(--r-2);
+  font-size: var(--t-s);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  transition: transform var(--d-press) var(--ease), background-color var(--d-press) var(--ease);
 }
-.btn.big {
-  font-size: 1.1rem;
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+  filter: none;
+  background: var(--raised);
 }
-.btn.start {
-  font-size: 1.3rem;
-  letter-spacing: 0.2em;
+.btn.primary:active:not(:disabled) {
+  background: var(--hand);
 }
 .btn.icon,
 .stepper-btn {
-  border-color: var(--accent);
-  color: var(--accent);
-  font-size: 1.5rem;
-  letter-spacing: 0;
+  color: var(--text);
+  font-size: 1.4rem;
 }
 .btn.icon.danger {
-  border-color: var(--danger);
-  color: var(--danger);
+  color: var(--red);
 }
 .btn.toggle.on,
 .btn.seg.on,
 .btn.rate-mini.on {
   background: var(--raised);
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--hand);
+  color: var(--hand);
 }
 .btn.rate {
-  border-radius: 22px;
-  border-color: var(--accent);
+  border-radius: var(--r-2);
 }
-.btn.rate small {
-  letter-spacing: 0.04em;
+.card {
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 1.1rem 0 0.2rem;
 }
-.card,
-.step-row {
-  border-width: 1.5px;
-  border-radius: 22px;
+.step-row,
+.edit-row,
+.suggest {
+  border-width: 1px;
+  border-radius: var(--r-2);
 }
-.input,
-.seq-item {
-  background: var(--well);
-  border-width: 1.5px;
-}
-.seq-item {
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 1rem;
-  border-radius: 999px;
-}
-.seq-check {
-  border-radius: 50%;
+.input {
+  background: var(--deep);
+  border-width: 1px;
+  border-radius: var(--r-2);
 }
 .today.done {
-  color: var(--accent);
+  color: var(--lume);
 }
 .hist-rate.d1,
 .hist-rate.d2 {
@@ -1179,9 +1196,11 @@ h1 {
 }
 .hud-name,
 .ov-title {
+  font-family: var(--font-display);
+  font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--accent);
+  color: var(--text);
 }
 .hud-name {
   font-size: clamp(1.4rem, 6vmin, 3rem);
@@ -1190,32 +1209,23 @@ h1 {
   font-size: clamp(1.8rem, 8vmin, 4rem);
 }
 .bar-btn {
-  border-radius: 26px;
+  border-radius: var(--r-2);
   background: oklch(0.21 0.01 60 / 0.94);
+  text-transform: none;
 }
 .bar-btn.plus {
-  font-family: var(--digits);
-  letter-spacing: 0;
+  font-family: var(--font-display);
 }
 .bar-btn.done {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--hand);
+  color: var(--hand);
 }
 .mode-tag {
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 0.8rem;
-  border-width: 1.5px;
+  border-width: 1px;
+  border-radius: var(--r-1);
 }
 .warn {
   color: var(--text);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.edit-row,
-.suggest {
-  border-width: 1.5px;
-  border-radius: 22px;
 }
 .fix-reps {
   width: 100%;
@@ -1226,14 +1236,11 @@ h1 {
 }
 .fix-reps summary {
   cursor: pointer;
-  color: var(--accent);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 0.9rem;
+  color: var(--hand);
+  font-weight: 600;
   padding: 0.6rem;
-  border: 1.5px solid var(--line);
-  border-radius: 999px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
   list-style: none;
 }
 .fix-reps summary::-webkit-details-marker {
@@ -1246,6 +1253,279 @@ h1 {
   margin-bottom: 0.4rem;
 }
 
+/* ---------- Today: the session dial ---------- */
+
+.today-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.today-date {
+  color: var(--muted);
+  font-size: var(--t-s);
+}
+.today-head h1.done {
+  color: var(--lume);
+}
+.dial-wrap {
+  position: relative;
+  width: min(76vw, 20rem);
+  aspect-ratio: 1;
+  margin: 0.8rem auto 0.6rem;
+  /* Room for the crown, which stands out past the dial's right edge. */
+  translate: -1.3rem 0;
+}
+.dial {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line), 0 0 0 7px var(--case), 0 0 0 8px var(--line);
+}
+.dial svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.sector {
+  fill: none;
+  stroke: var(--hand);
+  stroke-width: 14;
+  cursor: pointer;
+  transition: stroke var(--d-press) var(--ease);
+}
+.sector.off,
+.dial.winding .sector {
+  stroke: var(--line);
+}
+.dial.winding .sector.lit {
+  stroke: var(--hand);
+}
+.sector:focus-visible {
+  outline: none;
+  stroke: var(--lume);
+}
+.sector-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 44;
+  cursor: pointer;
+}
+.sector-num {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12px;
+  fill: var(--case);
+  text-anchor: middle;
+  pointer-events: none;
+}
+.sector-num.off,
+.dial.winding .sector-num {
+  fill: var(--text);
+}
+.dial.winding .sector-num.lit {
+  fill: var(--case);
+}
+.dial-tick {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.dial-tick.major {
+  stroke: var(--muted);
+  stroke-width: 1.6;
+}
+.dial-main {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 58px;
+  fill: var(--text);
+  text-anchor: middle;
+}
+.dial-cap {
+  font-family: var(--font-text);
+  font-size: 10px;
+  fill: var(--muted);
+  text-anchor: middle;
+  letter-spacing: 0.02em;
+}
+.subdial {
+  fill: var(--case);
+  stroke: var(--line);
+}
+.subdial-val {
+  font-family: var(--font-display);
+  font-size: 21px;
+  fill: var(--text);
+  text-anchor: middle;
+}
+.dial-hand {
+  stroke: var(--hand);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.dial-pin {
+  fill: var(--hand);
+}
+.crown {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 6px);
+  translate: 0 -1.7rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 48px;
+  padding: 0 0.2rem 0.2rem;
+  background: none;
+  border: 0;
+  color: var(--hand);
+  font: 600 0.85rem var(--font-text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.crown i {
+  display: block;
+  width: 1.4rem;
+  height: 3.4rem;
+  border-radius: var(--r-1);
+  background: var(--hand);
+  box-shadow: inset 0 0 0 1px oklch(0.6 0.17 50), inset 0.3rem 0 0 oklch(0.8 0.15 55 / 0.6);
+  transition: transform var(--d-press) var(--ease);
+}
+.crown.pressed i {
+  transform: translateX(-3px);
+}
+.crown:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.crown:disabled i {
+  background: var(--line);
+  box-shadow: none;
+}
+.crown:focus-visible {
+  outline: 3px solid var(--hand);
+  outline-offset: 4px;
+  border-radius: var(--r-1);
+}
+.seq-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.9rem;
+}
+.seq-line {
+  flex-wrap: wrap;
+}
+.seq-line b {
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--t-m);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.seq-line span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.ex-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ex-pick {
+  display: grid;
+  grid-template-columns: 2.6rem 1fr auto;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font: 400 var(--t-s) var(--font-text);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ex-pick b {
+  font: 700 var(--t-m) var(--font-display);
+  color: var(--hand);
+  font-variant-numeric: tabular-nums;
+}
+.ex-pick small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.ex-pick.off {
+  color: var(--muted);
+}
+.ex-pick.off b {
+  color: var(--muted);
+}
+.ex-pick.off .ex-name {
+  text-decoration: line-through;
+}
+.ex-pick:focus-visible {
+  outline: 2px solid var(--hand);
+  outline-offset: -2px;
+}
+.adjust {
+  border-top: 1px solid var(--line);
+  padding-top: 0.4rem;
+}
+.adjust > summary {
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 48px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.adjust > summary::-webkit-details-marker {
+  display: none;
+}
+.adjust > summary::after {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  rotate: 45deg;
+  translate: 0 -0.15rem;
+}
+.adjust[open] > summary::after {
+  rotate: 225deg;
+  translate: 0 0.15rem;
+}
+.adjust-body select.input {
+  flex: 1 1 100%;
+}
+.adjust-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-bottom: 0.6rem;
+}
+.tip {
+  font-size: 0.9rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .crown i,
+  .sector,
+  .btn {
+    transition: none;
+  }
+}
+
 /* ---------- tabs ---------- */
 
 .tabbar {
@@ -1255,8 +1535,8 @@ h1 {
   bottom: 0;
   z-index: 5;
   display: flex;
-  background: var(--well);
-  border-top: 1.5px solid var(--line);
+  background: var(--case);
+  border-top: 1px solid var(--line);
   padding-bottom: var(--safe-b);
 }
 .tab {
@@ -1267,10 +1547,8 @@ h1 {
   border-top: 3px solid transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
+  font-size: 0.95rem;
+  font-weight: 600;
   min-height: 58px;
   touch-action: manipulation;
   cursor: pointer;
@@ -1282,14 +1560,7 @@ h1 {
 .screen {
   padding-bottom: calc(5.5rem + var(--safe-b));
 }
-.screen.tab-train {
-  padding-bottom: calc(11rem + var(--safe-b));
-}
-.start-wrap {
-  bottom: calc(58px + var(--safe-b));
-  padding-bottom: 0.8rem;
-  z-index: 4;
-}
+
 
 /* ---------- progress tab ---------- */
 
