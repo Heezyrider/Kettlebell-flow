@@ -1,6 +1,6 @@
 import './style.css';
 import { audioPrefs } from './audio';
-import { clear, confirmButton, h, stepper, undoToast } from './dom';
+import { clear, commitToast, confirmButton, h, stepper, undoToast } from './dom';
 import { renderEditor } from './editor';
 import { getExercise } from './exercises';
 import { FIREBASE } from './firebaseConfig';
@@ -467,7 +467,7 @@ function historyRow(e: HistoryEntry): HTMLElement {
     'li',
     { class: 'hist-row', 'data-id': e.id },
     h('span', { class: 'hist-date' }, date, e.source === 'watch' ? icon('watch', 'from the watch') : null),
-    h('span', { class: 'hist-main' }, `${e.rounds} of ${e.plannedRounds}\u00a0rounds, ${e.reps}\u00a0reps, ${e.minutes}\u00a0min`),
+    h('span', { class: 'hist-main' }, `${e.rounds} of ${e.plannedRounds}\u00a0rounds, ${e.reps}\u00a0reps, ${e.minutes < 1 ? 'under\u00a01\u00a0min' : `${e.minutes}\u00a0min`}`),
     h('span', { class: 'hist-rate' }, e.difficulty ? `${e.difficulty}/6 ${DIFFICULTY_LABELS[e.difficulty - 1]}` : 'not rated'),
     h(
       'button',
@@ -597,7 +597,8 @@ function logCard(): HTMLElement | null {
   const history = loadHistory();
   // An empty log has no card: Progress already says there are no workouts yet.
   if (!history.length) return null;
-  const shown = (showAllHistory ? history : history.slice(-5)).slice().reverse();
+  const sorted = history.slice().sort((a, b) => a.at - b.at);
+  const shown = (showAllHistory ? sorted : sorted.slice(-5)).reverse();
   return h(
     'section',
     { class: 'card' },
@@ -631,7 +632,9 @@ function renderSetup(): void {
     const shape = (): string => JSON.stringify((sequences.find((x) => x.id === id)?.steps ?? []).map((st) => st.exercise));
     const before = shape();
     const scrollBack = window.scrollY;
+    commitToast();
     renderEditor(root, sequences, settings, id, (activeId) => {
+      commitToast();
       if (activeId !== id || shape() !== before) clearSkips();
       settings.activeSequenceId = activeId;
       onClose?.();
@@ -667,6 +670,7 @@ function renderSetup(): void {
         class: `tab${tab === id ? ' on' : ''}`,
         'aria-current': tab === id ? 'page' : undefined,
         onclick: () => {
+          commitToast();
           tab = id;
           renderSetup();
           window.scrollTo(0, 0);

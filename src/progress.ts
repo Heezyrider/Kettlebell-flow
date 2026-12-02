@@ -16,7 +16,6 @@ import {
   daysThisWeek,
   longestWeekStreak,
   weekStreak,
-  milestone,
   thisWeek,
   weekStart,
   weekTotals,
@@ -224,7 +223,6 @@ export function progressCards(
   );
 
   /* ---- records and all-time ---- */
-  const mark = milestone(totalReps);
   const bd = bestDay(log);
   const ls = longestWeekStreak(log, goal);
   const folded: HTMLElement[] = [];
@@ -236,7 +234,7 @@ export function progressCards(
       h(
         'section',
         { class: 'card' },
-        recordRow('All time', num(totalReps), `${num(log.length)} workouts, ${num(totalRounds)} rounds. ${num(mark.next - totalReps)} to go to ${num(mark.next)}.`),
+        recordRow('All time', num(totalReps), `${num(log.length)} workouts, ${num(totalRounds)} rounds.`),
         recordRow('Best day', bd ? num(bd.reps) : '–', bd ? shortDate(bd.day) : ''),
         recordRow('Best week', bw ? num(bw.reps) : '–', bw ? `${shortDate(bw.start)} – ${shortDate(bw.start + 6)}` : ''),
         recordRow('Longest run', ls ? `${ls.weeks}` : '–', ls ? `weeks at ${goal} days, to ${shortDate(ls.end + 6)}` : `weeks at ${goal} days`),
@@ -346,7 +344,12 @@ export function progressCards(
             'ul',
             { class: 'hist-list day-list' },
             selected.map((e) =>
-              h('li', { class: 'hist-row' }, h('span', { class: 'hist-main' }, `${e.rounds} of ${e.plannedRounds} rounds, ${num(e.reps)} reps, ${e.minutes} min${e.difficulty ? `, rated ${e.difficulty} of 6` : ''}`)),
+              h(
+                'li',
+                { class: 'hist-row' },
+                h('span', { class: 'hist-date' }, new Date(e.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })),
+                h('span', { class: 'hist-main' }, `${e.rounds} of ${e.plannedRounds}\u00a0rounds, ${num(e.reps)}\u00a0reps, ${e.minutes < 1 ? 'under\u00a01\u00a0min' : `${e.minutes}\u00a0min`}${e.difficulty ? `, effort ${e.difficulty}/6` : ''}`),
+              ),
             ),
           )
         : h('p', { class: 'muted small' }, 'Tap a day to see its workouts. Edit them in the Log below.'),

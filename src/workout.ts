@@ -133,8 +133,20 @@ export class Workout {
 
     this.interval = window.setInterval(() => this.tick(), 100);
     document.addEventListener('keydown', this.onKey);
+    history.pushState({ kbWorkout: true }, '');
+    window.addEventListener('popstate', this.onBack);
     void this.boot();
   }
+
+  /** Android Back or a swipe: pause the workout (or stay on the finish screen) rather than leave the app. */
+  private onBack = (): void => {
+    if (this.phase === 'loading') {
+      this.exit();
+      return;
+    }
+    history.pushState({ kbWorkout: true }, '');
+    if (this.phase !== 'finished' && !this.paused) this.setPaused(true);
+  };
 
   /* ---------- lifecycle ---------- */
 
@@ -227,6 +239,8 @@ export class Workout {
     clearInterval(this.interval);
     clearTimeout(this.transitionTimeout);
     document.removeEventListener('keydown', this.onKey);
+    window.removeEventListener('popstate', this.onBack);
+    if ((history.state as { kbWorkout?: boolean } | null)?.kbWorkout) history.back();
     this.stopFigure?.();
     stopSpeaking();
     this.engine.dispose();
@@ -761,6 +775,8 @@ export class Workout {
     this.paused = false;
     this.pauseLayer.hidden = true;
     this.pauseBtn.disabled = false;
+    // The pause sheet made everything behind it inert; the finish screen must be usable again.
+    for (const el of this.el.children) (el as HTMLElement).inert = false;
     clear(this.pauseLayer);
     clearTimeout(this.transitionTimeout);
     const was = { phase: this.phase, left: this.timerMs };

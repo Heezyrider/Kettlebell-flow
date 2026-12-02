@@ -1978,14 +1978,6 @@ video.cam {
   box-shadow: inset 0 -3px 0 var(--hand);
 }
 
-.cal-day.selected {
-  outline-offset: 1px;
-  outline: none;
-  background: var(--raised);
-  border-color: var(--text);
-  color: var(--text);
-}
-
 /* The setup screens' Undo bar sits above the tab bar. */
 .toast {
   position: fixed;
@@ -2236,19 +2228,6 @@ h2.ov-title {
   opacity: 0.4;
 }
 
-/* Inline text button ("Turn all back on"). */
-.btn.link {
-  display: inline;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--hand);
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
 /* Camera | Tap is one joined control with a filled choice; On/Off is a switch with a knob. */
 .segmented {
   display: flex;
@@ -2447,6 +2426,31 @@ h2.ov-title {
   text-transform: uppercase;
 }
 
+/* The selected calendar day is inverted, so it never looks like an "all rounds" day. */
+.cal-day.selected {
+  outline-offset: 1px;
+  outline: none;
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--case);
+}
+
+/* Inline text button ("Turn all back on"). */
+/* Text links keep a 48px-high touch area without changing the line. */
+.btn.link {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hand);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  padding-block: 0.85rem;
+  margin-block: -0.85rem;
+}
+
 @media (orientation: landscape) and (max-height: 520px) {
   .workout {
     --dial-size: min(64vh, 46vw);
@@ -2514,7 +2518,7 @@ h2.ov-title {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-       screen uses: titles are centred or left, buttons run to the bottom. */
+         screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
