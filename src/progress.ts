@@ -3,6 +3,7 @@
  * then records, this week, the calendar, reps per exercise and marks.
  */
 import { h } from './dom';
+import { icon } from './icons';
 import { getExercise } from './exercises';
 import { dayOf, doneToday, type HistoryEntry } from './history';
 import {
@@ -155,7 +156,8 @@ function yearDial(log: HistoryEntry[], days: Map<number, DayTotal>, now: number,
     sv('text', { x: C, y: C + 66, class: 'yd-total' }, num(yearReps)),
     sv('text', { x: C, y: C + 82, class: 'dial-cap' }, `reps in ${year}`),
   );
-  const [hx, hy] = at(120, angle(today));
+  // The hand stops short of the day ticks, so today's and this week's marks stay visible.
+  const [hx, hy] = at(104, angle(today));
   svg.append(sv('line', { x1: C, y1: C, x2: hx.toFixed(2), y2: hy.toFixed(2), class: 'dial-hand' }), sv('circle', { cx: C, cy: C, r: 5, class: 'dial-pin' }));
   svg.setAttribute('aria-label', `${year}: ${num(yearReps)} reps on ${trained} days; ${streak} weeks in a row at ${goal} days.`);
 
@@ -169,7 +171,6 @@ export function progressCards(
   now: number,
   state: ProgressState,
   rerender: () => void,
-  entryRow: (e: HistoryEntry) => HTMLElement,
   goal: number,
 ): HTMLElement[] {
   const today = dayOf(now);
@@ -182,14 +183,27 @@ export function progressCards(
   // A brand-new log: one sentence and nothing else, instead of a wall of zeros.
   if (!log.length) {
     cards.push(
-      h('p', { class: 'trend' }, 'No workouts yet. Your first one starts this year\'s bezel; after a few weeks it shows whether you are getting stronger.'),
+      h('p', { class: 'trend' }, 'No workouts yet. Your first one appears on this year\'s dial; after a few weeks it shows whether you are getting stronger.'),
     );
     return cards;
   }
   const streak = weekStreak(log, now, goal);
   const trend = weeklyTrend(log, now);
   cards.push(yearDial(log, days, now, streak, goal));
-  cards.push(h('p', { class: 'trend' }, h('b', null, `${streak} ${streak === 1 ? 'week' : 'weeks'} in a row`), ` at ${goal} training days.`));
+  // What the two sub-dials count, in words; with no run yet, last week's days instead of a bold zero.
+  const trainedDays = [...days.keys()].filter((d) => d >= dayOf(new Date(new Date(now).getFullYear(), 0, 1).getTime())).length;
+  const lastWeekDays = daysThisWeek(log, now - 7 * 86400000);
+  cards.push(
+    h(
+      'p',
+      { class: 'trend' },
+      h('b', null, `${trainedDays} training ${trainedDays === 1 ? 'day' : 'days'}`),
+      ' this year. ',
+      streak > 0
+        ? [h('b', null, `${streak} ${streak === 1 ? 'week' : 'weeks'} in a row`), ` at ${goal} days.`]
+        : `Last week: ${lastWeekDays} of ${goal} days.`,
+    ),
+  );
   cards.push(
     h(
       'p',
@@ -222,7 +236,6 @@ export function progressCards(
       h(
         'section',
         { class: 'card' },
-        h('span', { class: 'label' }, 'Records'),
         recordRow('All time', num(totalReps), `${num(log.length)} workouts, ${num(totalRounds)} rounds. ${num(mark.next - totalReps)} to go to ${num(mark.next)}.`),
         recordRow('Best day', bd ? num(bd.reps) : '–', bd ? shortDate(bd.day) : ''),
         recordRow('Best week', bw ? num(bw.reps) : '–', bw ? `${shortDate(bw.start)} – ${shortDate(bw.start + 6)}` : ''),
@@ -278,7 +291,11 @@ export function progressCards(
   }
   const todayTotal = days.get(today);
   const selected = state.selectedDay === null ? [] : log.filter((e) => dayOf(e.at) === state.selectedDay);
-  const nav = (delta: number, label: string, disabled = false): HTMLElement =>
+  // Months before the first workout hold nothing: stop there.
+  const firstLogged = log.length ? Math.min(...log.map((e) => e.at)) : now;
+  const firstMonth = new Date(firstLogged).getFullYear() * 12 + new Date(firstLogged).getMonth();
+  const shownMonth = first.getFullYear() * 12 + first.getMonth();
+  const nav = (delta: number, label: 'left' | 'right', disabled = false): HTMLElement =>
     h(
       'button',
       {
@@ -292,7 +309,7 @@ export function progressCards(
           rerender();
         },
       },
-      label,
+      icon(label),
     );
   const calendar = h(
       'section',
@@ -300,15 +317,15 @@ export function progressCards(
       h(
         'div',
         { class: 'field-row' },
-        h('span', { class: 'label' }, 'Calendar'),
+        h('h2', { class: 'label' }, 'Calendar'),
         todayTotal ? h('span', { class: 'today done' }, `Today: ${num(todayTotal.reps)} reps`) : null,
       ),
       h(
         'div',
         { class: 'field-row' },
-        nav(-1, '‹'),
+        nav(-1, 'left', shownMonth <= firstMonth),
         h('b', { class: 'cal-title' }, first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })),
-        nav(1, '›', state.monthOffset >= 0),
+        nav(1, 'right', state.monthOffset >= 0),
       ),
       h('div', { class: 'cal' }, cells),
       h(
@@ -318,7 +335,15 @@ export function progressCards(
         h('span', null, h('i', { class: 'cal-key full' }), 'all rounds'),
         h('span', null, h('i', { class: 'cal-key best' }), 'best day'),
       ),
-      selected.length ? h('ul', { class: 'hist-list' }, selected.map(entryRow)) : h('p', { class: 'muted small' }, 'Tap a day to see and edit its workouts.'),
+      selected.length
+        ? h(
+            'ul',
+            { class: 'hist-list day-list' },
+            selected.map((e) =>
+              h('li', { class: 'hist-row' }, h('span', { class: 'hist-main' }, `${e.rounds} of ${e.plannedRounds} rounds, ${num(e.reps)} reps, ${e.minutes} min${e.difficulty ? `, rated ${e.difficulty} of 6` : ''}`)),
+            ),
+          )
+        : h('p', { class: 'muted small' }, 'Tap a day to see its workouts. Edit them in the Log below.'),
     );
 
   /* ---- this week ---- */
@@ -336,12 +361,12 @@ export function progressCards(
       h(
         'div',
         { class: 'field-row' },
-        h('span', { class: 'label' }, 'This week'),
+        h('h2', { class: 'label' }, 'This week'),
         h('span', { class: trainedThisWeek >= goal ? 'up' : 'muted' }, `${trainedThisWeek} of ${goal} days`),
       ),
       // An empty week is one line, not an empty chart.
       week.total === 0
-        ? h('p', { class: 'muted small' }, 'No training yet this week.')
+        ? h('p', { class: 'muted small' }, `No training yet this week. Last week: ${num(lastWeek)} reps.`)
         : h(
         'div',
         { class: 'bars' },
@@ -351,15 +376,17 @@ export function progressCards(
           return h('div', { class: `bar-col${i === week.todayIndex ? ' today' : ''}` }, h('small', null, reps ? num(reps) : ''), h('div', { class: 'bar-track' }, column), h('span', null, WEEKDAYS[i]));
         }),
       ),
-      h(
-        'span',
-        null,
-        h('b', null, num(week.total)),
-        ' reps. Last week by this day: ',
-        h('b', null, num(week.lastWeekSoFar)),
-        showChange ? h('span', { class: (change as number) > 0 ? 'up' : 'muted' }, ` (${(change as number) > 0 ? '+' : ''}${change}%)`) : '',
-      ),
-      h('span', { class: 'muted small' }, `Last week in full: ${num(lastWeek)} reps`),
+      week.total === 0
+        ? null
+        : h(
+            'span',
+            null,
+            h('b', null, num(week.total)),
+            ' reps. Last week by this day: ',
+            h('b', null, num(week.lastWeekSoFar)),
+            showChange ? h('span', { class: (change as number) > 0 ? 'up' : 'muted' }, ` (${(change as number) > 0 ? '+' : ''}${change}%)`) : '',
+          ),
+      week.total === 0 ? null : h('span', { class: 'muted small' }, `Last week in full: ${num(lastWeek)} reps`),
     ),
   );
   cards.push(calendar);
@@ -372,7 +399,7 @@ export function progressCards(
       h(
         'section',
         { class: 'card' },
-        h('span', { class: 'label' }, 'Reps per exercise'),
+        h('h2', { class: 'label' }, 'Reps per exercise'),
         byExercise.map((x) => h('div', { class: 'ex-row' }, h('span', null, getExercise(x.exercise).name), h('b', null, num(x.reps)), bar(x.reps / most, 'thin'))),
         h('span', { class: 'muted small' }, 'From workouts that have a per-exercise record.'),
       ),
@@ -387,7 +414,7 @@ export function progressCards(
     h(
       'section',
       { class: 'card' },
-      h('span', { class: 'label' }, `Marks ${earned.length} of ${all.length}`),
+      h('h2', { class: 'label' }, `Marks ${earned.length} of ${all.length}`),
       state.allAchievements
         ? [...earned, ...open].map(achievementRow)
         : [

@@ -84,3 +84,23 @@ export function confirmButton(label: string, confirmText: string, cls: string, a
   }, label);
   return btn;
 }
+
+/** A 5-second "… · Undo" bar on the setup screens, the same pattern as in a workout. */
+let toastTimer = 0;
+export function undoToast(text: string, undo: () => void, done: () => void = () => {}): void {
+  document.querySelector('.toast')?.remove();
+  clearTimeout(toastTimer);
+  const undoBtn = h('button', { type: 'button', class: 'btn' }, 'Undo');
+  const bar = h('div', { class: 'toast undo', role: 'status' }, h('span', null, text), undoBtn);
+  undoBtn.addEventListener('click', () => {
+    clearTimeout(toastTimer);
+    bar.remove();
+    undo();
+  });
+  document.body.append(bar);
+  undoBtn.focus({ preventScroll: true });
+  toastTimer = window.setTimeout(() => {
+    bar.remove();
+    done();
+  }, 5000);
+}

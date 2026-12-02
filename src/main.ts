@@ -1,6 +1,6 @@
 import './style.css';
 import { audioPrefs } from './audio';
-import { clear, confirmButton, h, stepper } from './dom';
+import { clear, confirmButton, h, stepper, undoToast } from './dom';
 import { renderEditor } from './editor';
 import { getExercise } from './exercises';
 import { FIREBASE } from './firebaseConfig';
@@ -191,7 +191,7 @@ function syncStatusText(): string {
   const log = loadHistory();
   const fromWatch = log.filter((e) => e.source === 'watch').length;
   const time = new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-  return `Last synced ${time} · ${log.length} workouts, ${fromWatch} from the watch`;
+  return `Last synced ${time}. ${log.length} workouts, ${fromWatch} from the watch.`;
 }
 
 function syncCard(): HTMLElement | null {
@@ -230,7 +230,7 @@ function syncCard(): HTMLElement | null {
   return h(
     'section',
     { class: 'card' },
-    h('span', { class: 'label' }, 'Sync with watch'),
+    h('h2', { class: 'label' }, 'Sync with watch'),
     h('p', { class: 'muted small', id: 'sync-status' }, syncStatusText()),
     client.linked
       ? [
@@ -283,7 +283,7 @@ function syncCard(): HTMLElement | null {
             'button',
             {
               type: 'button',
-              class: 'btn primary',
+              class: 'btn',
               onclick: guarded(async () => {
                 client.enable();
                 await runSync();
@@ -317,46 +317,18 @@ function syncCard(): HTMLElement | null {
 
 /* ---------- workout log ---------- */
 
-/** A 5-second "… · Undo" bar on the setup screens, the same pattern as in a workout. */
-let toastTimer = 0;
-function showToast(text: string, undo: () => void, done: () => void): void {
-  document.querySelector('.toast')?.remove();
-  clearTimeout(toastTimer);
-  const bar = h(
-    'div',
-    { class: 'toast undo', role: 'status' },
-    h('span', null, text),
-    h(
-      'button',
-      {
-        type: 'button',
-        class: 'btn',
-        onclick: () => {
-          clearTimeout(toastTimer);
-          bar.remove();
-          undo();
-        },
-      },
-      'Undo',
-    ),
-  );
-  document.body.append(bar);
-  toastTimer = window.setTimeout(() => {
-    bar.remove();
-    done();
-  }, 5000);
-}
-
 function deleteEntry(e: HistoryEntry): void {
   removeHistory(e.id);
   editingId = null;
   renderSetup();
+  // Keyboard and screen-reader users land on Undo, and back on the entry if they use it.
   // The deletion only reaches the other devices once the Undo window has passed.
-  showToast(
+  undoToast(
     'Workout deleted',
     () => {
       saveHistory([...loadHistory(), e].sort((a, b) => a.at - b.at));
       renderSetup();
+      document.querySelector<HTMLElement>(`.hist-row[data-id="${e.id}"] .btn.icon`)?.focus();
     },
     () => {
       sync?.noteDeleted(e.id);
@@ -400,11 +372,12 @@ function entryEditor(e: HistoryEntry): HTMLElement {
       DIFFICULTY_LABELS.map((label, i) =>
         h(
           'button',
-          { type: 'button', class: `btn rate-mini${e.difficulty === i + 1 ? ' on' : ''}`, title: label, onclick: () => changeEntry(e, { difficulty: i + 1 }) },
+          { type: 'button', class: `btn rate-mini${e.difficulty === i + 1 ? ' on' : ''}`, title: label, 'aria-label': `${i + 1}, ${label}`, 'aria-pressed': String(e.difficulty === i + 1), onclick: () => changeEntry(e, { difficulty: i + 1 }) },
           i + 1,
         ),
       ),
     ),
+    h('div', { class: 'rate-scale', 'aria-hidden': 'true' }, h('span', null, DIFFICULTY_LABELS[0]), h('span', null, DIFFICULTY_LABELS[5])),
     h(
       'div',
       { class: 'field-row' },
@@ -415,7 +388,7 @@ function entryEditor(e: HistoryEntry): HTMLElement {
       ? h(
           'div',
           { class: 'edit-list' },
-          h('span', { class: 'label' }, 'Reps per exercise'),
+          h('h2', { class: 'label' }, 'Reps per exercise'),
           e.exercises.map((x, i) =>
             h(
               'div',
@@ -490,10 +463,10 @@ function historyRow(e: HistoryEntry): HTMLElement {
   const editing = editingId === e.id;
   return h(
     'li',
-    { class: 'hist-row' },
+    { class: 'hist-row', 'data-id': e.id },
     h('span', { class: 'hist-date' }, date, e.source === 'watch' ? icon('watch', 'from the watch') : null),
     h('span', { class: 'hist-main' }, `${e.rounds} of ${e.plannedRounds} rounds, ${e.reps} reps, ${e.minutes} min`),
-    h('span', { class: `hist-rate${e.difficulty ? ` d${e.difficulty}` : ''}` }, e.difficulty ? `${e.difficulty}/6 ${DIFFICULTY_LABELS[e.difficulty - 1]}` : 'not rated'),
+    h('span', { class: 'hist-rate' }, e.difficulty ? `${e.difficulty}/6 ${DIFFICULTY_LABELS[e.difficulty - 1]}` : 'not rated'),
     h(
       'button',
       {
@@ -525,6 +498,13 @@ function sessionLine(seq: Sequence): string {
   return `${seq.rounds} ${seq.rounds === 1 ? 'round' : 'rounds'}, about ${minutes} min`;
 }
 
+/** "Done today", or what was done when a workout stopped early ("Done today: 1 of 2 rounds"). */
+function doneLine(history: HistoryEntry[], now: number): string {
+  const todays = history.filter((e) => new Date(e.at).toDateString() === new Date(now).toDateString());
+  const best = todays.reduce((a, e) => (e.rounds / Math.max(1, e.plannedRounds) > a.rounds / Math.max(1, a.plannedRounds) ? e : a), todays[0]);
+  return !best || best.rounds >= best.plannedRounds ? 'Done today' : `Done today: ${best.rounds} of ${best.plannedRounds} rounds`;
+}
+
 /** Updates the headline in place (the fold-out's controls change the plan without a re-render). */
 function refreshHeadline(seq: Sequence): void {
   const el = document.getElementById('today-headline');
@@ -544,7 +524,7 @@ function todayHead(seq: Sequence): HTMLElement {
     'header',
     { class: 'today-head' },
     h('span', { class: 'today-date' }, `${date}. This week: ${daysThisWeek(history, now)} of ${settings.weekGoal} days.`),
-    h('h1', { id: 'today-headline', class: today ? 'done' : '' }, today ? 'Done today' : session),
+    h('h1', { id: 'today-headline', class: today ? 'done' : '' }, today ? doneLine(history, now) : session),
     suggest &&
       h(
         'div',
@@ -585,16 +565,18 @@ function todayHead(seq: Sequence): HTMLElement {
 }
 
 /** Progress tab: the full log, newest first. */
-function logCard(): HTMLElement {
+function logCard(): HTMLElement | null {
   const history = loadHistory();
+  // An empty log has no card: Progress already says there are no workouts yet.
+  if (!history.length) return null;
   const shown = (showAllHistory ? history : history.slice(-5)).slice().reverse();
   return h(
     'section',
     { class: 'card' },
-    h('span', { class: 'label' }, 'Log'),
+    h('h2', { class: 'label' }, 'Log'),
     history.length
       ? h('ul', { class: 'hist-list' }, shown.map(historyRow))
-      : h('p', { class: 'muted small' }, 'No workouts logged yet. Finish one and rate it to start your log.'),
+      : null,
     history.length > 5 || showAllHistory
       ? h(
           'button',
@@ -838,7 +820,7 @@ function renderSetup(): void {
     h('p', { class: 'tip' }, 'Prop the phone 2–3 m away at hip height, so your whole body is in the picture, head to feet. Turn the volume up.'),
   ];
 
-  const progress = (): (HTMLElement | null)[] => [...progressCards(loadHistory(), Date.now(), progressState, renderSetup, historyRow, settings.weekGoal), logCard()];
+  const progress = (): (HTMLElement | null)[] => [...progressCards(loadHistory(), Date.now(), progressState, renderSetup, settings.weekGoal), logCard()];
 
   const settingsTab = (): (HTMLElement | null)[] => [
       h(
@@ -868,6 +850,20 @@ function renderSetup(): void {
       h(
         'details',
         { class: 'adjust' },
+        h('summary', null, 'How it works'),
+        h(
+          'div',
+          { class: 'adjust-body help' },
+          h('p', null, h('b', null, 'Camera or Tap. '), 'With Camera, the phone counts your reps; set it 2–3 m away at hip height so your whole body is in the picture. With Tap, you press +1 for each rep, or Done. Choose per exercise in Edit sequence; exercises the camera counts less reliably still have +1.'),
+          h('p', null, h('b', null, 'Today. '), 'Press START on the dial to begin. Tap an exercise, in the list or on the dial, to skip it in the next workout only; tap its number to change the reps. Edit sequence turns an exercise off for good.'),
+          h('p', null, h('b', null, 'During a workout. '), 'A red frame means the camera cannot see all of you. Rest starts by itself after each round. Skip, End workout and deleting a workout can be undone for 5 seconds.'),
+          h('p', null, h('b', null, 'Progress. '), 'A week counts when it reaches your training days a week; rest days never break your run of weeks.'),
+          h('p', null, h('b', null, 'Keys. '), 'Space +1, S skip, Esc pause, Enter start now.'),
+        ),
+      ),
+      h(
+        'details',
+        { class: 'adjust' },
         h('summary', null, 'Advanced'),
         h(
           'div',
@@ -882,7 +878,7 @@ function renderSetup(): void {
   clear(root);
   root.append(
     h(
-      'div',
+      'main',
       { class: `screen tab-${tab}` },
       tab === 'train' ? null : h('header', { class: 'topbar' }, h('h1', null, tab === 'progress' ? 'Progress' : 'Settings')),
       tab === 'train' ? train() : tab === 'progress' ? progress() : settingsTab(),

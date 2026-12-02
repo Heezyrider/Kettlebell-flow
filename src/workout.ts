@@ -109,7 +109,7 @@ export class Workout {
     this.engine = new PoseEngine(video, canvas);
     this.engine.onFrame = (lm, aspect, t) => this.handleFrame(lm, aspect, t);
 
-    this.pauseBtn = h('button', { type: 'button', class: 'btn bar-btn', onclick: () => this.setPaused(true) }, icon('pause'), h('small', null, 'Pause / edit'));
+    this.pauseBtn = h('button', { type: 'button', class: 'btn bar-btn', onclick: () => this.setPaused(true) }, icon('pause'), h('small', null, 'Pause'));
     this.skipBtn = h('button', { type: 'button', class: 'btn bar-btn', onclick: () => this.skip() }, icon('skip'), h('small', null, 'Skip exercise'));
     this.doneBtn = h('button', { type: 'button', class: 'btn bar-btn done', hidden: true, onclick: () => this.completeStep() }, icon('check'), h('small', null, 'Done'));
     this.plusBtn = h('button', { type: 'button', class: 'btn bar-btn plus', onclick: () => this.addRep() }, '+1');
@@ -375,7 +375,7 @@ export class Workout {
         ),
       ),
       h('p', { class: 'ov-sub' }, camera ? `The camera counts. ${ex.hint}` : 'Tap +1 for each rep, or Done. Change reps under Pause.'),
-      h('p', { class: 'ov-next' }, next ? `Then: ${getExercise(next.exercise).name}` : 'Last exercise of the round'),
+      h('p', { class: 'ov-next' }, next ? `Then: ${getExercise(next.exercise).name}` : this.round < this.seq.rounds ? 'Next: rest' : 'Last exercise'),
       h('button', { type: 'button', class: 'btn primary big', onclick: () => this.beginActive() }, 'Start now'),
     );
     this.stopFigure = fig.stop;
@@ -439,7 +439,8 @@ export class Workout {
       // Joints this exercise needs are hidden or out of frame.
       if (this.lostSince === null) this.lostSince = t;
       // One alarm only: the red frame plus one large label (set in setTrack), after the grace period.
-      if (t - this.lostSince >= WARN_AFTER_MS && performance.now() >= this.graceUntil) this.setTrack('lost');
+      // Nobody at all in the picture reads differently from a body that is only partly in it.
+      if (t - this.lostSince >= WARN_AFTER_MS && performance.now() >= this.graceUntil) this.setTrack('lost', lm ? 'Step back' : 'Not in view');
     } else {
       this.lostSince = null;
         // NaN = visible, but not in the posture this exercise is counted in.
@@ -460,18 +461,19 @@ export class Workout {
     const manual = this.reps - Object.values(this.tally).reduce((a, b) => a + b, 0);
     const parts = Object.entries(this.tally).map(([side, n]) => `${side} ${n}`);
     if (manual > 0) parts.push(`+1 ${manual}`);
-    this.tallyEl.textContent = parts.join('  ·  ');
+    this.tallyEl.textContent = parts.join('   ');
     this.tallyEl.hidden = false;
   }
 
   /** Reflects the tracking state in the status tag and the skeleton colour. */
-  private setTrack(state: 'lost' | 'hold' | 'ok'): void {
+  private setTrack(state: 'lost' | 'hold' | 'ok', lostLabel = 'Step back'): void {
     this.engine.skeletonColor = SKELETON[state];
-    if (state === this.track) return;
+    const label = state === 'ok' ? 'In position' : state === 'hold' ? 'Get into position' : lostLabel;
+    if (state === this.track && this.modeTag.textContent === label) return;
     this.track = state;
     // A coloured frame round the whole screen: readable from 3 m (DESIGN.md).
     this.el.dataset.track = state;
-    this.modeTag.textContent = state === 'ok' ? 'In position' : state === 'hold' ? 'Get into position' : 'Step back';
+    this.modeTag.textContent = label;
     this.modeTag.className = `mode-tag ${state}`;
   }
 
@@ -644,7 +646,7 @@ export class Workout {
     const skipRating = h('button', { type: 'button', class: 'btn big', onclick: () => this.record(mins) });
     const showStats = (): void => {
       const n = this.repsDone();
-      stats.textContent = `${n} ${n === 1 ? 'rep' : 'reps'} in ${mins} min`;
+      stats.textContent = `${n} ${n === 1 ? 'rep' : 'reps'} in ${mins < 1 ? 'under 1 min' : `${mins} min`}`;
       // A workout with no reps is not logged; say so instead of dropping it silently.
       const none = this.repsDone() === 0;
       nothing.textContent = none ? 'No reps counted, so this workout will not be logged. Add them under Correct the reps to keep it.' : '';

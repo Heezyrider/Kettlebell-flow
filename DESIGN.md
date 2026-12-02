@@ -164,6 +164,14 @@ Estonian glossary:
 - **Hard-to-undo actions:** a 5 s Undo bar (Skip, End workout, deleting a log entry); where an Undo cannot work (turning sync off, deleting a sequence), a two-tap inline confirmation. Never a dialog.
 - **Errors say what happened and what to do** ("The camera is blocked. Allow camera access for this site in your browser settings, or count by hand."). Raw error text only with Counting calibration on.
 
+## Sequence editor
+
+Hairline rows. Each step: exercise, reps stepper, **Camera | Tap** (a two-way choice) and **In workouts On/Off** (off for good), with line-icon move and remove buttons. Removing has a 5 s Undo. Camera reliability is a plain muted sentence, never a warning colour.
+
+## Help
+
+Settings has a short **How it works** fold-out (Camera or Tap, Today, during a workout, Progress, keys). Tracking labels say what is wrong: "Not in view" when nobody is in the picture, "Step back" when only part of you is.
+
 ## Keys (laptop or keyboard)
 
 Space +1 · S skip (with Undo) · Esc pause/resume · Enter starts now (intro and rest). A focused control keeps Space and Enter for itself.
@@ -190,3 +198,7 @@ Space +1 · S skip (with Undo) · Esc pause/resume · Enter starts now (intro an
 - Motivational shouting, exclamation marks, filler copy, placeholder numbers.
 - Modals as the answer to everything: use inline expansion or a sheet. Confirmation dialogs too: a one-tap action that is hard to take back gets a 5 s Undo bar instead.
 - Warnings in more than one red: every warning on the counting screen (frame, label, gauge marker) uses the same `--red`, so together they read as one signal from 3 m. Several red marks at once are fine (user decision). Day streaks.
+
+## Stylesheet
+
+`src/style.css` has one rule per selector; the landscape and reduced-motion queries come last. Base `.btn` and `.card` use `:where()` (zero specificity) so component rules win wherever they sit. Edit the existing rule for a selector rather than appending an override.

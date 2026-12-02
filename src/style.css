@@ -1,5 +1,6 @@
 /* Kettlebell Flow: the Kronograaf system. Tokens and rules: DESIGN.md. One rule per selector; size and motion queries last. */
 
+/* Kettlebell Flow: the Kronograaf system. Tokens and rules: DESIGN.md. One rule per selector; size and motion queries last. */
 :root {
   /* Kronograaf tokens. The table and the rules live in DESIGN.md; the watch
      mirrors them in Dash.kt. */
@@ -170,13 +171,6 @@ body {
   min-width: 5.5rem;
 }
 
-.btn.toggle.on,
-.btn.seg.on {
-  background: var(--raised);
-  border-color: var(--hand);
-  color: var(--hand);
-}
-
 .segmented {
   display: flex;
   gap: 0.4rem;
@@ -252,16 +246,6 @@ input[type='range'] {
   gap: 0.6rem;
 }
 
-.step-row {
-  background: var(--dial);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 0.6rem;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
 .step-move {
   display: flex;
   flex-direction: column;
@@ -279,18 +263,6 @@ input[type='range'] {
 .step-main .input {
   width: 100%;
   flex: none;
-}
-
-.conf {
-  color: var(--muted);
-}
-
-.conf.medium {
-  color: var(--hand);
-}
-
-.conf.low {
-  color: var(--red);
 }
 
 .stage,
@@ -330,14 +302,6 @@ input[type='range'] {
 .reps-now {
   display: inline-block;
   font-size: calc(var(--dial-size) * 0.46);
-}
-
-.gauge {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  filter: drop-shadow(0 0 3px var(--deep));
 }
 
 .gauge circle {
@@ -380,18 +344,6 @@ input[type='range'] {
 
 .mode-tag:empty {
   display: none;
-}
-
-.bar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 30;
-  display: flex;
-  gap: 0.5rem;
-  padding: 0.6rem 0.6rem calc(0.6rem + var(--safe-b));
-  background: linear-gradient(transparent, oklch(0.12 0.008 60 / 0.85) 40%);
 }
 
 .bar-btn small {
@@ -629,11 +581,6 @@ input[type='range'] {
   flex-direction: column;
 }
 
-.hist-rate.d3,
-.hist-rate.d4 {
-  color: var(--hand);
-}
-
 .rate-row {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -794,10 +741,6 @@ h1 {
 
 .today.done {
   color: var(--lume);
-}
-
-.conf.high {
-  color: var(--text);
 }
 
 .hud-name,
@@ -1198,14 +1141,6 @@ h1 {
   padding-bottom: calc(5.5rem + var(--safe-b));
 }
 
-.cal-head {
-  text-align: center;
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding-bottom: 0.2rem;
-}
-
 .cal-day {
   appearance: none;
   font: inherit;
@@ -1515,13 +1450,6 @@ h1 {
   min-width: 0;
 }
 
-.hist-rate {
-  font-weight: 600;
-  color: var(--muted);
-  grid-area: rate;
-  font-size: 0.85rem;
-}
-
 .hist-row > .btn.icon {
   grid-area: edit;
   color: var(--muted);
@@ -1535,11 +1463,6 @@ h1 {
   gap: 0.6rem;
   padding: 0.6rem 0 0.3rem;
   grid-area: form;
-}
-
-.hist-rate.d1,
-.hist-rate.d2 {
-  color: var(--lume);
 }
 
 p,
@@ -1798,19 +1721,6 @@ video.cam {
   outline: none;
 }
 
-/* HUD: what you're doing, readable from the mat (F16). */
-.hud-top {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  padding: calc(0.6rem + var(--safe-t)) 1rem 1.6rem;
-  background: linear-gradient(oklch(0.12 0.008 60 / 0.75), transparent);
-  text-shadow: 0 2px 6px var(--deep);
-  pointer-events: none;
-  text-align: center;
-}
-
 .hud-round {
   font-weight: 600;
   font-size: var(--t-m);
@@ -1823,22 +1733,12 @@ video.cam {
   font-size: clamp(2.2rem, 10vmin, 3.6rem);
 }
 
-/* Intro: the dial shows reps; the ring draining is the countdown (choice A). */
-.ov-title.intro {
-  font-size: clamp(2.6rem, 11vw, 4.4rem);
-}
-
 .ov-reps {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   line-height: 1;
-}
-
-.ov-reps b {
-  font: 400 min(18vw, 12vh) / 1 var(--font-display);
-  color: var(--text);
 }
 
 .ov-reps span {
@@ -1998,11 +1898,6 @@ video.cam {
 /* Nothing to press while the camera loads, except Exit. */
 .workout[data-phase='loading'] .bar {
   display: none;
-}
-
-.hist-rate.d5,
-.hist-rate.d6 {
-  color: var(--text);
 }
 
 .step-row.off .step-main select {
@@ -2223,6 +2118,134 @@ video.cam {
   opacity: 1;
 }
 
+/* Sequence editor: hairline rows, not boxes (DESIGN.md, layout). */
+.step-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 0.8rem 0;
+}
+
+.step-move .icon,
+.btn.icon .icon {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.in-workouts {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.conf {
+  color: var(--muted);
+}
+
+/* Effort ratings: one neutral colour; the number carries the order (red is for faults only). */
+.hist-rate {
+  font-weight: 600;
+  grid-area: rate;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.cal-head {
+  text-align: center;
+  color: var(--muted);
+  font-weight: 700;
+  padding-bottom: 0.2rem;
+  font-size: var(--t-xs);
+}
+
+.btn.icon .icon {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.day-list .hist-row {
+  display: block;
+  padding: 0.4rem 0;
+}
+
+/* Section headings are real h2s that keep the quiet label look. */
+h2.label {
+  margin: 0;
+  font-size: var(--t-s);
+  font-weight: 400;
+  font-family: var(--font-text);
+}
+
+.help p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* HUD: what you're doing, readable from the mat (F16). */
+/* Counting screen: flat bands, no gradients or glows (DESIGN.md, texture). */
+.hud-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: calc(0.6rem + var(--safe-t)) 1rem 1.6rem;
+  pointer-events: none;
+  text-align: center;
+  background: oklch(0.12 0.008 60 / 0.6);
+  text-shadow: none;
+}
+
+.bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.6rem 0.6rem calc(0.6rem + var(--safe-b));
+  background: oklch(0.12 0.008 60 / 0.85);
+}
+
+.counter-inner,
+.tally {
+  text-shadow: none;
+}
+
+.gauge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: none;
+}
+
+/* Settings: switches are quiet; On shows in lume, not the primary orange. */
+.btn.toggle.on,
+.btn.seg.on {
+  background: var(--raised);
+  border-color: var(--lume);
+  color: var(--lume);
+}
+
+/* Intro: the dial shows reps; the ring draining is the countdown (choice A). */
+/* Intro: the exercise name is the largest text; the reps numeral sits below it in size. */
+.ov-title.intro {
+  font-size: clamp(2.8rem, 13vw, 4.6rem);
+}
+
+.ov-reps b {
+  font: 400 min(18vw, 12vh) / 1 var(--font-display);
+  color: var(--text);
+  font-size: min(14vw, 10vh);
+}
+
 @media (orientation: landscape) and (max-height: 520px) {
   .workout {
     --dial-size: min(64vh, 46vw);
@@ -2241,7 +2264,7 @@ video.cam {
     width: 132px;
     flex-direction: column-reverse;
     padding: 0.5rem calc(0.5rem + env(safe-area-inset-right, 0px)) 0.5rem 0.5rem;
-    background: linear-gradient(90deg, transparent, oklch(0.12 0.008 60 / 0.85) 40%);
+    background: oklch(0.12 0.008 60 / 0.85);
   }
 
   .bar-btn {
@@ -2278,11 +2301,6 @@ video.cam {
 
   .mode-tag.lost {
     font-size: 1.8rem;
-  }
-
-  /* Overlays start at the top and scroll, instead of centring and clipping their first lines. */
-  .ov-inner {
-    margin: 0 auto;
   }
 
   .ov-title.intro,
@@ -2323,7 +2341,9 @@ video.cam {
     left: calc(50% - 66px);
   }
 
+  /* Overlays start at the top and scroll, instead of centring and clipping their first lines. */
   .ov-inner {
+    margin: 0 auto;
     gap: 0.4rem;
   }
 
