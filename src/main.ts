@@ -230,6 +230,29 @@ function syncCard(): HTMLElement | null {
     },
   });
 
+  // Joining works whether sync is on or off: a new phone enters the code the watch shows under
+  // "Link a new phone" and gets the watch's whole log (this phone's own workouts are kept and merged in).
+  const joinRow = h(
+    'div',
+    { class: 'add-row' },
+    codeInput,
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'btn join-btn',
+        disabled: true,
+        onclick: guarded(async () => {
+          const ok = await client.join(codeInput.value);
+          syncNote = ok ? '' : 'That code is wrong or has expired. Make a new one on the other device and try again.';
+          if (ok) linkCode = '';
+          await runSync();
+        }, 'Joining…'),
+      },
+      'Join with a code',
+    ),
+  );
+
   return h(
     'section',
     { class: 'card' },
@@ -280,6 +303,9 @@ function syncCard(): HTMLElement | null {
               renderSetup();
             }),
           ),
+        ,
+          h('p', { class: 'muted small' }, 'Code from the watch (Link a new phone)? Enter it here to join its log.'),
+          joinRow,
         ]
       : [
           h(
@@ -296,24 +322,7 @@ function syncCard(): HTMLElement | null {
             },
             'Turn on sync',
           ),
-          h(
-            'div',
-            { class: 'add-row' },
-            codeInput,
-            h(
-              'button',
-              {
-                type: 'button',
-                class: 'btn join-btn',
-                disabled: true,
-                onclick: guarded(async () => {
-                  syncNote = (await client.join(codeInput.value)) ? '' : 'That code is wrong or has expired. Make a new one on the other device and try again.';
-                  await runSync();
-                }, 'Joining…'),
-              },
-              'Join with a code',
-            ),
-          ),
+          joinRow,
         ],
   );
 }
