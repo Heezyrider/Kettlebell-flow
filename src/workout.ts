@@ -26,7 +26,8 @@ const WARN_AFTER_MS = 1200;
  * position, red = joints missing. Green is reserved for the flash on a
  * counted rep, so it never suggests more certainty than there is.
  */
-const SKELETON = { ok: '#f2e2c4', hold: '#ff7a1a', lost: '#e5391b' };
+// Mirrors --text / --hand / --red in style.css (canvas needs resolved colours).
+const SKELETON = { ok: '#F1E7D2', hold: '#FF7C0D', lost: '#E6443A' };
 
 export class Workout {
   private seq: Sequence;

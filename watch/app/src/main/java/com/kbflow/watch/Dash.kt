@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -37,16 +38,42 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Retro dashboard look: black dial, warm orange instruments, cream lettering. */
+/**
+ * Kronograaf tokens: the same values as :root in src/style.css (DESIGN.md has
+ * the table). Graphite case, smoked dial, cream lettering, one orange hand.
+ */
 object Dash {
-    val background = Color(0xFF0B0906)
-    val panel = Color(0xFF1C140C)
-    val orange = Color(0xFFFF7A1A)
-    val glow = Color(0xFFFFB066)
-    val dim = Color(0xFF40280F)
-    val cream = Color(0xFFF2E2C4)
-    val muted = Color(0xFFA08B6E)
-    val red = Color(0xFFE5391B)
+    val case = Color(0xFF100C0A)
+    val deep = Color(0xFF080504)
+    val dial = Color(0xFF1C1714)
+    val raised = Color(0xFF26201C)
+    val line = Color(0xFF3E3630)
+    val text = Color(0xFFF1E7D2)
+    val muted = Color(0xFFAA9C8A)
+    val hand = Color(0xFFFF7C0D)
+    val lume = Color(0xFFE8D89B)
+    val red = Color(0xFFE6443A)
+    val flash = Color(0xFFFFECC1)
+
+    /** Tektur: numerals, exercise names, dial lettering. */
+    val display = FontFamily(
+        Font(R.font.tektur_regular, FontWeight.Normal),
+        Font(R.font.tektur_bold, FontWeight.Bold),
+    )
+
+    /** Red Hat Mono: labels, readouts, body text. */
+    val textFont = FontFamily(
+        Font(R.font.redhatmono_regular, FontWeight.Normal),
+        Font(R.font.redhatmono_semibold, FontWeight.SemiBold),
+    )
+
+    // Older names, kept as aliases until every watch screen is rebuilt.
+    val background = case
+    val panel = dial
+    val orange = hand
+    val glow = lume
+    val dim = line
+    val cream = text
 }
 
 /** The gauge leaves a gap at the bottom, like a speedometer: 270° starting bottom-left. */
@@ -59,7 +86,7 @@ fun Label(text: String, modifier: Modifier = Modifier, size: TextUnit = 11.sp, c
     BasicText(
         text.uppercase(),
         modifier,
-        style = TextStyle(color = color, fontSize = size, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, textAlign = TextAlign.Center),
+        style = TextStyle(color = color, fontSize = size, fontWeight = FontWeight.SemiBold, fontFamily = Dash.textFont, letterSpacing = 0.6.sp, textAlign = TextAlign.Center),
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
     )
@@ -71,7 +98,7 @@ fun Digits(text: String, size: TextUnit, modifier: Modifier = Modifier, color: C
     BasicText(
         text,
         modifier,
-        style = TextStyle(color = color, fontSize = size, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center),
+        style = TextStyle(color = color, fontSize = size, fontWeight = FontWeight.Normal, fontFamily = Dash.display, textAlign = TextAlign.Center),
         maxLines = 1,
     )
 }

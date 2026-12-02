@@ -1,0 +1,179 @@
+# Kettlebell Flow — Design
+
+Read this before changing any screen on the phone (`src/`) or the watch (`watch/`). It wins over habit, over component-library defaults and over "what apps usually do". If something here is wrong, change this file in the same commit as the code.
+
+## Principle
+
+**A training chronograph.** One dial, one orange hand, 1970s quartz-watch lettering under smoked glass. Every screen should look like part of the same instrument, on the phone and on the wrist. Feel: calm ritual, precise instrument. Never toy-like.
+
+## Medium, users, core task
+
+- **Phone on the floor, 2–3 m away**, at hip height, in a home room under indoor light. During a set nobody touches it and nobody reads small text. The counting screen is read from across the room, and audio carries most feedback.
+- **Phone in hand** for setup and progress: short sessions at arm's length, before and after training.
+- **Watch on the wrist**: same sequence, glanced at mid-set, haptics when eyes are elsewhere.
+- **Core task: start today's session in one press, then never touch the phone until the round ends.**
+
+## Interaction model
+
+| Screen | Model |
+|---|---|
+| **Today** (was Train) | The session *is* a dial. Bezel sectors = today's exercises (tap a sector to skip it for today). Sub-dials show rounds and rest. **Start is the crown** on the dial's right edge. Editing the sequence, rounds and rest sits behind one "Muuda / Edit" control, not on the first screen. |
+| **Next exercise** | Exercise name, target reps and the **chronophotograph figure** (see Figure). Countdown on the dial's bezel. |
+| **Counting** | Flat, near-black, one huge numeral and the rep gauge. Tracking state is shown by colour and a short label, readable at 3 m. +1, Skip and Pause stay at the bottom. |
+| **Rest** | The dial counts down. Next round starts by itself. |
+| **Progress** | A **year bezel**: 365 ticks, trained days raised, the current week marked by the hand. "Am I getting stronger" is weekly volume shown as a hand position. No grid of number tiles. The log stays as a list underneath. |
+| **Watch** | The same dial at 450 px. Same tokens, same fonts, same figure (simplified). |
+
+## Aesthetic direction
+
+Graphite case, a smoked-sapphire dial, cream quartz-era lettering, one instrument-orange hand, pale lume for "in position".
+
+References, and what to take from each:
+- Chronograph sub-dials: inset dials for rounds, rest and time instead of KPI tiles. <https://en.wikipedia.org/wiki/Chronograph>
+- Tachymeter bezel: a scale printed round the edge is the session's progress ring. <https://en.wikipedia.org/wiki/Tachymeter_(watch)>
+- Railway-clock second hand: stop-and-go precision. <https://en.wikipedia.org/wiki/Swiss_railway_clock>
+- Luminous paint: one pale accent for "ready". <https://en.wikipedia.org/wiki/Luminous_paint>
+- Marey's chronophotographs: the movement as overlapping ghost poses. <https://en.wikipedia.org/wiki/%C3%89tienne-Jules_Marey>
+- Moodboards: `moodboard.html` (direction A) and `kronograaf.html` (round two: T7, X5, M4, F2).
+
+## Typography
+
+| Role | Face | Use |
+|---|---|---|
+| Display | **Tektur** 400–900 (variable) | Numerals, exercise names, screen titles, dial lettering |
+| Text / readouts | **Red Hat Mono** 400–700 (variable) | Body copy, labels, buttons, times, log rows |
+
+- Self-hosted: `src/fonts/*.woff2` (phone, `latin` + `latin-ext` subsets), `watch/app/src/main/res/font/*.ttf` (watch). Both are under the SIL Open Font License (`src/fonts/OFL-*.txt`).
+- **Estonian glyph check (2026-12-02): passed.** õ ä ö ü š ž Õ Ä Ö Ü Š Ž are present in every bundled file.
+- Scale (phone), with deliberate jumps:
+  - `--t-xs` 13px: fine print only
+  - `--t-s` 16px: body, labels
+  - `--t-m` 20px: exercise names in lists
+  - `--t-l` 32px: screen titles, sub-dial values
+  - `--t-xl` 96px: the dial's main numeral
+  - counting numeral: `clamp(160px, 45vw, 320px)`
+- Tektur in uppercase for exercise names and dial lettering (+0.04em tracking). Red Hat Mono in sentence case for everything else. No tracked-out grey capital labels.
+- Weight extremes: Tektur 400 for big numerals, 800–900 for short names. Red Hat Mono 400 for body, 600 for buttons.
+- `font-variant-numeric: tabular-nums` wherever numbers change in place.
+
+## Colour
+
+**Strategy: restrained.** Orange (the hand) covers at most about 10% of any screen. Neutrals are warm graphite (hue 60) throughout: never cool greys, never pure black or white.
+
+| Token | OKLCH | Hex (watch) | Role |
+|---|---|---|---|
+| `--case` | 0.16 0.008 60 | `#100C0A` | Page background, the watch case |
+| `--deep` | 0.12 0.008 60 | `#080504` | Smoked-glass edge, camera scrims |
+| `--dial` | 0.21 0.01 60 | `#1C1714` | Dial and panel surfaces |
+| `--raised` | 0.25 0.012 60 | `#26201C` | Pressed / selected surface |
+| `--line` | 0.34 0.015 60 | `#3E3630` | Hairlines, inactive ticks and sectors (decorative, never text) |
+| `--text` | 0.93 0.03 85 | `#F1E7D2` | Numerals, lettering (14.4:1 on dial) |
+| `--muted` | 0.70 0.03 75 | `#AA9C8A` | Secondary text (6.6:1 on dial) |
+| `--hand` | 0.73 0.19 50 | `#FF7C0D` | The hand, the crown, active sectors, primary action |
+| `--lume` | 0.88 0.08 95 | `#E8D89B` | "In position", ready, done today |
+| `--red` | 0.62 0.20 28 | `#E6443A` | Not tracking, delete, red zone |
+| `--flash` | 0.95 0.06 85 | `#FFECC1` | Rep counted: the skeleton flash |
+
+Skeleton states: `--text` = measuring, `--hand` = get into position, `--red` = not tracking, `--flash` = rep counted. No green anywhere: lume is the "good" colour.
+
+## Texture: smoked sapphire (X5)
+
+- Only on **dial surfaces**: the Today dial, the Progress bezel and the watch face (class `.sapphire`).
+- A darker radial dial plus **one** soft reflection arc across the top 30%.
+- The reflection must never sit behind a numeral or a label.
+- Never on lists, settings, sheets or the counting screen. Those are flat `--case` / `--dial`.
+- No other gradients, glows or glass effects anywhere.
+
+## Layout
+
+- Phone: single column, 16px side gutter, content max 30rem, bottom tab bar (Täna / Areng / Seaded).
+- The dial is the one large object on Today and Progress, about 80% of the screen width. Everything else is hairline-separated rows below it.
+- **Grouping is by space and hairlines, not boxes.** One level of surface at most: no card inside a card.
+- The grid is broken on purpose in one place: the crown sticks out past the dial's right edge.
+- Density: calm on Today and the workout screens. Denser, list-like rows on Progress and Seaded.
+
+## Shape
+
+| Token | Value | Use |
+|---|---|---|
+| `--r-0` | 0 | Ticks, scales, hairline rows |
+| `--r-1` | 3px | Tags, the crown, small keys |
+| `--r-2` | 8px | Buttons ("pushers"), inputs, steppers |
+| `--r-3` | 16px | Sheets and overlays |
+| circle | 50% | Dials only |
+
+- Retire the pill shape (999px) except for the round dial elements themselves.
+- Borders are 1px `--line`.
+- No drop shadows for elevation: depth comes from the sapphire dial alone.
+
+## Motion
+
+- **One easing family, mechanical:** `--ease: cubic-bezier(.2, .9, .1, 1)`. Fast move, dead stop. Durations: 120ms (press), 180ms (state change), 400ms (fade).
+- **No springs, bounce, elastic or overshoot.** No scattered hover animations.
+- **Signature moment: Crown press (M4).** Pressing Start pushes the crown in 3px (120ms) and back. Then the bezel sectors light up one after another, 40ms apart. Then the workout opens. Sound: a low click on press, then rising ticks. Watch: one short haptic pulse.
+- Everything else changes state instantly, or with a 120ms opacity change. The rep-counted flash stays.
+- The exercise figure animates even under reduced motion, slower: it is instruction, not decoration.
+- `prefers-reduced-motion`: the crown press becomes instant (all sectors lit at once), and no other motion plays.
+
+## Exercise figure: chronophotograph (F2)
+
+- Drawn from the pose keyframes in `src/figure.ts` (and `Figure.kt`). The keyframes are the source of truth.
+- Phone: 7 faint ghost poses (`--text` at 22% opacity, 1px) across the whole movement, the kettlebell's path as a dotted `--hand` line, and the live pose on top (2.2px, `--text`) with a solid `--hand` kettlebell.
+- Watch: the same with 3 ghost poses.
+- Halos loop; every other exercise plays out and back.
+
+## Icons
+
+- No emoji anywhere: 📷 ✋ 📱 ✎ ★ ⏭ ✓ are all replaced.
+- Icons are inline SVG with a 1.5px stroke, square caps, drawn on a 24px grid, in `currentColor`.
+- Where a word is clearer than a glyph, use the word: "Kaamera" / "Käsi", not a camera emoji.
+
+## Voice and copy
+
+- Bilingual (English and Estonian), with a language switch. Copy is short, specific and calm, like an instrument label: "Ring 2/5", "Puhkus 2:30", "Astu tagasi: kogu keha pole pildis".
+- No motivational shouting, no exclamation marks, no cute AI voice. Achievements are engraved marks on the bezel, not badge cards.
+- Durations are written `2:30` in both languages. Estonian clock times use a full stop: `15.21`.
+
+Estonian glossary:
+
+| English | Estonian |
+|---|---|
+| Rows | Sõudmine |
+| Cleans | Rinnale tõste |
+| Swings | Kiik |
+| Goblet squats | Pokaalkükk |
+| Bicep curls | Biitsepsi kõverdus |
+| Tricep extensions | Triitsepsi sirutus |
+| Pullovers | Pullover |
+| Halos | Halo |
+| Push-ups | Kätekõverdused |
+| Round | Ring |
+| Rest | Puhkus |
+| Reps | Kordused |
+| Start | Alusta |
+| Next | Järgmine |
+| Today | Täna |
+| Progress | Areng |
+| Settings | Seaded |
+
+## Keep (conventions we follow on purpose)
+
+- Bottom tab bar with three tabs; Back and Close where users expect them.
+- The +1 button (also the space bar) stays the largest target on the counting screen, bottom right.
+- Skip and Pause/edit are always on screen during a workout.
+- Voice announcements and beeps, auto-advance, the rest countdown that starts the next round by itself.
+- The skeleton-colour semantics (measuring / get into position / not tracking / counted), with recoloured tokens.
+- Touch targets of at least 48px, visible focus rings (`--hand`, 3px), and WCAG AA contrast for all text.
+
+## Never
+
+- Inter, Roboto, system-ui, Geist, Space Grotesk or Barlow as the UI face. Only Tektur and Red Hat Mono.
+- Emoji as icons. Confetti, cartoon badges, mascots, star cards, five-star anything.
+- Card-in-card. Grids of KPI tiles (big number, small label) that answer no question.
+- Pills everywhere, uniform radius, timid type steps (400 vs 600, 1.25× scales).
+- Springs, bounce or elastic easing. Animation that isn't the crown press, a state change, the rep flash or the figure.
+- Texture behind text, on lists or on the counting screen. Guilloché, fake brushed metal, Roman numerals, luxury-watch kitsch.
+- Gradients other than the sapphire dial. Purple, indigo or cyan anywhere. Green as a "success" colour.
+- Pure `#000` / `#fff`. Cool greys mixed into the warm palette.
+- Motivational shouting, exclamation marks, filler copy, placeholder numbers.
+- Modals as the answer to everything: use inline expansion or a sheet.
