@@ -1204,7 +1204,7 @@ h1 {
 .sector-hit {
   fill: none;
   stroke: transparent;
-  stroke-width: 44;
+  stroke-width: 50; /* 50 units ≈ 47px at 390px wide: a full 44px touch band */
   cursor: pointer;
 }
 .sector-num {
