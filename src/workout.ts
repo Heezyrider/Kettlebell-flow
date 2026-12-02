@@ -115,7 +115,7 @@ export class Workout {
     this.plusBtn = h('button', { type: 'button', class: 'btn bar-btn plus', onclick: () => this.addRep() }, '+1');
 
     this.el = h(
-      'div',
+      'main',
       { class: 'workout', 'data-phase': 'loading', tabindex: -1, 'aria-label': 'Workout' },
       this.stage,
       h('div', { class: 'hud-top' }, this.hudRound, this.hudName),
@@ -154,6 +154,8 @@ export class Workout {
       this.addRep();
     } else if (e.code === 'KeyS') {
       this.skip();
+    } else if (e.code === 'KeyU' && !this.undoEl.hidden) {
+      this.undoEl.querySelector<HTMLButtonElement>('.btn')?.click();
     } else if (e.code === 'Enter') {
       if (this.phase === 'intro') this.beginActive();
       else if (this.phase === 'rest') this.nextRound();
@@ -180,11 +182,11 @@ export class Workout {
       'Count by hand',
     );
     this.showOverlay(
-      h('div', { class: 'ov-title' }, 'Getting ready'),
+      h('h2', { class: 'ov-title' }, 'Getting ready'),
       status,
       h('p', { class: 'ov-sub tip' }, 'Prop the phone 2–3 m away at hip height, so your whole body is in the picture. Turn the volume up.'),
       byHand,
-      h('button', { type: 'button', class: 'btn big quiet', onclick: () => this.exit() }, 'Exit'),
+      h('button', { type: 'button', class: 'btn big quiet', onclick: () => this.exit() }, 'Back'),
     );
     // A slow network or camera: offer to go on without it.
     window.setTimeout(() => {
@@ -213,10 +215,10 @@ export class Workout {
       return;
     }
     this.showOverlay(
-      h('div', { class: 'ov-title' }, 'Count by hand'),
+      h('h2', { class: 'ov-title' }, 'Camera not available'),
       h('p', { class: 'ov-sub' }, `${problem} Tap +1 for each rep, or Done to move on.`),
       h('button', { type: 'button', class: 'btn primary big', onclick: () => this.startIntro(0) }, 'Count by hand'),
-      h('button', { type: 'button', class: 'btn big quiet', onclick: () => this.exit() }, 'Exit'),
+      h('button', { type: 'button', class: 'btn big quiet', onclick: () => this.exit() }, 'Back'),
     );
   }
 
@@ -361,7 +363,7 @@ export class Workout {
     const introDial = createGauge();
     this.showOverlay(
       h('div', { class: 'ov-kicker' }, `Round ${this.round} of ${this.seq.rounds}, exercise ${this.stepIdx + 1} of ${this.seq.steps.length}`),
-      h('div', { class: 'ov-title intro' }, ex.name),
+      h('h2', { class: 'ov-title intro' }, ex.name),
       h(
         'div',
         { class: 'ov-row' },
@@ -394,7 +396,6 @@ export class Workout {
     goBeep();
 
     const ex = this.exercise;
-    const wantsCamera = this.step.mode === 'camera' && !!ex.detector;
     if (this.cameraCounts(this.step) && ex.detector) {
       const det = ex.detector;
       const th = this.settings.thresholds[ex.id] ?? { lo: det.lo, hi: det.hi };
@@ -422,7 +423,7 @@ export class Workout {
     } else {
       this.counter = null;
       this.detector = null;
-      this.modeTag.textContent = wantsCamera ? 'Camera unavailable: tap +1 or Done' : 'Tap +1 or Done';
+      this.modeTag.textContent = 'Tap +1 or Done';
       this.modeTag.className = 'mode-tag manual';
       this.debugEl.hidden = true;
       this.debugUpdate = null;
@@ -507,8 +508,8 @@ export class Workout {
     const undo = { round: this.round, roundsDone: this.roundsDone, idx: this.stepIdx, reps: this.reps, exercise: this.step.exercise, name: this.exercise.name };
     this.clearTimer();
     this.advance();
-    // Skipping the very last exercise ends the workout; there is nothing to undo into.
-    if ((this.phase as Phase) !== 'finished') this.offerUndo(undo);
+    // Skipping the very last exercise ends the workout: Undo brings it back as well.
+    this.offerUndo(undo);
   }
 
   /** Brings a skipped exercise back, from the start, with its partial reps taken off the log. */
@@ -550,7 +551,7 @@ export class Workout {
     this.undoTimeout = window.setTimeout(hide, 5000);
   }
 
-  /** "Finish" on the rest screen: ends at once, with 5 seconds to take it back (user choice). */
+  /** "End workout" on the rest screen: ends at once, with 5 seconds to take it back (user choice). */
   private finishWithUndo(): void {
     const left = this.timerMs;
     this.finish(false);
@@ -596,7 +597,7 @@ export class Workout {
     const restDial = createGauge();
     const first = this.seq.steps[0];
     this.showOverlay(
-      h('div', { class: 'ov-title rest' }, 'Rest'),
+      h('h2', { class: 'ov-title rest' }, 'Rest'),
       h('div', { class: 'ov-kicker' }, `Round ${this.round + 1} of ${this.seq.rounds} starts by itself`),
       h('div', { class: 'dial' }, restDial.el, timer),
       h('p', { class: 'ov-next big' }, `Next: ${getExercise(first.exercise).name} × ${first.reps}`),
@@ -860,7 +861,7 @@ export class Workout {
       h(
         'div',
         { class: 'ov-inner' },
-        h('div', { class: 'ov-title', id: 'pause-title' }, 'Paused'),
+        h('h2', { class: 'ov-title', id: 'pause-title' }, 'Paused'),
         h('div', { class: 'ov-kicker' }, this.whereNow()),
         h('div', { class: 'edit-list' }, ...rows),
         h('button', { type: 'button', class: 'btn primary big', onclick: () => this.setPaused(false) }, 'Resume'),

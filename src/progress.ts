@@ -33,6 +33,8 @@ export interface ProgressState {
   allAchievements: boolean;
   /** The "Records and marks" fold-out stays open across re-renders once opened. */
   recordsOpen: boolean;
+  /** Set once the user moves the calendar; until then it opens on the last trained month. */
+  calMoved?: boolean;
 }
 
 const fmt = (day: number, options: Intl.DateTimeFormatOptions): string => dayDate(day).toLocaleDateString(undefined, { timeZone: 'UTC', ...options });
@@ -129,7 +131,7 @@ function yearDial(log: HistoryEntry[], days: Map<number, DayTotal>, now: number,
   // Month initials outside the bezel.
   for (let m = 0; m < 12; m++) {
     const d = dayOf(new Date(year, m, 1).getTime());
-    const [x, y] = at(143, angle(d) + (TAU / 12) * 0.5);
+    const [x, y] = at(147, angle(d) + (TAU / 12) * 0.5);
     svg.append(sv('text', { x: x.toFixed(1), y: (y + 3.5).toFixed(1), class: 'yd-month' }, new Date(year, m, 1).toLocaleDateString(undefined, { month: 'narrow' })));
   }
 
@@ -145,8 +147,8 @@ function yearDial(log: HistoryEntry[], days: Map<number, DayTotal>, now: number,
   // Sub-dials and the year's total.
   const sub = (cx: number, value: string, caption: string): void => {
     svg.append(
-      sv('circle', { cx, cy: C, r: 28, class: 'subdial' }),
-      sv('text', { x: cx, y: C + 5, class: 'subdial-val' }, value),
+      sv('circle', { cx, cy: C, r: 32, class: 'subdial' }),
+      sv('text', { x: cx, y: C + 3, class: 'subdial-val' }, value),
       sv('text', { x: cx, y: C + 18, class: 'dial-cap' }, caption),
     );
   };
@@ -183,7 +185,7 @@ export function progressCards(
   // A brand-new log: one sentence and nothing else, instead of a wall of zeros.
   if (!log.length) {
     cards.push(
-      h('p', { class: 'trend' }, 'No workouts yet. Your first one appears on this year\'s dial; after a few weeks it shows whether you are getting stronger.'),
+      h('p', { class: 'trend' }, 'No workouts yet. Start one from Today: it appears on this year\'s dial, and after a few weeks this page shows whether you are getting stronger.'),
     );
     return cards;
   }
@@ -239,14 +241,19 @@ export function progressCards(
         recordRow('All time', num(totalReps), `${num(log.length)} workouts, ${num(totalRounds)} rounds. ${num(mark.next - totalReps)} to go to ${num(mark.next)}.`),
         recordRow('Best day', bd ? num(bd.reps) : '–', bd ? shortDate(bd.day) : ''),
         recordRow('Best week', bw ? num(bw.reps) : '–', bw ? `${shortDate(bw.start)} – ${shortDate(bw.start + 6)}` : ''),
-        recordRow('Most weeks in a row', ls ? `${ls.weeks}` : '–', ls ? `weeks in a row at ${goal} days, to ${shortDate(ls.end + 6)}` : `weeks in a row at ${goal} days`),
-        recordRow('Effort', avg, 'average rating of the last 5, out of 6'),
+        recordRow('Longest run', ls ? `${ls.weeks}` : '–', ls ? `weeks at ${goal} days, to ${shortDate(ls.end + 6)}` : `weeks at ${goal} days`),
+        recordRow('Effort, last 5', avg, 'of 6'),
       ),
     );
   }
 
   /* ---- calendar ---- */
   const base = new Date(now);
+  // Early in a month the calendar would open empty: start on the month of the last workout instead.
+  if (!state.calMoved && log.length) {
+    const last = new Date(Math.max(...log.map((e) => e.at)));
+    state.monthOffset = (last.getFullYear() - base.getFullYear()) * 12 + last.getMonth() - base.getMonth();
+  }
   const first = new Date(base.getFullYear(), base.getMonth() + state.monthOffset, 1);
   const firstDay = dayOf(first.getTime());
   const length = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
@@ -305,6 +312,7 @@ export function progressCards(
         'aria-label': delta < 0 ? 'Previous month' : 'Next month',
         onclick: () => {
           state.monthOffset += delta;
+          state.calMoved = true;
           state.selectedDay = null;
           rerender();
         },
@@ -386,7 +394,7 @@ export function progressCards(
             h('b', null, num(week.lastWeekSoFar)),
             showChange ? h('span', { class: (change as number) > 0 ? 'up' : 'muted' }, ` (${(change as number) > 0 ? '+' : ''}${change}%)`) : '',
           ),
-      week.total === 0 ? null : h('span', { class: 'muted small' }, `Last week in full: ${num(lastWeek)} reps`),
+      // "Last week" is already in the lead line and the comparison above: no third figure.
     ),
   );
   cards.push(calendar);

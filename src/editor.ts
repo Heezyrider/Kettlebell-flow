@@ -144,7 +144,7 @@ export function renderEditor(
   clear(root);
   root.append(
     h(
-      'div',
+      'main',
       { class: 'screen' },
       h(
         'header',

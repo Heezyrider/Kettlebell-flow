@@ -25,6 +25,8 @@ export interface DialOptions {
   /** `viaKeyboard`: refocus the sector after the re-render (never after a tap: no focus box on touch). */
   onToggle: (index: number, viaKeyboard: boolean) => void;
   onStart: () => void;
+  /** Brings back every exercise skipped for the next workout (offered when nothing is left to start). */
+  onRestore?: () => void;
 }
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -54,6 +56,8 @@ export function sessionDial(opts: DialOptions): HTMLElement {
 
   // Minute-track ticks inside the bezel.
   for (let i = 0; i < 60; i++) {
+    // Leave the bottom of the track clear for the "per round" caption.
+    if (i >= 26 && i <= 34 && i % 5 !== 0) continue;
     const major = i % 5 === 0;
     const [x0, y0] = at(119, (i / 60) * TAU);
     const [x1, y1] = at(major ? 110 : 114, (i / 60) * TAU);
@@ -104,9 +108,9 @@ export function sessionDial(opts: DialOptions): HTMLElement {
   // Sub-dials at nine and three o'clock.
   const subdial = (cx: number, value: string, caption: string, key: string): void => {
     svg.append(
-      s('circle', { cx, cy: C, r: 30, class: 'subdial' }),
-      s('text', { x: cx, y: C + 5, class: 'subdial-val', 'data-subdial': key }, value),
-      s('text', { x: cx, y: C + 19, class: 'dial-cap' }, caption),
+      s('circle', { cx, cy: C, r: 33, class: 'subdial' }),
+      s('text', { x: cx, y: C + 3, class: 'subdial-val', 'data-subdial': key }, value),
+      s('text', { x: cx, y: C + 18, class: 'dial-cap' }, caption),
     );
   };
   subdial(C - 58, String(opts.rounds), opts.rounds === 1 ? 'round' : 'rounds', 'rounds');
@@ -116,7 +120,7 @@ export function sessionDial(opts: DialOptions): HTMLElement {
   const perRound = opts.steps.reduce((sum, st) => sum + (st.enabled ? st.reps : 0), 0);
   svg.append(
     s('text', { x: C, y: C + 80, class: 'dial-main' }, String(perRound)),
-    s('text', { x: C, y: C + 97, class: 'dial-cap' }, 'reps a round'),
+    s('text', { x: C, y: C + 97, class: 'dial-cap' }, 'per round'),
   );
 
   // The hand rests at twelve: the start of the first exercise.
@@ -166,7 +170,14 @@ export function sessionDial(opts: DialOptions): HTMLElement {
     'div',
     { class: 'dial-block' },
     h('div', { class: 'dial-wrap' }, crown, dial),
-    anyOn ? null : h('p', { class: 'crown-why', id: 'crown-why' }, 'Every exercise is skipped. Turn one on to start.'),
+    anyOn
+      ? null
+      : h(
+          'p',
+          { class: 'crown-why', id: 'crown-why' },
+          'Every exercise is skipped. ',
+          opts.onRestore ? h('button', { type: 'button', class: 'btn link', onclick: opts.onRestore }, 'Turn all back on') : 'Turn one on in Edit sequence.',
+        ),
   );
 }
 

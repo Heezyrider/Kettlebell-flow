@@ -80,6 +80,8 @@ function slider(label: string, min: number, max: number, step: number, value: nu
 }
 
 let showAllHistory = false;
+/** The Today fold-out stays open across re-renders (skips, typed reps). */
+let adjustOpen = false;
 type Tab = 'train' | 'progress' | 'settings';
 let tab: Tab = 'train';
 const progressState: ProgressState = { monthOffset: 0, selectedDay: null, allAchievements: false, recordsOpen: false };
@@ -324,7 +326,7 @@ function deleteEntry(e: HistoryEntry): void {
   // Keyboard and screen-reader users land on Undo, and back on the entry if they use it.
   // The deletion only reaches the other devices once the Undo window has passed.
   undoToast(
-    'Workout deleted',
+    `Deleted ${new Date(e.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`,
     () => {
       saveHistory([...loadHistory(), e].sort((a, b) => a.at - b.at));
       renderSetup();
@@ -453,7 +455,7 @@ function entryEditor(e: HistoryEntry): HTMLElement {
         },
         'Close',
       ),
-      h('button', { type: 'button', class: 'btn danger', onclick: () => deleteEntry(e) }, 'Delete'),
+      h('button', { type: 'button', class: 'btn danger', onclick: () => deleteEntry(e) }, 'Delete workout'),
     ),
   );
 }
@@ -465,14 +467,14 @@ function historyRow(e: HistoryEntry): HTMLElement {
     'li',
     { class: 'hist-row', 'data-id': e.id },
     h('span', { class: 'hist-date' }, date, e.source === 'watch' ? icon('watch', 'from the watch') : null),
-    h('span', { class: 'hist-main' }, `${e.rounds} of ${e.plannedRounds} rounds, ${e.reps} reps, ${e.minutes} min`),
+    h('span', { class: 'hist-main' }, `${e.rounds} of ${e.plannedRounds}\u00a0rounds, ${e.reps}\u00a0reps, ${e.minutes}\u00a0min`),
     h('span', { class: 'hist-rate' }, e.difficulty ? `${e.difficulty}/6 ${DIFFICULTY_LABELS[e.difficulty - 1]}` : 'not rated'),
     h(
       'button',
       {
         type: 'button',
         class: 'btn icon',
-        'aria-label': 'Edit entry',
+        'aria-label': `Edit workout of ${date}`,
         'aria-expanded': String(editing),
         onclick: () => {
           editingId = editing ? null : e.id;
@@ -490,7 +492,7 @@ function historyRow(e: HistoryEntry): HTMLElement {
 function sessionLine(seq: Sequence): string {
   const skips = loadSkips(seq.id);
   const on = seq.steps.filter((st, i) => st.enabled !== false && !skips.has(i));
-  if (!on.length) return 'Every exercise is skipped';
+  if (!on.length) return 'Nothing planned';
   const minutes = estimateMinutes(
     { rounds: seq.rounds, restSec: seq.restSec, delaySec: settings.delaySec, exercises: on.length, repsPerRound: on.reduce((a, st) => a + st.reps, 0) },
     loadHistory().filter((e) => e.sequenceId === seq.id),
@@ -523,7 +525,7 @@ function todayHead(seq: Sequence): HTMLElement {
   return h(
     'header',
     { class: 'today-head' },
-    h('span', { class: 'today-date' }, `${date}. This week: ${daysThisWeek(history, now)} of ${settings.weekGoal} days.`),
+    h('span', { class: 'today-date' }, date, h('br'), `This week: ${daysThisWeek(history, now)} of ${settings.weekGoal} days`),
     h('h1', { id: 'today-headline', class: today ? 'done' : '' }, today ? doneLine(history, now) : session),
     suggest &&
       h(
@@ -602,14 +604,17 @@ function renderSetup(): void {
     // Skips point at step positions: keep them unless the exercises or their order changed.
     const shape = (): string => JSON.stringify((sequences.find((x) => x.id === id)?.steps ?? []).map((st) => st.exercise));
     const before = shape();
+    const scrollBack = window.scrollY;
     renderEditor(root, sequences, settings, id, (activeId) => {
       if (activeId !== id || shape() !== before) clearSkips();
       settings.activeSequenceId = activeId;
       onClose?.();
       saveSettings(settings);
       renderSetup();
+      window.scrollTo(0, scrollBack);
       void runSync();
     });
+    window.scrollTo(0, 0);
   };
 
   const facingBtn = (value: 'user' | 'environment', label: string): HTMLElement =>
@@ -690,6 +695,12 @@ function renderSetup(): void {
       rest: formatTime(seq.restSec),
       onToggle: (i, viaKeyboard) => toggleStep(i, 'dial', viaKeyboard),
       onStart: startWorkout,
+      onRestore: skips.size
+        ? () => {
+            clearSkips();
+            renderSetup();
+          }
+        : undefined,
     }),
     h(
       'div',
@@ -741,10 +752,10 @@ function renderSetup(): void {
         );
       }),
     ),
-    h('p', { class: 'muted small' }, 'Tap a number to change the reps; it is remembered. Tap an exercise to skip it in the next workout; it comes back after. To turn one off for good, use Edit sequence.'),
+    h('p', { class: 'muted small' }, 'Tap a number to change reps. Tap an exercise to skip it once.'),
     h(
       'details',
-      { class: 'adjust' },
+      { class: 'adjust', open: adjustOpen, ontoggle: (e: Event) => (adjustOpen = (e.target as HTMLDetailsElement).open) },
       h('summary', null, 'Rounds, rest and sequence'),
       h(
         'div',

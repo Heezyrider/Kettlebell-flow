@@ -150,7 +150,7 @@ const defs = (goal: number): AchievementDef[] => [
   ...[10, 25, 50, 100].map((n) => ({ id: `workouts${n}`, name: `${n} workouts`, target: n, value: (l: HistoryEntry[]) => l.length })),
   ...[500, 1000, 2500, 5000, 10000].map((n) => ({ id: `reps${n}`, name: `${n.toLocaleString('en')} reps in total`, target: n, value: (l: HistoryEntry[]) => sum(l, (e) => e.reps) })),
   { id: 'day300', name: '300 reps in one day', target: 300, value: (l) => bestDay(l)?.reps ?? 0 },
-  { id: 'max', name: 'Finished a max-effort workout', target: 1, value: (l) => l.filter((e) => e.difficulty === 6).length },
+  { id: 'weeks26', name: `26 weeks in a row at ${goal} days`, target: 26, value: (l) => longestWeekStreak(l, goal)?.weeks ?? 0 },
   { id: 'watch', name: 'First workout on the watch', target: 1, value: (l) => l.filter((e) => e.source === 'watch').length },
 ];
 
