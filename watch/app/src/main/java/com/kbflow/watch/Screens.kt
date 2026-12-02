@@ -265,7 +265,9 @@ private fun HomeScreen(
     onRecord: () -> Unit,
 ) {
     val now = System.currentTimeMillis()
-    val streak = dayStreak(log, now)
+    // Consistency in weeks at the weekly goal, as on the phone: rest days never break it.
+    val streak = weekStreak(log, now, config.weekGoal)
+    val thisWeek = daysThisWeek(log, now)
     val today = doneToday(log, now)
     val canStart = config.steps.any { it.enabled }
     // Render the voice lines for this workout while the watch is idle on this screen.
@@ -303,8 +305,12 @@ private fun HomeScreen(
                 Digits(streak.toString(), 30.sp, color = Dash.orange)
                 Spacer(Modifier.width(8.dp))
                 Column {
-                    Label("day streak", size = 10.sp)
-                    Label(if (today) "done today" else "not done today", size = 10.sp, color = if (today) Dash.cream else Dash.muted)
+                    Label(if (streak == 1) "week at ${config.weekGoal} days" else "weeks at ${config.weekGoal} days", size = 10.sp)
+                    Label(
+                        if (today) "done today" else "this week $thisWeek/${config.weekGoal}",
+                        size = 10.sp,
+                        color = if (today) Dash.lume else Dash.muted,
+                    )
                 }
             }
         }

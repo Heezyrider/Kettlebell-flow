@@ -263,7 +263,7 @@ class SyncClient(private val prefs: SharedPreferences) {
         return SyncResult(byId.values.sortedBy { it.at }, config)
     }
 
-    /** The phone publishes { sequenceId, sequenceName, rounds, restSec, delaySec, steps: [{ exercise, reps, enabled }] }. */
+    /** The phone publishes { sequenceId, sequenceName, rounds, restSec, delaySec, weekGoal, steps: [{ exercise, reps, enabled }] }. */
     private fun parseConfig(json: String): Config? = runCatching {
         val o = JSONObject(json)
         val arr = o.getJSONArray("steps")
@@ -280,6 +280,7 @@ class SyncClient(private val prefs: SharedPreferences) {
             delaySec = o.getInt("delaySec").coerceIn(3, 10),
             sequenceId = o.optString("sequenceId", "default"),
             sequenceName = o.optString("sequenceName", "Kettlebell Flow"),
+            weekGoal = o.optInt("weekGoal", DEFAULT_WEEK_GOAL).coerceIn(1, 7),
         )
     }.getOrNull()
 }

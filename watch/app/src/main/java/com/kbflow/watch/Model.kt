@@ -3,7 +3,9 @@ package com.kbflow.watch
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 /** Same exercise ids as the phone app, so logs and sequences can be shared later. */
@@ -35,6 +37,8 @@ data class Config(
     val sequenceName: String = "Kettlebell Flow",
     /** Count reps from the motion sensors where the exercise supports it. */
     val sensor: Boolean = true,
+    /** Training days a week the user aims for; set on the phone and synced. */
+    val weekGoal: Int = DEFAULT_WEEK_GOAL,
 )
 
 /** One finished workout. Field names match the phone app's log. */
@@ -65,17 +69,34 @@ private fun dayOf(ms: Long, zone: ZoneId): Long = Instant.ofEpochMilli(ms).atZon
 fun doneToday(log: List<LogEntry>, now: Long, zone: ZoneId = ZoneId.systemDefault()): Boolean =
     log.any { dayOf(it.at, zone) == dayOf(now, zone) }
 
-/** Consecutive days with a workout, ending today (or yesterday while today is still open). */
-fun dayStreak(log: List<LogEntry>, now: Long, zone: ZoneId = ZoneId.systemDefault()): Int {
-    val days = log.map { dayOf(it.at, zone) }.toSet()
-    var day = dayOf(now, zone)
-    if (day !in days) day--
-    var streak = 0
-    while (day in days) {
-        streak++
-        day--
+/** Training days a week the user aims for; a week "counts" when it reaches this. Same default as the phone. */
+const val DEFAULT_WEEK_GOAL = 4
+
+/** Epoch day of the Monday of the week containing [day]. */
+private fun weekStart(day: Long): Long = LocalDate.ofEpochDay(day).with(DayOfWeek.MONDAY).toEpochDay()
+
+/** Training days so far in the week containing [now]. */
+fun daysThisWeek(log: List<LogEntry>, now: Long, zone: ZoneId = ZoneId.systemDefault()): Int {
+    val week = weekStart(dayOf(now, zone))
+    return log.map { dayOf(it.at, zone) }.toSet().count { weekStart(it) == week }
+}
+
+/**
+ * Weeks in a row that reached [goal] training days, ending with the current week.
+ * The current week counts once it reaches the goal; until then it does not break
+ * the run, because it is not over yet. Rest days never break it. Mirrors weekStreak in src/stats.ts.
+ */
+fun weekStreak(log: List<LogEntry>, now: Long, goal: Int = DEFAULT_WEEK_GOAL, zone: ZoneId = ZoneId.systemDefault()): Int {
+    val perWeek = log.map { dayOf(it.at, zone) }.toSet().groupingBy { weekStart(it) }.eachCount()
+    fun met(monday: Long) = (perWeek[monday] ?: 0) >= goal
+    var monday = weekStart(dayOf(now, zone))
+    var n = if (met(monday)) 1 else 0
+    monday -= 7
+    while (met(monday)) {
+        n++
+        monday -= 7
     }
-    return streak
+    return n
 }
 
 /** True when the last EASY_RUN workouts of this sequence were all completed at the current round count and rated easy. */
@@ -103,6 +124,7 @@ class Store(private val context: Context) {
             steps.ifEmpty { Config().steps }, o.getInt("rounds"), o.getInt("restSec"), o.getInt("delaySec"),
             o.optString("sequenceId", "default"), o.optString("sequenceName", "Kettlebell Flow"),
             o.optBoolean("sensor", true),
+            o.optInt("weekGoal", DEFAULT_WEEK_GOAL).coerceIn(1, 7),
         )
     }.getOrDefault(Config())
 
@@ -110,7 +132,7 @@ class Store(private val context: Context) {
         val steps = JSONArray()
         c.steps.forEach { steps.put(JSONObject().put("exercise", it.exercise.id).put("reps", it.reps).put("enabled", it.enabled)) }
         val o = JSONObject().put("steps", steps).put("rounds", c.rounds).put("restSec", c.restSec).put("delaySec", c.delaySec)
-            .put("sequenceId", c.sequenceId).put("sequenceName", c.sequenceName).put("sensor", c.sensor)
+            .put("sequenceId", c.sequenceId).put("sequenceName", c.sequenceName).put("sensor", c.sensor).put("weekGoal", c.weekGoal)
         prefs.edit().putString("config", o.toString()).apply()
     }
 

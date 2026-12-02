@@ -121,13 +121,24 @@ class LogTest {
     private fun entry(daysAgo: Int, difficulty: Int?, rounds: Int = 5, planned: Int = 5) =
         LogEntry("x$daysAgo", noon - daysAgo * day, rounds, planned, 100, 30, difficulty)
 
+    // noon is Friday 15 January 2027 (UTC); its week runs Monday 11 to Sunday 17.
+    private fun week(weeksAgo: Int) = listOf(4, 3, 1, 0).map { entry(7 * weeksAgo + it, 3) } // Mon, Tue, Thu, Fri
+
     @Test
-    fun `streak counts consecutive days and survives until today is over`() {
-        assertEquals(3, dayStreak(listOf(entry(2, 3), entry(1, 3), entry(0, 3)), noon, zone))
-        assertEquals(2, dayStreak(listOf(entry(2, 3), entry(1, 3)), noon, zone))
-        assertEquals(1, dayStreak(listOf(entry(4, 3), entry(3, 3), entry(0, 3)), noon, zone))
-        assertEquals(0, dayStreak(listOf(entry(3, 3)), noon, zone))
+    fun `counts training days this week`() {
+        assertEquals(2, daysThisWeek(listOf(entry(0, 3), entry(1, 3), entry(1, 3), entry(5, 3)), noon, zone))
         assertFalse(doneToday(listOf(entry(1, 3)), noon, zone))
+    }
+
+    @Test
+    fun `week streak counts weeks at the goal and ignores rest days`() {
+        val log = week(3) + week(2) + week(1) + listOf(entry(4, 3)) // this week: 1 day so far
+        assertEquals(3, weekStreak(log, noon, 4, zone))
+        assertEquals(0, weekStreak(log, noon, 5, zone))
+        // Reaching the goal this week extends the run.
+        assertEquals(4, weekStreak(week(3) + week(2) + week(1) + week(0), noon, 4, zone))
+        // A missed week ends it.
+        assertEquals(1, weekStreak(week(3) + week(1), noon, 4, zone))
     }
 
     @Test

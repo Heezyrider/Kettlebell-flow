@@ -102,6 +102,8 @@ function configForWatch(): unknown {
     rounds: seq.rounds,
     restSec: seq.restSec,
     delaySec: settings.delaySec,
+    // Training days a week: the watch counts its weekly runs against the same goal.
+    weekGoal: settings.weekGoal,
     steps: seq.steps.map((s) => ({ exercise: s.exercise, reps: s.reps, enabled: s.enabled !== false })),
   };
 }
