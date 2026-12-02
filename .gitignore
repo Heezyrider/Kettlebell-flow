@@ -3,3 +3,6 @@ dist
 public/mediapipe-wasm
 *.local
 .DS_Store
+
+# Impeccable per-developer config
+.impeccable/config.local.json
