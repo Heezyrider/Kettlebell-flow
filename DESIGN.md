@@ -161,7 +161,7 @@ Estonian glossary:
 
 - **Empty states give a direction, never a wall of zeros:** a brand-new Progress is one sentence; an untrained week is one line, not an empty chart.
 - **One name per action, everywhere:** "End workout" (rest and Pause, toast "Workout ended"), "Pause before each exercise" (Today fold-out and Pause), "Count by hand", "Close" for closing an editor.
-- **Hard-to-undo actions:** a 5 s Undo bar (Skip, including the last exercise, End workout, deleting a log entry, which the bar names by date); in a workout it sits at the top, clear of the tracking label (in landscape: a free corner); where an Undo cannot work (turning sync off, deleting a sequence), a two-tap inline confirmation. Never a dialog.
+- **Hard-to-undo actions:** a 5 s Undo bar (Skip, including the last exercise, End workout, deleting a log entry, which the bar names by date); in a workout it sits just above the button bar (over the bar on the intro, where +1 is not live yet) and the tracking label moves up while it shows; in landscape it takes the top-right corner (bottom right on rest); it never covers a control; where an Undo cannot work (turning sync off, deleting a sequence), a two-tap inline confirmation. Never a dialog.
 - **Errors say what happened and what to do** ("The camera is blocked. Allow camera access for this site in your browser settings, or count by hand."). Raw error text only with Counting calibration on.
 
 ## Sequence editor

@@ -139,7 +139,7 @@ export class Workout {
   /* ---------- lifecycle ---------- */
 
   private onKey = (e: KeyboardEvent): void => {
-    // Keys for a laptop or a keyboard: Space +1, S skip, Esc pause/resume, Enter starts now.
+    // Keys for a laptop or a keyboard: Space +1, S skip, U undo, Esc pause/resume, Enter starts now.
     if (e.code === 'Escape') {
       if (this.phase === 'finished' || this.phase === 'loading') return;
       e.preventDefault();
@@ -866,7 +866,7 @@ export class Workout {
         h('div', { class: 'edit-list' }, ...rows),
         h('button', { type: 'button', class: 'btn primary big', onclick: () => this.setPaused(false) }, 'Resume'),
         h('button', { type: 'button', class: 'btn big danger quiet', onclick: () => this.endEarly() }, 'End workout'),
-        h('p', { class: 'muted small keys' }, 'Keys: Space +1, S skip, Esc pause, Enter start now'),
+        h('p', { class: 'muted small keys' }, 'Keys: Space +1, S skip, U undo, Esc pause, Enter start now'),
       ),
     );
   }

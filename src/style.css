@@ -2318,10 +2318,26 @@ h2.ov-title {
   border-color: var(--lume);
 }
 
-/* Workout Undo during counting sits at the top, clear of the tracking label at the bottom. */
+/* Workout Undo: one place per orientation. Portrait: just above the button bar (or the bottom edge
+   when the bar is hidden). While it shows, the tracking label moves up and overlays keep room for it. */
 .workout:not([data-phase='rest']):not([data-phase='finished']) .undo {
-  top: calc(5.2rem + var(--safe-t));
-  bottom: auto;
+  bottom: calc(112px + var(--safe-b));
+}
+
+.workout:has(.undo:not([hidden])) .mode-tag {
+  bottom: calc(112px + 4.6rem + var(--safe-b));
+}
+
+/* On the intro, +1 is not live yet: Undo sits over the button bar, so the screen keeps its content. */
+/* Doubled class: it has to outrank the counting rule above. */
+.workout.workout[data-phase='intro'] .undo {
+  bottom: calc(0.6rem + var(--safe-b));
+  min-height: calc(112px - 1.2rem);
+}
+
+.workout[data-phase='rest']:has(.undo:not([hidden])) .overlay,
+.workout[data-phase='finished']:has(.undo:not([hidden])) .overlay {
+  padding-bottom: calc(5rem + var(--safe-b));
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
@@ -2390,12 +2406,42 @@ h2.ov-title {
     padding-block: 0.2rem;
   }
 
+  /* Landscape: always the top-right corner (left of the button column when it shows), which no
+     screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
+    top: calc(0.6rem + var(--safe-t));
+    left: auto;
     right: 144px;
+    bottom: auto;
+    max-width: 50vw;
   }
 
   .workout:not([data-phase='rest']):not([data-phase='finished']) .undo {
+    bottom: auto;
+  }
+
+  .workout:has(.undo:not([hidden])) .mode-tag {
     bottom: 0.6rem;
+  }
+
+  .workout[data-phase='rest']:has(.undo:not([hidden])) .overlay,
+  .workout[data-phase='finished']:has(.undo:not([hidden])) .overlay {
+    padding-bottom: 1rem;
+  }
+
+  .workout.workout[data-phase='intro'] .undo {
+    min-height: 0;
+  }
+
+  /* Rest has its free corner at the bottom (title centred at the top). */
+  .workout[data-phase='rest'] .undo {
+    top: auto;
+    bottom: calc(0.6rem + var(--safe-b));
+  }
+
+  /* On the intro the bar says "Skipped …", which stands in for the kicker for those 5 s. */
+  .workout[data-phase='intro']:has(.undo:not([hidden])) .ov-kicker {
+    visibility: hidden;
   }
 
   .dial {
@@ -2481,24 +2527,15 @@ h2.ov-title {
     grid-row: 1 / span 9;
   }
 
-  /* Undo on rest and finish goes to a free corner: bottom right on rest, top right on finish (its buttons run to the bottom). */
   .workout[data-phase='rest'] .undo,
   .workout[data-phase='finished'] .undo {
-    top: auto;
-    bottom: calc(0.6rem + var(--safe-b));
-    left: auto;
     right: 0.6rem;
-  }
-
-  .workout[data-phase='finished'] .undo {
-    top: calc(0.6rem + var(--safe-t));
-    bottom: auto;
   }
 }
 
 @media (max-width: 359px) {
   .rate-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.2rem;
   }
 }
 
@@ -2516,5 +2553,12 @@ h2.ov-title {
     0% {
       color: var(--flash);
     }
+  }
+}
+
+/* The keys line is for a keyboard; touch phones never see it. */
+@media not ((hover: hover) and (pointer: fine)) {
+  .keys {
+    display: none;
   }
 }

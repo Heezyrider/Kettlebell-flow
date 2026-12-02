@@ -707,6 +707,20 @@ function renderSetup(): void {
       { class: 'seq-line' },
       h('b', { title: seq.name }, seq.name),
       h('span', null, `${onCount} of ${shown.length} exercises${offForGood ? `, ${offForGood} turned off in the sequence` : ''}`),
+      skips.size > 0 && onCount > 0
+        ? h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn link',
+              onclick: () => {
+                clearSkips();
+                renderSetup();
+              },
+            },
+            'Turn all back on',
+          )
+        : null,
     ),
     h(
       'ul',
@@ -869,7 +883,7 @@ function renderSetup(): void {
           h('p', null, h('b', null, 'Today. '), 'Press START on the dial to begin. Tap an exercise, in the list or on the dial, to skip it in the next workout only; tap its number to change the reps. Edit sequence turns an exercise off for good.'),
           h('p', null, h('b', null, 'During a workout. '), 'A red frame means the camera cannot see all of you. Rest starts by itself after each round. Skip, End workout and deleting a workout can be undone for 5 seconds.'),
           h('p', null, h('b', null, 'Progress. '), 'A week counts when it reaches your training days a week; rest days never break your run of weeks.'),
-          h('p', null, h('b', null, 'Keys. '), 'Space +1, S skip, Esc pause, Enter start now.'),
+          h('p', null, h('b', null, 'Keys. '), 'Space +1, S skip, U undo, Esc pause, Enter start now.'),
         ),
       ),
       h(
