@@ -10,6 +10,7 @@ import { doneBeep, goBeep, repBeep, speak, stopSpeaking, tickBeep, unlockAudio }
 import { clear, h, stepper } from './dom';
 import { getExercise, type Detector, type ExerciseDef, type Landmark } from './exercises';
 import { createFigure } from './figure';
+import { icon } from './icons';
 import { createGauge, type Gauge } from './gauge';
 import { DIFFICULTY_LABELS, addHistory } from './history';
 import { PoseEngine, WakeLock } from './pose';
@@ -100,9 +101,9 @@ export class Workout {
     this.engine = new PoseEngine(video, canvas);
     this.engine.onFrame = (lm, aspect, t) => this.handleFrame(lm, aspect, t);
 
-    this.pauseBtn = h('button', { type: 'button', class: 'btn bar-btn', onclick: () => this.setPaused(true) }, '⏸', h('small', null, 'Pause / edit'));
-    this.skipBtn = h('button', { type: 'button', class: 'btn bar-btn', onclick: () => this.skip() }, '⏭', h('small', null, 'Skip exercise'));
-    this.doneBtn = h('button', { type: 'button', class: 'btn bar-btn done', hidden: true, onclick: () => this.completeStep() }, '✓', h('small', null, 'Done'));
+    this.pauseBtn = h('button', { type: 'button', class: 'btn bar-btn', onclick: () => this.setPaused(true) }, icon('pause'), h('small', null, 'Pause / edit'));
+    this.skipBtn = h('button', { type: 'button', class: 'btn bar-btn', onclick: () => this.skip() }, icon('skip'), h('small', null, 'Skip exercise'));
+    this.doneBtn = h('button', { type: 'button', class: 'btn bar-btn done', hidden: true, onclick: () => this.completeStep() }, icon('check'), h('small', null, 'Done'));
     this.plusBtn = h('button', { type: 'button', class: 'btn bar-btn plus', onclick: () => this.addRep() }, '+1');
 
     this.el = h(
@@ -322,7 +323,7 @@ export class Workout {
           }),
         ),
       ),
-      h('p', { class: 'ov-sub' }, camera ? `📷 Camera counts. ${ex.hint}` : '✋ Manual: tap +1 for each rep, or Done.'),
+      h('p', { class: 'ov-sub' }, camera ? `The camera counts. ${ex.hint}` : 'Tap +1 for each rep, or Done.'),
       h('p', { class: 'ov-next' }, next ? `Then: ${getExercise(next.exercise).name}` : 'Last exercise of the round'),
       h('button', { type: 'button', class: 'btn primary big', onclick: () => this.beginActive() }, 'Start now'),
     );
@@ -363,13 +364,13 @@ export class Workout {
       }
       // 0 = "never seen yet": warn on the first frame without a body.
       this.lostSince = 0;
-      this.modeTag.textContent = '📷 looking for you…';
+      this.modeTag.textContent = 'Looking for you…';
       this.modeTag.className = 'mode-tag';
       this.buildDebug(ex, det);
     } else {
       this.counter = null;
       this.detector = null;
-      this.modeTag.textContent = wantsCamera ? '✋ camera unavailable — tap +1 or Done' : '✋ manual — tap +1 or Done';
+      this.modeTag.textContent = wantsCamera ? 'Camera unavailable: tap +1 or Done' : 'Tap +1 or Done';
       this.modeTag.className = 'mode-tag manual';
       this.debugEl.hidden = true;
       this.debugUpdate = null;
@@ -386,7 +387,7 @@ export class Workout {
       // Joints this exercise needs are hidden or out of frame.
       if (this.lostSince === null) this.lostSince = t;
       if (t - this.lostSince >= WARN_AFTER_MS) {
-        this.warn.textContent = 'Step back — full body not visible';
+        this.warn.textContent = 'Step back: your whole body is not in the picture';
         this.warn.hidden = false;
         this.setTrack('lost');
       }
@@ -420,7 +421,7 @@ export class Workout {
     this.engine.skeletonColor = SKELETON[state];
     if (state === this.track) return;
     this.track = state;
-    this.modeTag.textContent = state === 'ok' ? '📷 in position' : state === 'hold' ? '📷 get into position' : '📷 not tracking';
+    this.modeTag.textContent = state === 'ok' ? 'In position' : state === 'hold' ? 'Get into position' : 'Not tracking';
     this.modeTag.className = `mode-tag ${state}`;
   }
 

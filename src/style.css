@@ -731,10 +731,10 @@ input[type='range'] {
 .fig-ghosts {
   fill: none;
   stroke: var(--text);
-  stroke-width: 1;
+  stroke-width: 1.2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.22;
+  opacity: 0.32;
 }
 .fig-path {
   fill: none;
@@ -1253,6 +1253,88 @@ h1 {
   margin-bottom: 0.4rem;
 }
 
+/* ---------- workout screens ---------- */
+
+.icon {
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+.bar-btn .icon {
+  width: 1.9rem;
+  height: 1.9rem;
+  margin-bottom: 0.25rem;
+}
+.counter-inner {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+.reps-target {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--hand);
+}
+.reps-now.pulse {
+  animation: rep-flash var(--d-state) var(--ease);
+}
+@keyframes rep-flash {
+  0% {
+    color: var(--flash);
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.mode-tag {
+  border-radius: var(--r-1);
+  background: oklch(0.12 0.008 60 / 0.8);
+}
+.mode-tag.ok {
+  color: var(--lume);
+  border-color: var(--lume);
+}
+.mode-tag.hold {
+  color: var(--hand);
+  border-color: var(--hand);
+}
+.mode-tag.lost {
+  color: var(--red);
+  border-color: var(--red);
+}
+.warn {
+  background: var(--red);
+  color: var(--case);
+  font-family: var(--font-display);
+  font-weight: 700;
+  border-radius: var(--r-2);
+}
+.tally {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.ov-count {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+.ov-sub {
+  font-size: var(--t-s);
+}
+.ov-next {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.figure {
+  width: min(52vw, 44vh);
+}
+
 /* ---------- Today: the session dial ---------- */
 
 .today-head {
@@ -1275,13 +1357,13 @@ h1 {
   /* Room for the crown, which stands out past the dial's right edge. */
   translate: -1.3rem 0;
 }
-.dial {
+.sdial {
   position: absolute;
   inset: 0;
   border-radius: 50%;
   box-shadow: 0 0 0 1px var(--line), 0 0 0 7px var(--case), 0 0 0 8px var(--line);
 }
-.dial svg {
+.sdial svg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1296,10 +1378,10 @@ h1 {
   transition: stroke var(--d-press) var(--ease);
 }
 .sector.off,
-.dial.winding .sector {
+.sdial.winding .sector {
   stroke: var(--line);
 }
-.dial.winding .sector.lit {
+.sdial.winding .sector.lit {
   stroke: var(--hand);
 }
 .sector:focus-visible {
@@ -1321,10 +1403,10 @@ h1 {
   pointer-events: none;
 }
 .sector-num.off,
-.dial.winding .sector-num {
+.sdial.winding .sector-num {
   fill: var(--text);
 }
-.dial.winding .sector-num.lit {
+.sdial.winding .sector-num.lit {
   fill: var(--case);
 }
 .dial-tick {

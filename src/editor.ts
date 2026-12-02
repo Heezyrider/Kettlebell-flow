@@ -56,7 +56,7 @@ export function renderEditor(
             renderSteps();
           },
         },
-        step.mode === 'camera' && canCamera ? '📷 Camera' : '✋ Manual',
+        step.mode === 'camera' && canCamera ? 'Camera' : 'Tap',
       );
       list.append(
         h(
@@ -117,7 +117,7 @@ export function renderEditor(
       h(
         'header',
         { class: 'topbar' },
-        h('button', { type: 'button', class: 'btn', onclick: () => onClose(seq.id) }, '← Done'),
+        h('button', { type: 'button', class: 'btn', onclick: () => onClose(seq.id) }, 'Done'),
         h('h1', null, 'Edit sequence'),
       ),
       h(

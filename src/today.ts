@@ -111,7 +111,7 @@ export function sessionDial(opts: DialOptions): HTMLElement {
   const [hx, hy] = at(126, 0);
   svg.append(s('line', { x1: C, y1: C, x2: hx, y2: hy, class: 'dial-hand' }), s('circle', { cx: C, cy: C, r: 5, class: 'dial-pin' }));
 
-  const dial = h('div', { class: 'dial sapphire' });
+  const dial = h('div', { class: 'sdial sapphire' });
   dial.append(svg);
 
   const anyOn = opts.steps.some((st) => st.enabled);

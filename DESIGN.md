@@ -118,7 +118,7 @@ Skeleton states: `--text` = measuring, `--hand` = get into position, `--red` = n
 ## Exercise figure: chronophotograph (F2)
 
 - Drawn from the pose keyframes in `src/figure.ts` (and `Figure.kt`). The keyframes are the source of truth.
-- Phone: 7 faint ghost poses (`--text` at 22% opacity, 1px) across the whole movement, the kettlebell's path as a dotted `--hand` line, and the live pose on top (2.2px, `--text`) with a solid `--hand` kettlebell.
+- Phone: 7 faint ghost poses (`--text` at 32% opacity, 1.2px) across the whole movement, the kettlebell's path as a dotted `--hand` line, and the live pose on top (2.2px, `--text`) with a solid `--hand` kettlebell.
 - Watch: the same with 3 ghost poses.
 - Halos loop; every other exercise plays out and back.
 
