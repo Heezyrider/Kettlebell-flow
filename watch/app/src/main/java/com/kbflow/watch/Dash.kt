@@ -52,7 +52,7 @@ object Dash {
     val muted = Color(0xFFAA9C8A)
     val hand = Color(0xFFFF7C0D)
     val lume = Color(0xFFE8D89B)
-    val red = Color(0xFFE6443A)
+    val red = Color(0xFFF14F43)
     val flash = Color(0xFFFFECC1)
 
     /** Tektur: numerals, exercise names, dial lettering. */

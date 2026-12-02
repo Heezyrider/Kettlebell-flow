@@ -71,7 +71,7 @@ References, and what to take from each:
 | `--muted` | 0.70 0.03 75 | `#AA9C8A` | Secondary text (6.6:1 on dial) |
 | `--hand` | 0.73 0.19 50 | `#FF7C0D` | The hand, the crown, active sectors, primary action |
 | `--lume` | 0.88 0.08 95 | `#E8D89B` | "In position", ready, done today |
-| `--red` | 0.62 0.20 28 | `#E6443A` | Not tracking, delete, red zone |
+| `--red` | 0.65 0.20 28 | `#F14F43` | Not tracking, delete, red zone (5.0:1 on dial) |
 | `--flash` | 0.95 0.06 85 | `#FFECC1` | Rep counted: the skeleton flash |
 
 Skeleton states: `--text` = measuring, `--hand` = get into position, `--red` = not tracking, `--flash` = rep counted. No green anywhere: lume is the "good" colour.

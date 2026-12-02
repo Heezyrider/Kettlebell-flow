@@ -28,7 +28,7 @@ const WARN_AFTER_MS = 1200;
  * counted rep, so it never suggests more certainty than there is.
  */
 // Mirrors --text / --hand / --red in style.css (canvas needs resolved colours).
-const SKELETON = { ok: '#F1E7D2', hold: '#FF7C0D', lost: '#E6443A' };
+const SKELETON = { ok: '#F1E7D2', hold: '#FF7C0D', lost: '#F14F43' };
 
 export class Workout {
   private seq: Sequence;
@@ -135,10 +135,11 @@ export class Workout {
   /* ---------- lifecycle ---------- */
 
   private onKey = (e: KeyboardEvent): void => {
-    if (e.code === 'Space' && !this.paused) {
-      e.preventDefault();
-      this.addRep();
-    }
+    // Space = +1, but only when no control has focus: a focused button keeps Space for itself.
+    if (e.code !== 'Space' || this.paused) return;
+    if ((e.target as Element | null)?.closest?.('button, input, select, textarea, summary, [role="button"]')) return;
+    e.preventDefault();
+    this.addRep();
   };
 
   /** Starts the camera and loads the pose model. Called from the Start tap. */
@@ -575,15 +576,25 @@ export class Workout {
     this.updateHud();
     const mins = Math.round((performance.now() - this.startedAt) / 60000);
     const complete = this.roundsDone >= this.seq.rounds;
+    // Ended in the middle of a round (not during rest): offer to resume it.
+    const early = this.roundsDone < this.round;
     const stats = h('p', { class: 'ov-sub' });
+    const nothing = h('p', { class: 'ov-sub nothing', role: 'status' });
+    const skipRating = h('button', { type: 'button', class: 'btn big', onclick: () => this.record(mins) });
     const showStats = (): void => {
       stats.textContent = `${this.roundsDone}/${this.seq.rounds} rounds · ${this.repsDone()} reps · ${mins} min`;
+      // A workout with no reps is not logged; say so instead of dropping it silently.
+      const none = this.repsDone() === 0;
+      nothing.textContent = none ? 'No reps counted, so this workout will not be logged. Add them under Correct the reps to keep it.' : '';
+      nothing.hidden = !none;
+      skipRating.textContent = none ? 'Leave without logging' : 'Skip rating';
     };
     showStats();
     speak(complete ? 'Workout complete. How hard was it?' : 'Workout ended. How hard was it?');
     this.showOverlay(
       h('div', { class: 'ov-title small' }, complete ? 'Workout complete' : 'Workout ended'),
       stats,
+      nothing,
       h(
         'details',
         { class: 'fix-reps' },
@@ -622,13 +633,18 @@ export class Workout {
             type: 'button',
             class: 'btn big',
             onclick: () => {
+              if (early) {
+                // Ended mid-round: carry on where it stopped instead of skipping the round.
+                this.startIntro(this.stepIdx);
+                return;
+              }
               this.seq.rounds = Math.max(this.seq.rounds, this.round + 1);
               this.nextRound();
             },
           },
-          'One more round',
+          early ? `Resume round ${this.round}` : 'One more round',
         ),
-        h('button', { type: 'button', class: 'btn big', onclick: () => this.record(mins) }, 'Skip rating'),
+        skipRating,
       ),
     );
   }
