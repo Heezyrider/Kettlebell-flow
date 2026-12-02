@@ -1467,25 +1467,9 @@ h1 {
   cursor: pointer;
   touch-action: manipulation;
 }
-.crown i {
-  display: block;
-  width: 1.4rem;
-  height: 3.4rem;
-  border-radius: var(--r-1);
-  background: var(--hand);
-  box-shadow: inset 0 0 0 1px oklch(0.6 0.17 50), inset 0.3rem 0 0 oklch(0.8 0.15 55 / 0.6);
-  transition: transform var(--d-press) var(--ease);
-}
-.crown.pressed i {
-  transform: translateX(-3px);
-}
 .crown:disabled {
   color: var(--muted);
   cursor: default;
-}
-.crown:disabled i {
-  background: var(--line);
-  box-shadow: none;
 }
 .crown:focus-visible {
   outline: 3px solid var(--hand);
@@ -1601,7 +1585,7 @@ h1 {
   font-size: 0.9rem;
 }
 @media (prefers-reduced-motion: reduce) {
-  .crown i,
+  .crown-knob,
   .sector,
   .btn {
     transition: none;
@@ -2186,10 +2170,6 @@ video.cam {
   font: 700 var(--t-s) var(--font-text);
   translate: 0 -2.4rem;
 }
-.crown i {
-  width: 2rem;
-  height: 4.4rem;
-}
 .crown-why {
   margin: 0;
   text-align: center;
@@ -2208,4 +2188,271 @@ video.cam {
 /* Rest numerals sized from the gauge so four glyphs sit inside the arc (critique F18). */
 .dial .ov-count.rest {
   font-size: calc(min(76vw, 44vh) * 0.25);
+}
+
+/* ---------- Progress: orange only for the hand and this week (critique F13) ---------- */
+
+.yd-day.full {
+  stroke: var(--text);
+  stroke-width: 1.9;
+}
+.yd-day.now {
+  stroke: var(--hand);
+}
+.yd-day.best {
+  stroke: var(--lume);
+}
+.bar-track i {
+  background: var(--muted);
+  border-radius: 0;
+}
+.bar-col.today .bar-track i {
+  background: var(--hand);
+}
+.bar-col.today span {
+  background: none;
+  color: var(--hand);
+  border-radius: 0;
+  padding: 0;
+}
+.bar-col small,
+.cal-day small,
+.cal-day b {
+  font-size: var(--t-xs);
+}
+.cal-day.full {
+  background: var(--raised);
+  border-color: var(--text);
+  color: var(--text);
+}
+.cal-day.selected {
+  outline: 3px solid var(--hand);
+}
+.cal-key.full {
+  background: var(--raised);
+  border-color: var(--text);
+}
+.cal-key.best {
+  background: none;
+  border-color: var(--lume);
+}
+.cal {
+  grid-template-columns: repeat(7, minmax(44px, 1fr)) minmax(0, 1.25fr);
+  gap: 2px;
+}
+.records-fold {
+  border-top: 1px solid var(--line);
+}
+.records-fold .card:first-child {
+  border-top: 0;
+}
+.cal-day.best {
+  box-shadow: inset 0 0 0 2px var(--lume);
+}
+
+/* ---------- Crown: centred at three o'clock, START inside (user choice B) ---------- */
+
+.dial-wrap {
+  translate: -1.9rem 0;
+}
+.crown {
+  top: 50%;
+  left: calc(100% + 2px);
+  translate: 0 -50%;
+  flex-direction: row;
+  gap: 0;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+}
+.crown-knob {
+  display: grid;
+  place-items: center;
+  width: 4.3rem;
+  height: 2.9rem;
+  border-radius: var(--r-1) 0.9rem 0.9rem var(--r-1);
+  /* White on this deeper orange is 4.6:1; on --hand it would be 2.3:1. */
+  background: oklch(0.56 0.17 45);
+  color: #fff;
+  font: 800 0.95rem/1 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: inset 0 -3px 0 oklch(0 0 0 / 0.18), inset 0 0 0 1px oklch(0 0 0 / 0.15);
+  transition: transform var(--d-press) var(--ease);
+}
+.crown.pressed .crown-knob {
+  transform: translateX(-3px);
+}
+.crown:disabled .crown-knob {
+  background: var(--line);
+  color: var(--muted);
+  box-shadow: none;
+}
+.crown:focus-visible {
+  outline: 3px solid var(--hand);
+  outline-offset: 3px;
+  border-radius: 0.9rem;
+}
+.crown-why {
+  color: var(--muted);
+}
+
+/* ---------- Workout, round three (user choices + critique) ---------- */
+
+/* One focus ring everywhere (critique F8). */
+:focus-visible {
+  outline: 3px solid var(--hand);
+  outline-offset: 2px;
+}
+.ov-title:focus,
+.ov-kicker:focus {
+  outline: none;
+}
+
+/* HUD: what you're doing, readable from the mat (F16). */
+.hud-top {
+  text-align: center;
+}
+.hud-round {
+  font-size: var(--t-m);
+  color: var(--text);
+}
+.hud-name {
+  font-size: clamp(2.2rem, 10vmin, 3.6rem);
+}
+
+/* Intro: the dial shows reps; the ring draining is the countdown (choice A). */
+.ov-title.intro {
+  font-size: clamp(2.6rem, 11vw, 4.4rem);
+}
+.ov-reps {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+.ov-reps b {
+  font: 400 min(18vw, 12vh) / 1 var(--font-display);
+  color: var(--text);
+}
+.ov-reps span {
+  font-size: var(--t-s);
+  color: var(--muted);
+  font-weight: 600;
+}
+.ov-starts {
+  font: 700 var(--t-m) var(--font-display);
+  color: var(--hand);
+  font-variant-numeric: tabular-nums;
+}
+.ov-row .figure {
+  width: min(56vw, 44vh);
+}
+
+/* Rest (choice B): REST, cream time, the next exercise large, quiet buttons. */
+.ov-title.rest {
+  font-size: clamp(2.6rem, 11vw, 4rem);
+}
+.dial .ov-count.rest {
+  color: var(--text);
+}
+.ov-next.big {
+  font-size: clamp(1.6rem, 7vw, 2.4rem);
+  color: var(--text);
+}
+.workout[data-phase='rest'] .g-lit {
+  stroke-width: 3;
+}
+/* No dead buttons on rest and finish (F17). */
+.workout[data-phase='rest'] .bar,
+.workout[data-phase='finished'] .bar {
+  display: none;
+}
+.workout[data-phase='rest'] .overlay,
+.workout[data-phase='finished'] .overlay {
+  padding-bottom: calc(1rem + var(--safe-b));
+}
+.btn.quiet {
+  background: none;
+  border-color: transparent;
+}
+
+/* Rating: one 1-6 scale (choice). */
+.rate-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.3rem;
+  width: 100%;
+  max-width: 30rem;
+}
+.btn.rate {
+  min-height: 64px;
+  padding: 0;
+}
+.btn.rate b {
+  color: var(--text);
+  font-size: 1.9rem;
+}
+.rate-scale {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 30rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.ov-title.small.done {
+  color: var(--lume);
+}
+
+/* Pause: opaque, hairline rows (F12, F27). */
+.pause-layer {
+  background: var(--case);
+}
+.edit-row {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+.keys {
+  margin: 0;
+}
+
+/* One alarm: the frame plus one large label (point 6). */
+.mode-tag.lost {
+  font-size: clamp(2.4rem, 11vw, 3.4rem);
+}
+.ov-sub.tip {
+  color: var(--text);
+}
+.undo {
+  bottom: calc(1rem + var(--safe-b));
+}
+.workout:not([data-phase='rest']):not([data-phase='finished']) .undo {
+  bottom: calc(112px + var(--safe-b));
+}
+
+/* Crown fits inside the 16px gutter at 390px: a slightly smaller dial and knob. */
+.dial-wrap {
+  width: min(72vw, 19rem);
+  translate: -2rem 0;
+}
+.crown-knob {
+  width: 3.9rem;
+  height: 2.75rem;
+  font-size: 0.88rem;
+}
+.today-head h1 {
+  text-wrap: balance;
+}
+/* Nothing to press while the camera loads, except Exit. */
+.workout[data-phase='loading'] .bar {
+  display: none;
+}
+/* Max effort is not an error: red stays for faults (critique F26). */
+.hist-rate.d5,
+.hist-rate.d6 {
+  color: var(--text);
 }

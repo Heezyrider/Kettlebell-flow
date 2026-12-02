@@ -4,7 +4,7 @@
  */
 import { h } from './dom';
 import { getExercise } from './exercises';
-import { dayOf, dayStreak, doneToday, type HistoryEntry } from './history';
+import { dayOf, doneToday, type HistoryEntry } from './history';
 import {
   achievements,
   bestDay,
@@ -12,7 +12,9 @@ import {
   dayDate,
   dayTotals,
   exerciseTotals,
-  longestStreak,
+  daysThisWeek,
+  longestWeekStreak,
+  weekStreak,
   milestone,
   thisWeek,
   weekStart,
@@ -28,6 +30,8 @@ export interface ProgressState {
   /** Day whose workouts are listed under the calendar. */
   selectedDay: number | null;
   allAchievements: boolean;
+  /** The "Records and marks" fold-out stays open across re-renders once opened. */
+  recordsOpen: boolean;
 }
 
 const fmt = (day: number, options: Intl.DateTimeFormatOptions): string => dayDate(day).toLocaleDateString(undefined, { timeZone: 'UTC', ...options });
@@ -77,7 +81,7 @@ function sv<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, 
  * volume, month initials outside, marks for achievements earned this year, and
  * the hand on today.
  */
-function yearDial(log: HistoryEntry[], days: Map<number, DayTotal>, now: number, streak: number): HTMLElement {
+function yearDial(log: HistoryEntry[], days: Map<number, DayTotal>, now: number, streak: number, goal: number): HTMLElement {
   const C = 150;
   const TAU = Math.PI * 2;
   const year = new Date(now).getFullYear();
@@ -108,7 +112,7 @@ function yearDial(log: HistoryEntry[], days: Map<number, DayTotal>, now: number,
     const t = days.get(d);
     const a = angle(d);
     if (!t) svg.append(line(128, d > today ? 124 : 122, a, `yd-day${d > today ? ' future' : ''}`));
-    else svg.append(line(134, 116, a, `yd-day on${t.full ? ' full' : ''}${d === best.day ? ' best' : ''}`));
+    else svg.append(line(134, 116, a, `yd-day on${t.full ? ' full' : ''}${d === best.day ? ' best' : ''}${d >= weekStart(today) ? ' now' : ''}`));
   }
 
   // Weekly volume: one radial bar per week, length = reps that week.
@@ -129,7 +133,7 @@ function yearDial(log: HistoryEntry[], days: Map<number, DayTotal>, now: number,
   }
 
   // Achievements earned this year, engraved as small marks just outside the ticks.
-  for (const a of achievements(log)) {
+  for (const a of achievements(log, goal)) {
     if (a.earnedAt === undefined) continue;
     const d = dayOf(a.earnedAt);
     if (d < first || d >= first + length) continue;
@@ -146,14 +150,14 @@ function yearDial(log: HistoryEntry[], days: Map<number, DayTotal>, now: number,
     );
   };
   sub(C - 54, String(trained), 'days');
-  sub(C + 54, String(streak), 'streak');
+  sub(C + 54, String(streak), streak === 1 ? 'week' : 'weeks');
   svg.append(
     sv('text', { x: C, y: C + 66, class: 'yd-total' }, num(yearReps)),
     sv('text', { x: C, y: C + 82, class: 'dial-cap' }, `reps in ${year}`),
   );
   const [hx, hy] = at(120, angle(today));
   svg.append(sv('line', { x1: C, y1: C, x2: hx.toFixed(2), y2: hy.toFixed(2), class: 'dial-hand' }), sv('circle', { cx: C, cy: C, r: 5, class: 'dial-pin' }));
-  svg.setAttribute('aria-label', `${year}: ${num(yearReps)} reps on ${trained} days, ${streak}-day streak.`);
+  svg.setAttribute('aria-label', `${year}: ${num(yearReps)} reps on ${trained} days; ${streak} weeks in a row at ${goal} days.`);
 
   const dial = h('div', { class: 'sdial sapphire' });
   dial.append(svg);
@@ -166,6 +170,7 @@ export function progressCards(
   state: ProgressState,
   rerender: () => void,
   entryRow: (e: HistoryEntry) => HTMLElement,
+  goal: number,
 ): HTMLElement[] {
   const today = dayOf(now);
   const days = dayTotals(log);
@@ -174,9 +179,9 @@ export function progressCards(
   const cards: HTMLElement[] = [];
 
   /* ---- year bezel + the trend in one sentence ---- */
-  const streak = dayStreak(log, now);
+  const streak = weekStreak(log, now, goal);
   const trend = weeklyTrend(log, now);
-  cards.push(yearDial(log, days, now, streak));
+  cards.push(yearDial(log, days, now, streak, goal));
   cards.push(
     h(
       'p',
@@ -185,32 +190,35 @@ export function progressCards(
         ? 'Train for a few weeks and the trend shows here: your weekly reps against the month before.'
         : trend.change === null
           ? [h('b', null, num(trend.recent)), ' reps a week over the last four weeks.']
-          : [
-              h('b', null, num(trend.recent)),
-              ' reps a week over the last four weeks, ',
-              h('b', { class: trend.change >= 0 ? 'up' : 'down' }, `${trend.change >= 0 ? 'up' : 'down'} ${Math.abs(trend.change)}%`),
-              ` on the four before (${num(trend.previous)}).`,
-            ],
+          : trend.change === 0
+            ? [h('b', null, num(trend.recent)), ` reps a week over the last four weeks, level with the four before (${num(trend.previous)}).`]
+            : [
+                h('b', null, num(trend.recent)),
+                ' reps a week over the last four weeks, ',
+                h('b', { class: trend.change > 0 ? 'up' : 'down' }, `${trend.change > 0 ? 'up' : 'down'} ${Math.abs(trend.change)}%`),
+                ` on the four before (${num(trend.previous)}).`,
+              ],
     ),
   );
 
   /* ---- records and all-time ---- */
-  const goal = milestone(totalReps);
+  const mark = milestone(totalReps);
   const bd = bestDay(log);
-  const ls = longestStreak(log);
+  const ls = longestWeekStreak(log, goal);
+  const folded: HTMLElement[] = [];
   const bw = bestWeek(log);
   const rated = log.filter((e) => e.difficulty !== undefined).slice(-5);
   const avg = rated.length ? (rated.reduce((a, e) => a + (e.difficulty as number), 0) / rated.length).toFixed(1) : '–';
   if (log.length) {
-    cards.push(
+    folded.push(
       h(
         'section',
         { class: 'card' },
         h('span', { class: 'label' }, 'Records'),
-        recordRow('All time', num(totalReps), `${num(log.length)} workouts · ${num(totalRounds)} rounds · ${num(goal.next - totalReps)} to ${num(goal.next)}`),
+        recordRow('All time', num(totalReps), `${num(log.length)} workouts, ${num(totalRounds)} rounds. ${num(mark.next - totalReps)} to go to ${num(mark.next)}.`),
         recordRow('Best day', bd ? num(bd.reps) : '–', bd ? shortDate(bd.day) : ''),
         recordRow('Best week', bw ? num(bw.reps) : '–', bw ? `${shortDate(bw.start)} – ${shortDate(bw.start + 6)}` : ''),
-        recordRow('Longest streak', ls ? `${ls.days} d` : '–', ls ? `ended ${shortDate(ls.end)}` : ''),
+        recordRow('Longest run', ls ? `${ls.weeks} wk` : '–', ls ? `weeks in a row at ${goal} days, to ${shortDate(ls.end + 6)}` : `weeks in a row at ${goal} days`),
         recordRow('Effort', avg, 'average rating of the last 5, out of 6'),
       ),
     );
@@ -224,7 +232,7 @@ export function progressCards(
   const lead = (first.getDay() + 6) % 7;
   const recordDay = bd?.day;
   const cells: HTMLElement[] = WEEKDAYS.map((d) => h('span', { class: 'cal-head' }, d));
-  cells.push(h('span', { class: 'cal-head' }, 'Σ'));
+  cells.push(h('span', { class: 'cal-head' }, 'Week'));
   let weekSum = 0;
   for (let slot = 0; slot < Math.ceil((lead + length) / 7) * 7; slot++) {
     const date = slot - lead + 1;
@@ -278,15 +286,14 @@ export function progressCards(
       },
       label,
     );
-  cards.push(
-    h(
+  const calendar = h(
       'section',
       { class: 'card' },
       h(
         'div',
         { class: 'field-row' },
-        h('span', null, h('b', null, 'Today'), ` · ${fmt(today, { weekday: 'long', day: 'numeric', month: 'short' })}`),
-        h('span', { class: `today${doneToday(log, now) ? ' done' : ''}` }, todayTotal ? `${num(todayTotal.reps)} reps today` : 'nothing yet'),
+        h('span', { class: 'label' }, 'Calendar'),
+        h('span', { class: `today${doneToday(log, now) ? ' done' : ''}` }, todayTotal ? `Today: ${num(todayTotal.reps)} reps` : 'Today: nothing yet'),
       ),
       h(
         'div',
@@ -304,19 +311,26 @@ export function progressCards(
         h('span', null, h('i', { class: 'cal-key best' }), 'best day'),
       ),
       selected.length ? h('ul', { class: 'hist-list' }, selected.map(entryRow)) : h('p', { class: 'muted small' }, 'Tap a day to see and edit its workouts.'),
-    ),
-  );
+    );
 
   /* ---- this week ---- */
   const week = thisWeek(log, now);
   const top = Math.max(1, ...week.bars);
   const change = week.lastWeekSoFar > 0 ? Math.round(((week.total - week.lastWeekSoFar) / week.lastWeekSoFar) * 100) : null;
   const lastWeek = [...Array(7).keys()].reduce((a, i) => a + (days.get(weekStart(today) - 7 + i)?.reps ?? 0), 0);
+  const trainedThisWeek = daysThisWeek(log, now);
+  // A comparison mid-day before training would read as a drop; show it once today is done.
+  const showChange = change !== null && doneToday(log, now);
   cards.push(
     h(
       'section',
       { class: 'card' },
-      h('span', { class: 'label' }, 'This week'),
+      h(
+        'div',
+        { class: 'field-row' },
+        h('span', { class: 'label' }, 'This week'),
+        h('span', { class: trainedThisWeek >= goal ? 'up' : 'muted' }, `${trainedThisWeek} of ${goal} days`),
+      ),
       h(
         'div',
         { class: 'bars' },
@@ -330,19 +344,20 @@ export function progressCards(
         'span',
         null,
         h('b', null, num(week.total)),
-        ' reps · last week by this day ',
+        ' reps. Last week by this day: ',
         h('b', null, num(week.lastWeekSoFar)),
-        change === null ? '' : h('span', { class: change >= 0 ? 'up' : 'down' }, ` (${change >= 0 ? '+' : ''}${change}%)`),
+        showChange ? h('span', { class: (change as number) > 0 ? 'up' : 'muted' }, ` (${(change as number) > 0 ? '+' : ''}${change}%)`) : '',
       ),
       h('span', { class: 'muted small' }, `Last week in full: ${num(lastWeek)} reps`),
     ),
   );
+  cards.push(calendar);
 
   /* ---- exercises ---- */
   const byExercise = exerciseTotals(log);
   if (byExercise.length) {
     const most = byExercise[0].reps;
-    cards.push(
+    folded.push(
       h(
         'section',
         { class: 'card' },
@@ -354,10 +369,10 @@ export function progressCards(
   }
 
   /* ---- achievements ---- */
-  const all = achievements(log);
+  const all = achievements(log, goal);
   const earned = all.filter((a) => a.earnedAt !== undefined).sort((a, b) => (b.earnedAt as number) - (a.earnedAt as number));
   const open = all.filter((a) => a.earnedAt === undefined).sort((a, b) => b.value / b.target - a.value / a.target);
-  cards.push(
+  folded.push(
     h(
       'section',
       { class: 'card' },
@@ -385,5 +400,14 @@ export function progressCards(
     ),
   );
 
+  // Records, reps per exercise and marks fold away behind one control (DESIGN.md, Progress).
+  cards.push(
+    h(
+      'details',
+      { class: 'adjust records-fold', open: state.recordsOpen },
+      h('summary', { onclick: () => (state.recordsOpen = !state.recordsOpen) }, 'Records and marks'),
+      h('div', { class: 'adjust-body' }, folded),
+    ),
+  );
   return cards;
 }

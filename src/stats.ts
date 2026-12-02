@@ -32,6 +32,40 @@ export const weekStart = (day: number): number => day - ((((day + 3) % 7) + 7) %
 /** A Date at midnight UTC for a day number; format it with timeZone: 'UTC'. */
 export const dayDate = (day: number): Date => new Date(day * 86400000);
 
+/** Training days a week the user aims for; a week "counts" when it reaches this. */
+export const DEFAULT_WEEK_GOAL = 4;
+
+/** Training days so far in the week containing `now`. */
+export function daysThisWeek(log: HistoryEntry[], now: number): number {
+  return weekTotals(log).get(weekStart(dayOf(now)))?.days ?? 0;
+}
+
+/**
+ * Weeks in a row that reached the weekly goal, ending with the current week.
+ * The current week counts once it reaches the goal; until then it does not
+ * break the run, because it is not over yet.
+ */
+export function weekStreak(log: HistoryEntry[], now: number, goal = DEFAULT_WEEK_GOAL): number {
+  const weeks = weekTotals(log);
+  const met = (monday: number): boolean => (weeks.get(monday)?.days ?? 0) >= goal;
+  let monday = weekStart(dayOf(now));
+  let n = met(monday) ? 1 : 0;
+  for (monday -= 7; met(monday); monday -= 7) n++;
+  return n;
+}
+
+/** Longest run of consecutive weeks that reached the goal; `end` is the Monday of its last week. */
+export function longestWeekStreak(log: HistoryEntry[], goal = DEFAULT_WEEK_GOAL): { weeks: number; end: number } | null {
+  const mondays = [...weekTotals(log)].filter(([, w]) => w.days >= goal).map(([m]) => m).sort((a, b) => a - b);
+  let best: { weeks: number; end: number } | null = null;
+  let run = 0;
+  mondays.forEach((m, i) => {
+    run = i > 0 && m === mondays[i - 1] + 7 ? run + 1 : 1;
+    if (!best || run >= best.weeks) best = { weeks: run, end: m };
+  });
+  return best;
+}
+
 export function longestStreak(log: HistoryEntry[]): { days: number; end: number } | null {
   const days = [...new Set(log.map((e) => dayOf(e.at)))].sort((a, b) => a - b);
   let best: { days: number; end: number } | null = null;
@@ -114,10 +148,16 @@ interface AchievementDef {
 const sum = (log: HistoryEntry[], f: (e: HistoryEntry) => number): number => log.reduce((a, e) => a + f(e), 0);
 const mostDaysInAWeek = (log: HistoryEntry[]): number => Math.max(0, ...[...weekTotals(log).values()].map((w) => w.days));
 
-const DEFS: AchievementDef[] = [
+/** Consistency is measured in weeks at the user's goal, not days in a row: rest days are part of the plan. */
+const defs = (goal: number): AchievementDef[] => [
   { id: 'first', name: 'First workout', target: 1, value: (l) => l.length },
-  ...[3, 7, 14, 30].map((n) => ({ id: `streak${n}`, name: `${n}-day streak`, target: n, value: (l: HistoryEntry[]) => longestStreak(l)?.days ?? 0 })),
-  { id: 'fullweek', name: 'Full week: 7 days out of 7', target: 7, value: mostDaysInAWeek },
+  { id: 'goalweek', name: `First week with ${goal} training days`, target: goal, value: mostDaysInAWeek },
+  ...[2, 4, 8, 12].map((n) => ({
+    id: `weeks${n}`,
+    name: `${n} weeks in a row at ${goal} days`,
+    target: n,
+    value: (l: HistoryEntry[]) => longestWeekStreak(l, goal)?.weeks ?? 0,
+  })),
   ...[10, 25, 50, 100].map((n) => ({ id: `workouts${n}`, name: `${n} workouts`, target: n, value: (l: HistoryEntry[]) => l.length })),
   ...[500, 1000, 2500, 5000, 10000].map((n) => ({ id: `reps${n}`, name: `${n.toLocaleString('en')} reps in total`, target: n, value: (l: HistoryEntry[]) => sum(l, (e) => e.reps) })),
   { id: 'day300', name: '300 reps in one day', target: 300, value: (l) => bestDay(l)?.reps ?? 0 },
@@ -126,9 +166,9 @@ const DEFS: AchievementDef[] = [
 ];
 
 /** Every achievement with its progress; earned ones carry the time of the workout that earned them. */
-export function achievements(log: HistoryEntry[]): Achievement[] {
+export function achievements(log: HistoryEntry[], goal = DEFAULT_WEEK_GOAL): Achievement[] {
   const sorted = [...log].sort((a, b) => a.at - b.at);
-  return DEFS.map((def) => {
+  return defs(goal).map((def) => {
     const value = Math.min(def.target, def.value(sorted));
     if (value < def.target) return { id: def.id, name: def.name, target: def.target, value };
     // Earned: find the first workout after which the target was met (progress never goes down

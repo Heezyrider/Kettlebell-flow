@@ -17,11 +17,11 @@ Read this before changing any screen on the phone (`src/`) or the watch (`watch/
 
 | Screen | Model |
 |---|---|
-| **Today** (was Train) | The session *is* a dial. Bezel sectors = today's exercises (tap a sector to skip it for today), drawn quiet at rest; they light orange only in the crown-press wind-up. Sub-dials show rounds and rest and update live. **Start is the crown** on the dial's right edge, the strongest element on the screen and the first tab stop; when every exercise is skipped it is disabled with a one-line reason. Editing the sequence, rounds and rest sits behind one "Muuda / Edit" control, not on the first screen. |
-| **Next exercise** | Exercise name, target reps and the **chronophotograph figure** (see Figure). Countdown on the dial's bezel. |
-| **Counting** | Near-black: the camera is the sensor, not the picture, so the video is dimmed to 18% and the skeleton draws on top. One huge numeral and the rep gauge. Tracking state is a 12px frame round the whole screen (lume / orange / red) plus a `--t-l` label, readable at 3 m. Skip (far left, with a 5 s Undo), Pause and +1 stay at the bottom. |
-| **Rest** | The dial counts down. Next round starts by itself. |
-| **Progress** | A **year bezel**: 365 ticks, trained days raised, the current week marked by the hand. "Am I getting stronger" is weekly volume shown as a hand position. No grid of number tiles. The log stays as a list underneath. |
+| **Today** (was Train) | The session *is* a dial. Bezel sectors = today's exercises (tap a sector to skip it for today), drawn quiet at rest; they light orange only in the crown-press wind-up. Sub-dials show rounds and rest and update live. **Start is the crown**, centred at three o'clock with START inside in white on a deeper orange (`oklch(0.56 0.17 45)`, 4.6:1); it is the strongest element on the screen and the first tab stop, and when every exercise is skipped it is disabled with a one-line reason. The headline is the session ("5 rounds, about 32 min"); above it, the date and "This week: 2 of 4 days". "Done today" (lume) replaces the headline once it is true. Rounds, rest and sequence sit behind one fold-out. |
+| **Next exercise** | Exercise name (largest text), the **chronophotograph figure**, and a dial whose numeral is the **target reps** (cream). The countdown is the ring draining plus "Starts in 4 s" in orange: never a second big number. The placement hint is spoken the first time an exercise comes up. Reps are changed under Pause. |
+| **Counting** | Near-black: the camera is the sensor, not the picture, so the video is dimmed to 18% and the skeleton draws on top. Exercise name and "Round 2 of 5" centred at the top, one huge numeral and the rep gauge. Tracking state is a 12px frame round the whole screen (lume / orange / red) plus one large label. **One alarm only:** for the first 3 s of a set the screen stays calm ("Looking for you…"); after that, not being in view shows the red frame and "Step back", nothing else. Skip (far left, 5 s Undo), Pause and +1 stay at the bottom. |
+| **Rest** | Starts by itself after each round. A large REST, "Round 2 of 5 starts by itself", the time in cream inside the gauge, and "Next: Rows × 5" large enough to read from the mat. +30 s, Start now and Finish are quiet buttons; the bottom bar is hidden. Finish ends at once with a 5 s Undo. |
+| **Progress** | A **year bezel**: a tick per day, trained days raised, this week's ticks and the hand in orange, the best day in lume. Sub-dials: days trained this year and **weeks in a row at the weekly goal** (Settings, default 4 days). One sentence answers "am I getting stronger". Then This week ("2 of 4 days"), the calendar, and **Records and marks** folded behind one control. The log stays as a list underneath. Consistency is counted in weeks, never days in a row: rest days are part of the plan. |
 | **Watch** | The same dial at 450 px. Same tokens, same fonts, same figure (simplified). |
 
 ## Aesthetic direction
@@ -71,7 +71,7 @@ References, and what to take from each:
 | `--muted` | 0.70 0.03 75 | `#AA9C8A` | Secondary text (6.6:1 on dial) |
 | `--hand` | 0.73 0.19 50 | `#FF7C0D` | The hand, the crown, active sectors, primary action |
 | `--lume` | 0.88 0.08 95 | `#E8D89B` | "In position", ready, done today |
-| `--red` | 0.65 0.20 28 | `#F14F43` | Not tracking, delete, red zone (5.0:1 on dial) |
+| `--red` | 0.65 0.20 28 | `#F14F43` | Not tracking, delete, red zone (5.0:1 on dial). Never for effort ratings. |
 | `--flash` | 0.95 0.06 85 | `#FFECC1` | Rep counted: the skeleton flash |
 
 Skeleton states: `--text` = measuring, `--hand` = get into position, `--red` = not tracking, `--flash` = rep counted. No green anywhere: lume is the "good" colour.
@@ -156,6 +156,10 @@ Estonian glossary:
 | Progress | Areng |
 | Settings | Seaded |
 
+## Keys (laptop or keyboard)
+
+Space +1 · S skip (with Undo) · Esc pause/resume · Enter starts now (intro and rest). A focused control keeps Space and Enter for itself.
+
 ## Keep (conventions we follow on purpose)
 
 - Bottom tab bar with three tabs; Back and Close where users expect them.
@@ -176,4 +180,5 @@ Estonian glossary:
 - Gradients other than the sapphire dial. Purple, indigo or cyan anywhere. Green as a "success" colour.
 - Pure `#000` / `#fff`. Cool greys mixed into the warm palette.
 - Motivational shouting, exclamation marks, filler copy, placeholder numbers.
-- Modals as the answer to everything: use inline expansion or a sheet.
+- Modals as the answer to everything: use inline expansion or a sheet. Confirmation dialogs too: a one-tap action that is hard to take back gets a 5 s Undo bar instead.
+- More than one red signal at a time. Day streaks.

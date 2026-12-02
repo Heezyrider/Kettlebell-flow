@@ -12,11 +12,12 @@ A mobile-first web app (PWA) that guides you through a kettlebell circuit while 
 
 ## Using it
 
-1. **Today** – the session is a dial: one bezel sector per exercise (tap a sector, or the exercise in the list below, to skip it today), sub-dials for rounds and rest. Press the **crown** on the dial's right edge to start. Rounds, rest, the pause before each exercise and the sequence itself are under *Rounds, rest and sequence*. Prop the phone 2–3 m away at about hip height so your whole body is in the picture.
-2. **Next-exercise overlay** – covers the camera and shows the exercise, target reps, a chronophotograph-style animation (faint ghost poses and the kettlebell's path) and a countdown; the exercise is announced by voice. You can change the reps right there.
-3. **Counting** – a big rep counter over the camera feed with a skeleton overlay, a beep per rep. If you are not fully in frame you get a "Step back — full body not visible" warning. Reaching the target moves on automatically.
-4. **Round complete** – rest starts by itself, with a countdown; the next round starts when it runs out. The rest screen also has *+30 s*, *Start now* and *Finish*.
-5. Always on screen: **Skip exercise** (far left; *Undo* for 5 seconds after), **Pause / edit** and **+1** (manual rep, also the space bar on a laptop). The pause screen holds the quick edits: reps of the current and the upcoming exercise, delay, rounds, debug mode.
+1. **Today** – the headline is today's session; above it, the date and how many of your weekly training days are done. The session is a dial: one bezel sector per exercise (tap a sector, or the exercise in the list below, to skip it today), sub-dials for rounds and rest. Press the **crown** on the dial's right edge to start. Rounds, rest, the pause before each exercise and the sequence itself are under *Rounds, rest and sequence*. Prop the phone 2–3 m away at about hip height so your whole body is in the picture.
+2. **Getting ready** – while the camera and pose model load there is an *Exit* button; if loading takes more than 8 seconds, *Count by hand* runs the workout without the camera.
+3. **Next-exercise overlay** – covers the camera and shows the exercise, the target reps in the dial (the ring draining is the countdown, with "Starts in N s" under it) and a chronophotograph-style animation (faint ghost poses and the kettlebell's path). The exercise is announced by voice, with its placement hint the first time. Change reps under Pause.
+4. **Counting** – a big rep counter over the camera feed with a skeleton overlay, a beep per rep. For the first 3 seconds of a set the screen stays calm while you get into place; after that, if you are not fully in frame, a red frame and "Step back" appear. Reaching the target moves on automatically.
+5. **Round complete** – rest starts by itself, with a countdown; the next round starts when it runs out. The rest screen also has *+30 s*, *Start now* and *Finish*.
+6. Always on screen: **Skip exercise** (far left; *Undo* for 5 seconds after), **Pause / edit** and **+1** (manual rep, also the space bar on a laptop). The pause screen holds the quick edits: reps of the current and the upcoming exercise, delay, rounds. On a laptop: Space +1, S skip, Esc pause, Enter start.
 
 Exercises set to *Tap* (manual) show a **Done** button instead of camera counting; you choose camera or manual per exercise in the sequence editor.
 
@@ -28,7 +29,7 @@ On the Today screen, tap an exercise (on the dial or in the list) to skip it for
 
 ## Log, difficulty and progression
 
-Every finished workout is logged on the phone (rounds, reps, minutes) and you rate it from 1 (very easy) to 6 (max effort). Ending a workout early from the pause screen logs what you did. The setup screen shows your day streak, whether today is done, and recent workouts; "Show all" lets you delete entries.
+Every finished workout is logged on the phone (rounds, reps, minutes) and you rate it from 1 (very easy) to 6 (max effort). Ending a workout early from the pause screen logs what you did. Progress counts consistency in weeks: a week counts when it reaches your training days a week (Settings, default 4), and rest days never break the run. Today shows how many of this week's days are done; "Show all" lets you delete entries.
 
 When the last three workouts of a sequence were all completed in full at the current number of rounds and all rated 1 or 2, the setup screen suggests adding a round. Accepting it restarts the count at the new level; "Not now" hides it until after your next workout. The rule lives in `shouldSuggestRound` in `src/history.ts` (`EASY_MAX`, `EASY_RUN`).
 
@@ -109,7 +110,7 @@ The exercises live in `src/exercises.ts`:
 
 ## Tuning the thresholds on your phone
 
-1. Turn on **Debug mode** on the setup screen (or on the pause screen mid-workout).
+1. Turn on **Counting calibration** under Settings → Advanced.
 2. During a camera-counted exercise a panel shows the live signal value, a bar with the signal (green dot) and the `lo` (blue) / `hi` (amber) thresholds, the current zone, and the frame rate.
 3. Do a few slow reps and watch the value at both ends of the movement.
    - **Reps are missed**: the signal is not reaching a threshold. Move that threshold towards the signal with the − / + buttons (for example raise `lo` if you don't go deep enough to cross it).

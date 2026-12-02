@@ -72,10 +72,15 @@ export class Workout {
   /** Per-direction tally for exercises that have one (halos). */
   private tallyEl = h('div', { class: 'tally', hidden: true });
   private tally: Record<string, number> = {};
-  private warn = h('div', { class: 'warn', hidden: true, role: 'alert' });
   /** "Skipped Rows · Undo", shown for a few seconds after Skip. */
   private undoEl = h('div', { class: 'undo', hidden: true, role: 'status' });
   private undoTimeout = 0;
+  /** Set by "Count by hand" while loading: the camera never counts in this workout. */
+  private forceManual = false;
+  /** No red alarm before this time (performance.now()): the user is walking back to their spot. */
+  private graceUntil = 0;
+  /** Exercises whose placement hint has been spoken this session. */
+  private hinted = new Set<string>();
   private debugEl = h('div', { class: 'debug', hidden: true });
   private debugUpdate: ((raw: number | null) => void) | null = null;
   private timerEl: HTMLElement | null = null;
@@ -111,13 +116,12 @@ export class Workout {
 
     this.el = h(
       'div',
-      { class: 'workout' },
+      { class: 'workout', 'data-phase': 'loading' },
       this.stage,
       h('div', { class: 'hud-top' }, this.hudRound, this.hudName),
       h('div', { class: 'counter' }, this.repGauge.el, h('div', { class: 'counter-inner' }, this.repsEl, this.targetEl)),
       this.tallyEl,
       this.modeTag,
-      this.warn,
       this.debugEl,
       this.overlay,
       this.pauseLayer,
@@ -135,11 +139,25 @@ export class Workout {
   /* ---------- lifecycle ---------- */
 
   private onKey = (e: KeyboardEvent): void => {
-    // Space = +1, but only when no control has focus: a focused button keeps Space for itself.
-    if (e.code !== 'Space' || this.paused) return;
+    // Keys for a laptop or a keyboard: Space +1, S skip, Esc pause/resume, Enter starts now.
+    if (e.code === 'Escape') {
+      if (this.phase === 'finished' || this.phase === 'loading') return;
+      e.preventDefault();
+      this.setPaused(!this.paused);
+      return;
+    }
+    if (this.paused) return;
+    // A focused control keeps Space and Enter for itself.
     if ((e.target as Element | null)?.closest?.('button, input, select, textarea, summary, [role="button"]')) return;
-    e.preventDefault();
-    this.addRep();
+    if (e.code === 'Space') {
+      e.preventDefault();
+      this.addRep();
+    } else if (e.code === 'KeyS') {
+      this.skip();
+    } else if (e.code === 'Enter') {
+      if (this.phase === 'intro') this.beginActive();
+      else if (this.phase === 'rest') this.nextRound();
+    }
   };
 
   /** Starts the camera and loads the pose model. Called from the Start tap. */
@@ -148,7 +166,30 @@ export class Workout {
     void this.wake.enable();
     this.applyMirror();
     const status = h('p', { class: 'ov-sub' }, 'Starting camera…');
-    this.showOverlay(h('div', { class: 'ov-title' }, 'Getting ready'), status);
+    const byHand = h(
+      'button',
+      {
+        type: 'button',
+        class: 'btn big',
+        hidden: true,
+        onclick: () => {
+          this.forceManual = true;
+          this.startIntro(0);
+        },
+      },
+      'Count by hand',
+    );
+    this.showOverlay(
+      h('div', { class: 'ov-title' }, 'Getting ready'),
+      status,
+      h('p', { class: 'ov-sub tip' }, 'Prop the phone 2–3 m away at hip height, so your whole body is in the picture. Turn the volume up.'),
+      byHand,
+      h('button', { type: 'button', class: 'btn big quiet', onclick: () => this.exit() }, 'Exit'),
+    );
+    // A slow network or camera: offer to go on without it.
+    window.setTimeout(() => {
+      if (this.phase === 'loading') byHand.hidden = false;
+    }, 8000);
     let problem = '';
     try {
       await this.engine.startCamera(this.settings.facing);
@@ -204,7 +245,7 @@ export class Workout {
   }
 
   private cameraCounts(step: Step): boolean {
-    return step.mode === 'camera' && !!getExercise(step.exercise).detector && this.engine.modelReady && this.engine.cameraReady;
+    return !this.forceManual && step.mode === 'camera' && !!getExercise(step.exercise).detector && this.engine.modelReady && this.engine.cameraReady;
   }
 
   private showOverlay(...content: (Node | string | null | false)[]): void {
@@ -215,6 +256,12 @@ export class Workout {
     clear(this.overlay);
     this.overlay.append(h('div', { class: 'ov-inner' }, ...content));
     this.overlay.hidden = false;
+    // Move focus to the new screen's title so keyboard and screen-reader users keep their place.
+    const title = this.overlay.querySelector<HTMLElement>('.ov-title, .ov-kicker');
+    if (title) {
+      title.tabIndex = -1;
+      title.focus({ preventScroll: true });
+    }
   }
 
   private hideOverlay(): void {
@@ -258,13 +305,15 @@ export class Workout {
   private renderTimer(): void {
     if (!this.timerEl) return;
     const sec = Math.max(0, Math.ceil(this.timerMs / 1000));
-    this.timerEl.textContent = this.phase === 'rest' ? formatTime(sec) : String(sec);
+    this.timerEl.textContent = this.phase === 'rest' ? formatTime(sec) : `Starts in ${sec} s`;
     this.timerGauge?.timer(this.timerMs / this.timerTotalMs);
   }
 
   private updateHud(): void {
     const n = this.seq.steps.length;
-    this.hudRound.textContent = `Round ${this.round}/${this.seq.rounds} · ${this.stepIdx + 1}/${n}`;
+    this.hudRound.textContent = `Round ${this.round} of ${this.seq.rounds}`;
+    this.hudRound.title = `Exercise ${this.stepIdx + 1} of ${n}`;
+    this.el.dataset.phase = this.phase;
     this.hudName.textContent = this.exercise.name;
     this.repsEl.textContent = String(this.reps);
     this.targetEl.textContent = `of ${this.step.reps}`;
@@ -285,7 +334,6 @@ export class Workout {
     this.detector = null;
     this.tally = {};
     this.tallyEl.hidden = true;
-    this.warn.hidden = true;
     this.debugEl.hidden = true;
     // No pose inference behind the overlay: saves battery and keeps the countdown smooth.
     this.engine.detecting = false;
@@ -294,7 +342,10 @@ export class Workout {
     this.updateHud();
     this.renderIntro();
     const ex = this.exercise;
-    speak(`${idx === 0 ? `Round ${this.round}. ` : ''}${ex.name}, ${this.step.reps} reps`);
+    // The placement hint is spoken the first time an exercise comes up: nobody reads 16px text from the mat.
+    const hint = this.cameraCounts(this.step) && !this.hinted.has(ex.id) ? ` ${ex.hint}` : '';
+    this.hinted.add(ex.id);
+    speak(`${idx === 0 ? `Round ${this.round}. ` : ''}${ex.name}, ${this.step.reps} reps.${hint}`);
     this.setTimer(this.settings.delaySec, () => this.beginActive());
   }
 
@@ -304,11 +355,11 @@ export class Workout {
     const fig = createFigure(ex.id);
     const camera = this.cameraCounts(step);
     const next = this.seq.steps[this.stepIdx + 1];
-    const timer = h('div', { class: 'ov-count' });
+    const timer = h('div', { class: 'ov-starts' });
     const introDial = createGauge();
     this.showOverlay(
-      h('div', { class: 'ov-kicker' }, `Round ${this.round}/${this.seq.rounds} · exercise ${this.stepIdx + 1}/${this.seq.steps.length}`),
-      h('div', { class: 'ov-title' }, ex.name),
+      h('div', { class: 'ov-kicker' }, `Round ${this.round} of ${this.seq.rounds}, exercise ${this.stepIdx + 1} of ${this.seq.steps.length}`),
+      h('div', { class: 'ov-title intro' }, ex.name),
       h(
         'div',
         { class: 'ov-row' },
@@ -316,20 +367,12 @@ export class Workout {
         h(
           'div',
           { class: 'ov-side' },
-          h('div', { class: 'dial small' }, introDial.el, timer),
-          h('div', { class: 'ov-reps-label' }, 'reps'),
-          stepper({
-            value: step.reps,
-            min: 1,
-            max: 99,
-            onChange: (v) => {
-              step.reps = v;
-              this.updateHud();
-            },
-          }),
+          // The dial shows the reps; the ring draining is the countdown (user choice A).
+          h('div', { class: 'dial small' }, introDial.el, h('div', { class: 'ov-reps' }, h('b', null, step.reps), h('span', null, 'reps'))),
+          timer,
         ),
       ),
-      h('p', { class: 'ov-sub' }, camera ? `The camera counts. ${ex.hint}` : 'Tap +1 for each rep, or Done.'),
+      h('p', { class: 'ov-sub' }, camera ? `The camera counts. ${ex.hint}` : 'Tap +1 for each rep, or Done. Change reps under Pause.'),
       h('p', { class: 'ov-next' }, next ? `Then: ${getExercise(next.exercise).name}` : 'Last exercise of the round'),
       h('button', { type: 'button', class: 'btn primary big', onclick: () => this.beginActive() }, 'Start now'),
     );
@@ -368,8 +411,9 @@ export class Workout {
         this.tally = { [det.directions.hi]: 0, [det.directions.lo]: 0 };
         this.renderTally();
       }
-      // 0 = "never seen yet": warn on the first frame without a body.
+      // 0 = "never seen yet". The first 3 s stay calm while the user walks back to their spot.
       this.lostSince = 0;
+      this.graceUntil = performance.now() + 3000;
       this.modeTag.textContent = 'Looking for you…';
       this.modeTag.className = 'mode-tag';
       this.buildDebug(ex, det);
@@ -392,15 +436,11 @@ export class Workout {
     if (raw === null) {
       // Joints this exercise needs are hidden or out of frame.
       if (this.lostSince === null) this.lostSince = t;
-      if (t - this.lostSince >= WARN_AFTER_MS) {
-        this.warn.textContent = 'Step back: your whole body is not in the picture';
-        this.warn.hidden = false;
-        this.setTrack('lost');
-      }
+      // One alarm only: the red frame plus one large label (set in setTrack), after the grace period.
+      if (t - this.lostSince >= WARN_AFTER_MS && performance.now() >= this.graceUntil) this.setTrack('lost');
     } else {
       this.lostSince = null;
-      this.warn.hidden = true;
-      // NaN = visible, but not in the posture this exercise is counted in.
+        // NaN = visible, but not in the posture this exercise is counted in.
       this.setTrack(Number.isNaN(raw) ? 'hold' : 'ok');
       if (this.counter.update(raw, t)) {
         const side = this.counter.lastStartSide;
@@ -429,7 +469,7 @@ export class Workout {
     this.track = state;
     // A coloured frame round the whole screen: readable from 3 m (DESIGN.md).
     this.el.dataset.track = state;
-    this.modeTag.textContent = state === 'ok' ? 'In position' : state === 'hold' ? 'Get into position' : 'Not tracking';
+    this.modeTag.textContent = state === 'ok' ? 'In position' : state === 'hold' ? 'Get into position' : 'Step back';
     this.modeTag.className = `mode-tag ${state}`;
   }
 
@@ -469,6 +509,18 @@ export class Workout {
 
   /** Brings a skipped exercise back, from the start, with its partial reps taken off the log. */
   private offerUndo(u: { round: number; roundsDone: number; idx: number; reps: number; exercise: string; name: string }): void {
+    this.showUndo(`Skipped ${u.name}`, () => {
+      this.clearTimer();
+      this.doneBy.set(u.exercise, Math.max(0, (this.doneBy.get(u.exercise) ?? 0) - u.reps));
+      this.totalReps -= u.reps;
+      this.round = u.round;
+      this.roundsDone = u.roundsDone;
+      this.startIntro(u.idx);
+    });
+  }
+
+  /** A 5-second "… · Undo" bar: the pattern for every one-tap action that is hard to take back. */
+  private showUndo(text: string, undo: () => void): void {
     clearTimeout(this.undoTimeout);
     const hide = (): void => {
       this.undoEl.hidden = true;
@@ -476,7 +528,7 @@ export class Workout {
     };
     clear(this.undoEl);
     this.undoEl.append(
-      h('span', null, `Skipped ${u.name}`),
+      h('span', null, text),
       h(
         'button',
         {
@@ -484,12 +536,7 @@ export class Workout {
           class: 'btn',
           onclick: () => {
             hide();
-            this.clearTimer();
-            this.doneBy.set(u.exercise, Math.max(0, (this.doneBy.get(u.exercise) ?? 0) - u.reps));
-            this.totalReps -= u.reps;
-            this.round = u.round;
-            this.roundsDone = u.roundsDone;
-            this.startIntro(u.idx);
+            undo();
           },
         },
         'Undo',
@@ -499,8 +546,19 @@ export class Workout {
     this.undoTimeout = window.setTimeout(hide, 5000);
   }
 
+  /** "Finish" on the rest screen: ends at once, with 5 seconds to take it back (user choice). */
+  private finishWithUndo(): void {
+    const left = this.timerMs;
+    this.finish();
+    this.showUndo('Workout ended', () => {
+      this.phase = 'rest';
+      this.setTimer(left / 1000, () => this.nextRound());
+      this.renderRest();
+      this.updateHud();
+    });
+  }
+
   private advance(): void {
-    this.warn.hidden = true;
     if (this.stepIdx + 1 < this.seq.steps.length) this.startIntro(this.stepIdx + 1);
     else this.roundDone();
   }
@@ -534,9 +592,10 @@ export class Workout {
     const restDial = createGauge();
     const first = this.seq.steps[0];
     this.showOverlay(
-      h('div', { class: 'ov-kicker' }, `Round ${this.round} done. Rest before round ${this.round + 1} of ${this.seq.rounds}.`),
+      h('div', { class: 'ov-title rest' }, 'Rest'),
+      h('div', { class: 'ov-kicker' }, `Round ${this.round + 1} of ${this.seq.rounds} starts by itself`),
       h('div', { class: 'dial' }, restDial.el, timer),
-      h('p', { class: 'ov-next' }, `Next: ${getExercise(first.exercise).name} × ${first.reps}`),
+      h('p', { class: 'ov-next big' }, `Next: ${getExercise(first.exercise).name} × ${first.reps}`),
       h(
         'div',
         { class: 'ov-buttons' },
@@ -553,9 +612,9 @@ export class Workout {
           },
           '+30 s',
         ),
-        h('button', { type: 'button', class: 'btn primary big', onclick: () => this.nextRound() }, 'Start now'),
+        h('button', { type: 'button', class: 'btn big', onclick: () => this.nextRound() }, 'Start now'),
       ),
-      h('button', { type: 'button', class: 'btn big danger', onclick: () => this.finish() }, 'Finish'),
+      h('button', { type: 'button', class: 'btn big danger quiet', onclick: () => this.finishWithUndo() }, 'Finish'),
     );
     this.timerEl = timer;
     this.timerGauge = restDial;
@@ -582,7 +641,7 @@ export class Workout {
     const nothing = h('p', { class: 'ov-sub nothing', role: 'status' });
     const skipRating = h('button', { type: 'button', class: 'btn big', onclick: () => this.record(mins) });
     const showStats = (): void => {
-      stats.textContent = `${this.roundsDone}/${this.seq.rounds} rounds · ${this.repsDone()} reps · ${mins} min`;
+      stats.textContent = `${this.repsDone()} reps in ${mins} min`;
       // A workout with no reps is not logged; say so instead of dropping it silently.
       const none = this.repsDone() === 0;
       nothing.textContent = none ? 'No reps counted, so this workout will not be logged. Add them under Correct the reps to keep it.' : '';
@@ -590,9 +649,10 @@ export class Workout {
       skipRating.textContent = none ? 'Leave without logging' : 'Skip rating';
     };
     showStats();
-    speak(complete ? 'Workout complete. How hard was it?' : 'Workout ended. How hard was it?');
+    speak(`${this.roundsDone} of ${this.seq.rounds} rounds. How hard was it?`);
     this.showOverlay(
-      h('div', { class: 'ov-title small' }, complete ? 'Workout complete' : 'Workout ended'),
+      // Neutral: the numbers, not a verdict (DESIGN.md, voice).
+      h('div', { class: `ov-title small${complete ? ' done' : ''}` }, `${this.roundsDone} of ${this.seq.rounds} rounds`),
       stats,
       nothing,
       h(
@@ -617,13 +677,15 @@ export class Workout {
         ),
       ),
       h('div', { class: 'ov-next' }, 'How hard was it?'),
+      // One 1-6 scale with its two ends named (user choice); each number keeps its full label for screen readers.
       h(
         'div',
-        { class: 'rate-grid' },
+        { class: 'rate-grid', role: 'group', 'aria-label': 'How hard was it, 1 to 6' },
         DIFFICULTY_LABELS.map((label, i) =>
-          h('button', { type: 'button', class: 'btn rate', onclick: () => this.record(mins, i + 1) }, h('b', null, i + 1), h('small', null, label)),
+          h('button', { type: 'button', class: 'btn rate', 'aria-label': `${i + 1}, ${label}`, onclick: () => this.record(mins, i + 1) }, h('b', null, i + 1)),
         ),
       ),
+      h('div', { class: 'rate-scale', 'aria-hidden': 'true' }, h('span', null, DIFFICULTY_LABELS[0]), h('span', null, DIFFICULTY_LABELS[5])),
       h(
         'div',
         { class: 'ov-buttons' },
@@ -687,9 +749,22 @@ export class Workout {
     }
     this.paused = false;
     this.pauseLayer.hidden = true;
+    this.pauseBtn.disabled = false;
     clear(this.pauseLayer);
     clearTimeout(this.transitionTimeout);
+    const was = { phase: this.phase, left: this.timerMs };
     this.finish();
+    this.showUndo('Workout ended', () => {
+      if (was.phase === 'rest') {
+        this.phase = 'rest';
+        this.setTimer(was.left / 1000, () => this.nextRound());
+        this.renderRest();
+        this.updateHud();
+      } else {
+        // Back to the exercise that was on, from its start.
+        this.startIntro(this.stepIdx);
+      }
+    });
   }
 
   /* ---------- pause + quick edits ---------- */
@@ -724,6 +799,8 @@ export class Workout {
     const s = this.settings;
     const rows: HTMLElement[] = [];
     const row = (label: string, control: HTMLElement): void => {
+      // Name the stepper buttons after their row for screen readers ("Rounds: decrease").
+      control.querySelectorAll('.stepper-btn').forEach((b) => b.setAttribute('aria-label', `${label}: ${b.getAttribute('aria-label')}`));
       rows.push(h('div', { class: 'edit-row' }, h('span', { class: 'edit-label' }, label), control));
     };
 
@@ -753,25 +830,6 @@ export class Workout {
       }),
     );
     row('Rounds', stepper({ value: this.seq.rounds, min: this.round, max: 30, onChange: (v) => (this.seq.rounds = v) }));
-    row(
-      'Debug signal',
-      h(
-        'button',
-        {
-          type: 'button',
-          class: `btn toggle${s.debug ? ' on' : ''}`,
-          onclick: (e: Event) => {
-            s.debug = !s.debug;
-            saveSettings(s);
-            const b = e.currentTarget as HTMLElement;
-            b.classList.toggle('on', s.debug);
-            b.textContent = s.debug ? 'On' : 'Off';
-          },
-        },
-        s.debug ? 'On' : 'Off',
-      ),
-    );
-
     clear(this.pauseLayer);
     this.pauseLayer.append(
       h(
@@ -780,7 +838,8 @@ export class Workout {
         h('div', { class: 'ov-title' }, 'Paused'),
         h('div', { class: 'edit-list' }, ...rows),
         h('button', { type: 'button', class: 'btn primary big', onclick: () => this.setPaused(false) }, 'Resume'),
-        h('button', { type: 'button', class: 'btn big danger', onclick: () => this.endEarly() }, 'End workout'),
+        h('button', { type: 'button', class: 'btn big danger quiet', onclick: () => this.endEarly() }, 'End workout'),
+        h('p', { class: 'muted small keys' }, 'Keys: Space +1 · S skip · Esc pause · Enter start'),
       ),
     );
   }

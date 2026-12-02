@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dayOf, type HistoryEntry } from './history';
-import { achievements, bestDay, bestWeek, dayTotals, exerciseTotals, longestStreak, milestone, thisWeek, weekStart, weeklyTrend } from './stats';
+import { achievements, bestDay, bestWeek, daysThisWeek, dayTotals, exerciseTotals, longestStreak, longestWeekStreak, milestone, thisWeek, weekStart, weekStreak, weeklyTrend } from './stats';
 
 const DAY = 86400000;
 // Wednesday 2 December 2026, midday local time.
@@ -69,11 +69,11 @@ describe('stats', () => {
     const log = [entry(4, 200), entry(3, 200), entry(2, 200, { source: 'watch' }), entry(0, 50)];
     const byId = Object.fromEntries(achievements(log).map((a) => [a.id, a]));
     expect(byId.first.earnedAt).toBe(log[0].at);
-    expect(byId.streak3.earnedAt).toBe(log[2].at);
     expect(byId.reps500.earnedAt).toBe(log[2].at);
     expect(byId.watch.earnedAt).toBe(log[2].at);
-    expect(byId.streak7).toMatchObject({ value: 3, target: 7 });
-    expect(byId.streak7.earnedAt).toBeUndefined();
+    // Entries on Sat 28 Nov, Sun 29 (one week) and Mon 30, Wed 2 Dec (the next): at most 2 days a week.
+    expect(byId.goalweek).toMatchObject({ value: 2, target: 4 });
+    expect(byId.weeks2.earnedAt).toBeUndefined();
     expect(byId.reps1000).toMatchObject({ value: 650, target: 1000 });
     expect(byId.workouts10.value).toBe(4);
   });
@@ -92,5 +92,30 @@ describe('weeklyTrend', () => {
 
   it('has no change when the earlier weeks are empty', () => {
     expect(weeklyTrend([entry(5, 80)], wed)).toEqual({ recent: 20, previous: 0, change: null });
+  });
+});
+
+describe('weekly goal', () => {
+  // Wed 2 Dec 2026. Weeks start Monday: this week = 30 Nov (2 days ago) to 6 Dec.
+  it('counts training days in the current week', () => {
+    expect(daysThisWeek([entry(0), entry(1), entry(1), entry(5)], wed)).toBe(2);
+  });
+
+  it('counts weeks in a row at the goal, without punishing an unfinished week', () => {
+    // Weeks 1, 2 and 3 ago each have 4 training days (Mon, Tue, Thu, Sat); this week has 1.
+    const week = (ago: number): HistoryEntry[] => [0, 1, 3, 5].map((d) => entry(2 + 7 * ago - d));
+    const log = [...week(3), ...week(2), ...week(1), entry(0)];
+    expect(weekStreak(log, wed, 4)).toBe(3);
+    expect(weekStreak(log, wed, 5)).toBe(0);
+    // Reaching the goal this week extends the run (Mon, Tue and Wed so far, goal 3).
+    const more = [...log, entry(1), entry(2)];
+    expect(weekStreak(more, wed, 3)).toBe(4);
+  });
+
+  it('finds the longest run of goal weeks', () => {
+    const week = (ago: number): HistoryEntry[] => [0, 1, 3, 5].map((d) => entry(2 + 7 * ago - d));
+    const log = [...week(6), ...week(5), ...week(3), ...week(2), ...week(1)];
+    expect(longestWeekStreak(log, 4)?.weeks).toBe(3);
+    expect(longestWeekStreak([], 4)).toBeNull();
   });
 });

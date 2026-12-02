@@ -7,7 +7,6 @@ import { FIREBASE } from './firebaseConfig';
 import {
   DIFFICULTY_LABELS,
   EASY_RUN,
-  dayStreak,
   doneToday,
   loadHistory,
   removeHistory,
@@ -17,6 +16,7 @@ import {
   type HistoryEntry,
 } from './history';
 import { progressCards, type ProgressState } from './progress';
+import { daysThisWeek } from './stats';
 import { SyncClient, endpoints, localStateStore } from './sync';
 import { formatTime, loadSequences, loadSettings, saveSequences, saveSettings, uid, type Sequence } from './storage';
 import { icon } from './icons';
@@ -42,10 +42,14 @@ function toggle(label: string, get: () => boolean, set: (v: boolean) => void): H
     {
       type: 'button',
       class: `btn toggle${get() ? ' on' : ''}`,
+      role: 'switch',
+      'aria-checked': String(get()),
+      'aria-label': label,
       onclick: () => {
         set(!get());
         saveSettings(settings);
         btn.classList.toggle('on', get());
+        btn.setAttribute('aria-checked', String(get()));
         btn.textContent = get() ? 'On' : 'Off';
       },
     },
@@ -78,7 +82,7 @@ function slider(label: string, min: number, max: number, step: number, value: nu
 let showAllHistory = false;
 type Tab = 'train' | 'progress' | 'settings';
 let tab: Tab = 'train';
-const progressState: ProgressState = { monthOffset: 0, selectedDay: null, allAchievements: false };
+const progressState: ProgressState = { monthOffset: 0, selectedDay: null, allAchievements: false, recordsOpen: false };
 let editingId: string | null = null;
 let onSetupScreen = false;
 
@@ -104,6 +108,15 @@ function configForWatch(): unknown {
 
 let syncAgain = false;
 
+/** Sync errors in plain words; the raw message only with counting calibration (debug) on. */
+function syncProblem(e: unknown, raw: string): string {
+  const offline = (e instanceof DOMException && e.name === 'AbortError') || e instanceof TypeError || !navigator.onLine;
+  const plain = offline
+    ? 'No connection. The log is safe on this phone and syncs when you are back online.'
+    : 'Sync did not go through. The log is safe on this phone; it tries again next time the app opens.';
+  return settings.debug ? `${plain} (${raw})` : plain;
+}
+
 async function runSync(): Promise<void> {
   if (!sync?.linked) return;
   if (syncBusy) {
@@ -121,7 +134,7 @@ async function runSync(): Promise<void> {
     if (onSetupScreen && JSON.stringify(merged) !== before) renderSetup();
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    syncNote = `Sync failed: ${e instanceof DOMException && e.name === 'AbortError' ? 'no answer from the server' : msg}`;
+    syncNote = syncProblem(e, msg);
   } finally {
     syncBusy = false;
     const el = document.getElementById('sync-status');
@@ -183,7 +196,7 @@ function syncCard(): HTMLElement | null {
   const guarded = (fn: () => Promise<void>) => (): void => {
     void fn()
       .catch((e) => {
-        syncNote = e instanceof Error ? e.message : String(e);
+        syncNote = syncProblem(e, e instanceof Error ? e.message : String(e));
       })
       .then(() => {
         if (onSetupScreen) renderSetup();
@@ -342,7 +355,7 @@ function entryEditor(e: HistoryEntry): HTMLElement {
       'div',
       { class: 'field-row' },
       h('span', { class: 'label' }, 'Rounds done'),
-      stepper({ value: e.rounds, min: 0, max: 30, onChange: (v) => changeEntry(e, { rounds: v, plannedRounds: Math.max(e.plannedRounds, v) }) }),
+      stepper({ value: e.rounds, min: 0, max: 30, label: 'Rounds done', onChange: (v) => changeEntry(e, { rounds: v, plannedRounds: Math.max(e.plannedRounds, v) }) }),
     ),
     e.exercises?.length
       ? h(
@@ -358,6 +371,7 @@ function entryEditor(e: HistoryEntry): HTMLElement {
                 value: x.reps,
                 min: 0,
                 max: 999,
+                label: getExercise(x.exercise).name,
                 onChange: (v) => {
                   const exercises = (e.exercises ?? []).map((y, j) => (j === i ? { ...y, reps: v } : y));
                   changeEntry(e, { exercises, reps: exercises.reduce((a, b) => a + b.reps, 0) });
@@ -451,13 +465,16 @@ function todayHead(seq: Sequence): HTMLElement {
   const last = history[history.length - 1];
   const suggest = shouldSuggestRound(history, seq.id, seq.rounds) && settings.suggestionDismissedAt !== last?.id;
   const today = doneToday(history, now);
-  const streak = dayStreak(history, now);
   const date = new Date(now).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  // The headline is the session itself (DESIGN.md: no guilt framing); "Done today" only once it is true.
+  const recent = history.filter((e) => e.sequenceId === seq.id && e.minutes > 0).slice(-5);
+  const minutes = recent.length ? Math.round(recent.reduce((a, e) => a + e.minutes, 0) / recent.length) : 0;
+  const session = `${seq.rounds} ${seq.rounds === 1 ? 'round' : 'rounds'}${minutes ? `, about ${minutes} min` : ''}`;
   return h(
     'header',
     { class: 'today-head' },
-    h('span', { class: 'today-date' }, date, streak > 0 ? ` · ${streak}-day streak` : ''),
-    h('h1', { class: today ? 'done' : '' }, today ? 'Done today' : 'Not done today'),
+    h('span', { class: 'today-date' }, `${date}. This week: ${daysThisWeek(history, now)} of ${settings.weekGoal} days.`),
+    h('h1', { class: today ? 'done' : '' }, today ? 'Done today' : session),
     suggest &&
       h(
         'div',
@@ -528,10 +545,11 @@ function logCard(): HTMLElement {
 function renderSetup(): void {
   onSetupScreen = true;
   const seq = activeSequence();
-  const edit = (id: string): void => {
+  const edit = (id: string, onClose?: () => void): void => {
     onSetupScreen = false;
     renderEditor(root, sequences, settings, id, (activeId) => {
       settings.activeSequenceId = activeId;
+      onClose?.();
       saveSettings(settings);
       renderSetup();
       void runSync();
@@ -544,6 +562,7 @@ function renderSetup(): void {
       {
         type: 'button',
         class: `btn seg${settings.facing === value ? ' on' : ''}`,
+        'aria-pressed': String(settings.facing === value),
         onclick: () => {
           settings.facing = value;
           saveSettings(settings);
@@ -584,11 +603,6 @@ function renderSetup(): void {
     });
   };
 
-  /** Rough length from this sequence's recent workouts, if there are any. */
-  const recent = loadHistory()
-    .filter((e) => e.sequenceId === seq.id && e.minutes > 0)
-    .slice(-5);
-  const minutes = recent.length ? Math.round(recent.reduce((a, e) => a + e.minutes, 0) / recent.length) : 0;
   const onCount = seq.steps.filter((st) => st.enabled !== false).length;
 
   const train = (): (HTMLElement | null)[] => [
@@ -603,8 +617,8 @@ function renderSetup(): void {
     h(
       'div',
       { class: 'seq-line' },
-      h('b', null, seq.name),
-      h('span', null, `${onCount} of ${seq.steps.length} exercises${minutes ? ` · about ${minutes} min` : ''}`),
+      h('b', { title: seq.name }, seq.name),
+      h('span', null, `${onCount} of ${seq.steps.length} exercises`),
     ),
     h(
       'ul',
@@ -641,6 +655,7 @@ function renderSetup(): void {
             value: seq.rounds,
             min: 1,
             max: 30,
+            label: 'Rounds',
             onChange: (v) => {
               seq.rounds = v;
               saveSequences(sequences);
@@ -683,10 +698,16 @@ function renderSetup(): void {
                 const fresh: Sequence = { id: uid(), name: 'New sequence', steps: [], rounds: 3, restSec: 120 };
                 sequences.push(fresh);
                 saveSequences(sequences);
-                edit(fresh.id);
+                edit(fresh.id, () => {
+                  // Left empty: don't keep a blank "New sequence" in the list.
+                  if (fresh.steps.length > 0) return;
+                  sequences.splice(sequences.indexOf(fresh), 1);
+                  saveSequences(sequences);
+                  if (settings.activeSequenceId === fresh.id) settings.activeSequenceId = seq.id;
+                });
               },
             },
-            'New',
+            'New sequence',
           ),
         ),
       ),
@@ -694,7 +715,7 @@ function renderSetup(): void {
     h('p', { class: 'tip' }, 'Prop the phone 2–3 m away at hip height, so your whole body is in the picture, head to feet. Turn the volume up.'),
   ];
 
-  const progress = (): (HTMLElement | null)[] => [...progressCards(loadHistory(), Date.now(), progressState, renderSetup, historyRow), logCard()];
+  const progress = (): (HTMLElement | null)[] => [...progressCards(loadHistory(), Date.now(), progressState, renderSetup, historyRow, settings.weekGoal), logCard()];
 
   const settingsTab = (): (HTMLElement | null)[] => [
       h(
@@ -704,7 +725,32 @@ function renderSetup(): void {
         toggle('Mirror front camera', () => settings.mirror, (v) => (settings.mirror = v)),
         toggle('Voice announcements', () => settings.voice, (v) => (settings.voice = audioPrefs.voice = v)),
         toggle('Beeps', () => settings.beep, (v) => (settings.beep = audioPrefs.beep = v)),
-        toggle('Debug mode (live signal + thresholds)', () => settings.debug, (v) => (settings.debug = v)),
+        h(
+          'div',
+          { class: 'field-row' },
+          h('span', { class: 'label', id: 'goal-label' }, 'Training days a week'),
+          stepper({
+            value: settings.weekGoal,
+            min: 1,
+            max: 7,
+            label: 'Training days a week',
+            onChange: (v) => {
+              settings.weekGoal = v;
+              saveSettings(settings);
+            },
+          }),
+        ),
+        h('p', { class: 'muted small' }, 'A week counts towards your run when it reaches this many training days. Rest days never break it.'),
+      ),
+      h(
+        'details',
+        { class: 'adjust' },
+        h('summary', null, 'Advanced'),
+        h(
+          'div',
+          { class: 'adjust-body' },
+          toggle('Counting calibration (live signal and thresholds)', () => settings.debug, (v) => (settings.debug = v)),
+        ),
       ),
     syncCard(),
     h('p', { class: 'muted small' }, `Build ${__BUILD__}`),

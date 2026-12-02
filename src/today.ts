@@ -126,8 +126,7 @@ export function sessionDial(opts: DialOptions): HTMLElement {
   const crown = h(
     'button',
     { type: 'button', class: 'crown', disabled: !anyOn, 'aria-label': 'Start workout', 'aria-describedby': anyOn ? undefined : 'crown-why' },
-    'Start',
-    h('i', { 'aria-hidden': 'true' }),
+    h('span', { class: 'crown-knob', 'aria-hidden': 'true' }, 'Start'),
   );
 
   let started = false;

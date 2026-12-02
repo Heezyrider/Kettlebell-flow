@@ -28,6 +28,8 @@ export interface Settings {
   voice: boolean;
   beep: boolean;
   debug: boolean;
+  /** Training days a week the user aims for (1..7); weekly streaks count weeks that reach it. */
+  weekGoal: number;
   /** Per-exercise threshold overrides set in debug mode. */
   thresholds: Record<string, { lo: number; hi: number }>;
   /** Id of the last log entry when "Not now" was tapped on the add-a-round suggestion. */
@@ -110,6 +112,7 @@ export function loadSettings(): Settings {
     voice: true,
     beep: true,
     debug: false,
+    weekGoal: 4,
     thresholds: {},
   };
   return { ...defaults, ...(read<Partial<Settings>>(SET_KEY) ?? {}) };

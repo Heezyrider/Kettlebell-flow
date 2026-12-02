@@ -32,12 +32,15 @@ export function stepper(opts: {
   max: number;
   step?: number;
   format?: (v: number) => string;
+  /** What the stepper changes, for screen readers ("Rounds: decrease"). */
+  label?: string;
   onChange: (v: number) => void;
 }): HTMLElement {
   let value = opts.value;
   const step = opts.step ?? 1;
   const fmt = opts.format ?? String;
-  const out = h('span', { class: 'stepper-value' }, fmt(value));
+  const out = h('span', { class: 'stepper-value', 'aria-live': 'polite' }, fmt(value));
+  const name = (what: string): string => (opts.label ? `${opts.label}: ${what}` : what);
   const set = (v: number): void => {
     const next = Math.min(opts.max, Math.max(opts.min, Math.round(v / step) * step));
     if (next === value) return;
@@ -48,8 +51,8 @@ export function stepper(opts: {
   return h(
     'div',
     { class: 'stepper' },
-    h('button', { type: 'button', class: 'btn stepper-btn', 'aria-label': 'decrease', onclick: () => set(value - step) }, '−'),
+    h('button', { type: 'button', class: 'btn stepper-btn', 'aria-label': name('decrease'), onclick: () => set(value - step) }, '−'),
     out,
-    h('button', { type: 'button', class: 'btn stepper-btn', 'aria-label': 'increase', onclick: () => set(value + step) }, '+'),
+    h('button', { type: 'button', class: 'btn stepper-btn', 'aria-label': name('increase'), onclick: () => set(value + step) }, '+'),
   );
 }
