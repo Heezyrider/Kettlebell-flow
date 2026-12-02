@@ -769,16 +769,6 @@ h1 {
   gap: 0.5rem;
 }
 
-.fix-reps summary {
-  cursor: pointer;
-  color: var(--hand);
-  font-weight: 600;
-  padding: 0.6rem;
-  border: 1px solid var(--line);
-  border-radius: var(--r-2);
-  list-style: none;
-}
-
 .fix-reps summary::-webkit-details-marker {
   display: none;
 }
@@ -2451,6 +2441,54 @@ h2.ov-title {
   margin-block: -0.85rem;
 }
 
+/* Finish: the instrument again (rounds on the arc, reps in the middle); the rating is the one act. */
+.dial.finish {
+  width: min(56vw, 30vh);
+}
+
+.dial.finish .ov-count {
+  font-size: calc(min(56vw, 30vh) * 0.3);
+  color: var(--text);
+}
+
+.ov-kicker.done {
+  color: var(--lume);
+}
+
+h2.ov-question {
+  margin: 0.4rem 0 0;
+}
+
+.ov-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem 1.6rem;
+  margin-top: 0.4rem;
+}
+
+.fix-reps summary {
+  cursor: pointer;
+  border-radius: var(--r-2);
+  list-style: none;
+  border: 0;
+  padding: 0.85rem 0;
+  color: var(--muted);
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-align: center;
+}
+
+.btn.hand-edge {
+  border-color: var(--hand);
+}
+
+/* The caption tucks into the gauge's open bottom. */
+.dial.finish + .ov-sub {
+  margin-top: -1.6rem;
+}
+
 @media (orientation: landscape) and (max-height: 520px) {
   .workout {
     --dial-size: min(64vh, 46vw);
@@ -2518,7 +2556,7 @@ h2.ov-title {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-         screen uses: titles are centred or left, buttons run to the bottom. */
+             screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;

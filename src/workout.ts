@@ -30,6 +30,9 @@ const WARN_AFTER_MS = 1200;
 // Mirrors --text / --hand / --red in style.css (canvas needs resolved colours).
 const SKELETON = { ok: '#F1E7D2', hold: '#FF7C0D', lost: '#F14F43' };
 
+/** Idle time before an unattended workout pauses and lets go of the camera and screen. */
+const IDLE_MS = 10 * 60 * 1000;
+
 export class Workout {
   private seq: Sequence;
   private phase: Phase = 'loading';
@@ -133,6 +136,8 @@ export class Workout {
 
     this.interval = window.setInterval(() => this.tick(), 100);
     document.addEventListener('keydown', this.onKey);
+    document.addEventListener('pointerdown', this.onActivity, true);
+    document.addEventListener('keydown', this.onActivity, true);
     history.pushState({ kbWorkout: true }, '');
     window.addEventListener('popstate', this.onBack);
     void this.boot();
@@ -240,6 +245,8 @@ export class Workout {
     clearTimeout(this.transitionTimeout);
     document.removeEventListener('keydown', this.onKey);
     window.removeEventListener('popstate', this.onBack);
+    document.removeEventListener('pointerdown', this.onActivity, true);
+    document.removeEventListener('keydown', this.onActivity, true);
     if ((history.state as { kbWorkout?: boolean } | null)?.kbWorkout) history.back();
     this.stopFigure?.();
     stopSpeaking();
@@ -302,8 +309,38 @@ export class Workout {
     this.onTimer = null;
   }
 
+  /** Last tap, key or rep: an abandoned workout must not keep the camera and screen on. */
+  private lastActivity = performance.now();
+  private asleep = false;
+  private onActivity = (): void => {
+    this.lastActivity = performance.now();
+  };
+
+  /** After 10 idle minutes: counting pauses; paused or finished, the camera and the screen lock are let go. */
+  private checkIdle(now: number): void {
+    const idle = now - this.lastActivity;
+    if (idle < IDLE_MS || this.asleep || this.phase === 'loading') return;
+    if (this.phase === 'active' && !this.paused) this.setPaused(true);
+    if (this.paused || this.phase === 'finished') {
+      this.asleep = true;
+      this.engine.detecting = false;
+      this.engine.stopCamera();
+      this.wake.disable();
+    }
+  }
+
+  /** Back from an idle sleep: camera and screen lock again (when the camera was in use). */
+  private wakeUp(): void {
+    this.lastActivity = performance.now();
+    if (!this.asleep) return;
+    this.asleep = false;
+    void this.wake.enable();
+    if (!this.forceManual) void this.engine.startCamera(this.settings.facing).catch(() => {});
+  }
+
   private tick(): void {
     const now = performance.now();
+    this.checkIdle(now);
     const dt = now - this.lastTick;
     this.lastTick = now;
     if (this.paused || !this.onTimer) return;
@@ -495,6 +532,7 @@ export class Workout {
   /** One rep, from the camera or from the +1 button. */
   private addRep(): void {
     if (this.phase !== 'active' || this.paused) return;
+    this.lastActivity = performance.now();
     this.reps++;
     this.totalReps++;
     this.engine.flashUntil = performance.now() + 350;
@@ -631,7 +669,7 @@ export class Workout {
           },
           '+30 s',
         ),
-        h('button', { type: 'button', class: 'btn big', onclick: () => this.nextRound() }, 'Start now'),
+        h('button', { type: 'button', class: 'btn big hand-edge', onclick: () => this.nextRound() }, 'Start now'),
       ),
       h('button', { type: 'button', class: 'btn big danger quiet', onclick: () => this.finishWithUndo() }, 'End workout'),
     );
@@ -661,7 +699,7 @@ export class Workout {
     const skipRating = h('button', { type: 'button', class: 'btn big', onclick: () => this.record(mins) });
     const showStats = (): void => {
       const n = this.repsDone();
-      stats.textContent = `${n} ${n === 1 ? 'rep' : 'reps'} in ${mins < 1 ? 'under 1 min' : `${mins} min`}`;
+      stats.textContent = `${n === 1 ? 'rep' : 'reps'} in ${mins < 1 ? 'under 1 min' : `${mins} min`}`;
       // A workout with no reps is not logged; say so instead of dropping it silently.
       const none = this.repsDone() === 0;
       nothing.textContent = none ? 'No reps counted, so this workout will not be logged. Add them under Correct the reps to keep it.' : '';
@@ -673,11 +711,52 @@ export class Workout {
     if (announce) speak(ask);
     // Ended with an Undo on screen: ask only once the Undo window has passed.
     else window.setTimeout(() => this.phase === 'finished' && !this.recorded && speak(ask), 5000);
+    // The instrument again: one block per planned round, lit for the rounds done; the numeral is the reps.
+    const roundsDial = createGauge();
+    roundsDial.reps(this.roundsDone, this.seq.rounds);
+    const repsNum = h('div', { class: 'ov-count' });
+    const syncNum = (): void => {
+      repsNum.textContent = String(this.repsDone());
+    };
+    syncNum();
+    const link = (label: string, onclick: () => void, quiet = false): HTMLElement =>
+      h('button', { type: 'button', class: `btn link${quiet ? ' quiet-link' : ''}`, onclick }, label);
+    skipRating.className = 'btn link quiet-link';
     this.showOverlay(
       // Neutral: the numbers, not a verdict (DESIGN.md, voice).
-      h('div', { class: `ov-title small${complete ? ' done' : ''}` }, `${this.roundsDone} of ${this.seq.rounds} rounds`),
+      h('div', { class: `ov-kicker${complete ? ' done' : ''}` }, `${this.roundsDone} of ${this.seq.rounds} rounds`),
+      h('div', { class: 'dial finish' }, roundsDial.el, repsNum),
       stats,
       nothing,
+      h('h2', { class: 'ov-question' }, 'How hard was it?'),
+      // One 1-6 scale with its two ends named (user choice); each number keeps its full label for screen readers.
+      h(
+        'div',
+        { class: 'rate-grid', role: 'group', 'aria-label': 'How hard was it, 1 to 6' },
+        DIFFICULTY_LABELS.map((label, i) =>
+          h('button', { type: 'button', class: 'btn rate', 'aria-label': `${i + 1}, ${label}`, onclick: () => this.record(mins, i + 1) }, h('b', null, i + 1)),
+        ),
+      ),
+      h('div', { class: 'rate-scale', 'aria-hidden': 'true' }, h('span', null, DIFFICULTY_LABELS[0]), h('span', null, DIFFICULTY_LABELS[5])),
+      h(
+        'div',
+        { class: 'ov-links' },
+        link(
+          early ? `Resume round ${this.round}` : this.round < this.seq.rounds ? `Start round ${this.round + 1}` : 'One more round',
+          () => {
+            this.wakeUp();
+            if (early) {
+              // Ended mid-round: carry on where it stopped instead of skipping the round.
+              this.startIntro(this.stepIdx);
+              return;
+            }
+            // Ended during rest with rounds still planned: that next round is not "one more".
+            if (this.round >= this.seq.rounds) this.seq.rounds = this.round + 1;
+            this.nextRound();
+          },
+        ),
+        skipRating,
+      ),
       h(
         'details',
         { class: 'fix-reps' },
@@ -695,43 +774,11 @@ export class Workout {
               onChange: (v) => {
                 this.doneBy.set(exercise, v);
                 showStats();
+                syncNum();
               },
             }),
           ),
         ),
-      ),
-      h('div', { class: 'ov-question' }, 'How hard was it?'),
-      // One 1-6 scale with its two ends named (user choice); each number keeps its full label for screen readers.
-      h(
-        'div',
-        { class: 'rate-grid', role: 'group', 'aria-label': 'How hard was it, 1 to 6' },
-        DIFFICULTY_LABELS.map((label, i) =>
-          h('button', { type: 'button', class: 'btn rate', 'aria-label': `${i + 1}, ${label}`, onclick: () => this.record(mins, i + 1) }, h('b', null, i + 1)),
-        ),
-      ),
-      h('div', { class: 'rate-scale', 'aria-hidden': 'true' }, h('span', null, DIFFICULTY_LABELS[0]), h('span', null, DIFFICULTY_LABELS[5])),
-      h(
-        'div',
-        { class: 'ov-buttons' },
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'btn big',
-            onclick: () => {
-              if (early) {
-                // Ended mid-round: carry on where it stopped instead of skipping the round.
-                this.startIntro(this.stepIdx);
-                return;
-              }
-              // Ended during rest with rounds still planned: that next round is not "one more".
-              if (this.round >= this.seq.rounds) this.seq.rounds = this.round + 1;
-              this.nextRound();
-            },
-          },
-          early ? `Resume round ${this.round}` : this.round < this.seq.rounds ? `Start round ${this.round + 1}` : 'One more round',
-        ),
-        skipRating,
       ),
     );
   }
@@ -798,6 +845,7 @@ export class Workout {
 
   private setPaused(paused: boolean): void {
     if (this.phase === 'loading' || this.phase === 'finished') return;
+    if (!paused) this.wakeUp();
     this.paused = paused;
     this.pauseLayer.hidden = !paused;
     this.pauseBtn.disabled = paused;
@@ -859,7 +907,7 @@ export class Workout {
       row(`Next: ${getExercise(up.exercise).name}`, stepper({ value: up.reps, min: 1, max: 99, onChange: (v) => (up.reps = v) }));
     }
     row(
-      'Pause before each exercise',
+      'Countdown before each exercise',
       stepper({
         value: s.delaySec,
         min: 3,

@@ -198,7 +198,7 @@ export function weeklyTrend(log: HistoryEntry[], now: number, span = 4): { recen
 export interface PlanShape {
   rounds: number;
   restSec: number;
-  /** Pause before each exercise, seconds. */
+  /** Countdown before each exercise, seconds. */
   delaySec: number;
   /** Exercises in each round (skipped ones left out). */
   exercises: number;

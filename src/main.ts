@@ -828,7 +828,7 @@ function renderSetup(): void {
           setSubdial('rest', formatTime(v));
           refreshHeadline(seq);
         }),
-        slider('Pause before each exercise', 3, 10, 1, settings.delaySec, (v) => `${v} s`, (v) => {
+        slider('Countdown before each exercise', 3, 10, 1, settings.delaySec, (v) => `${v} s`, (v) => {
           settings.delaySec = v;
           saveSettings(settings);
           refreshHeadline(seq);
