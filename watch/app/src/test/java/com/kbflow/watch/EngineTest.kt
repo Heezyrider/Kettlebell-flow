@@ -56,9 +56,10 @@ class EngineTest {
     fun `rest counts down and starts the next round by itself`() {
         val e = engine()
         e.skip(); e.skip()
-        assertEquals(Phase.ROUND_DONE, e.phase)
+        // No tap: the end of a round goes straight into rest.
+        assertEquals(Phase.REST, e.phase)
         assertEquals(1, e.roundsDone)
-        e.rest()
+        assertEquals(roundDonePhrase(1), cues.said.last())
         e.addRest(30)
         e.run(89_000)
         assertEquals(Phase.REST, e.phase)
@@ -96,7 +97,7 @@ class EngineTest {
     @Test
     fun `the phrase list covers everything a workout says`() {
         val e = engine(rounds = 2)
-        e.skip(); e.skip(); e.rest(); e.nextRound(); e.skip(); e.skip()
+        e.skip(); e.skip(); e.nextRound(); e.skip(); e.skip()
         e.oneMoreRound(); e.finish()
         val known = workoutPhrases(steps, 2)
         assertEquals(emptyList<String>(), cues.said.filter { it !in known })

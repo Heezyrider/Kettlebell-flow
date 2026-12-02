@@ -2,7 +2,7 @@ package com.kbflow.watch
 
 import kotlin.math.max
 
-enum class Phase { INTRO, ACTIVE, TRANSITION, ROUND_DONE, REST, RATING }
+enum class Phase { INTRO, ACTIVE, TRANSITION, REST, RATING }
 
 /** Sounds, speech and haptics the engine asks for. */
 interface Cues {
@@ -16,9 +16,8 @@ interface Cues {
 fun introPhrase(round: Int, firstOfRound: Boolean, step: Step): String =
     (if (firstOfRound) "Round $round. " else "") + "${step.exercise.title}, ${step.reps} reps"
 
-fun roundDonePhrase(round: Int): String = "Round $round complete"
-
-const val REST_PHRASE = "Rest"
+/** One phrase, not two: a new phrase cuts off the one playing. */
+fun roundDonePhrase(round: Int): String = "Round $round complete. Rest."
 const val COMPLETE_PHRASE = "Workout complete. How hard was it?"
 const val ENDED_PHRASE = "Workout ended. How hard was it?"
 
@@ -30,7 +29,6 @@ fun workoutPhrases(steps: List<Step>, rounds: Int): List<String> {
         // One round beyond the plan covers "one more round".
         for (round in 1..rounds + 1) add(introPhrase(round, true, on[0]))
         on.drop(1).forEach { add(introPhrase(1, false, it)) }
-        add(REST_PHRASE)
         for (round in 1..rounds) add(roundDonePhrase(round))
         add(COMPLETE_PHRASE)
         add(ENDED_PHRASE)
@@ -40,8 +38,8 @@ fun workoutPhrases(steps: List<Step>, rounds: Int): List<String> {
 /**
  * The workout state machine, free of Android code so it can be unit-tested:
  *
- *   INTRO -> ACTIVE -> TRANSITION -> (INTRO ...) -> ROUND_DONE -> REST -> INTRO ...
- *                                                            \-> RATING
+ *   INTRO -> ACTIVE -> TRANSITION -> (INTRO ...) -> REST (starts by itself) -> INTRO ...
+ *                                                   \-> RATING (after the last round)
  *
  * Call [tick] regularly with the elapsed milliseconds. Reps arrive through
  * [addRep], whether from a tap or (later) from the motion sensors.
@@ -149,16 +147,11 @@ class WorkoutEngine(
         if (round >= rounds) {
             finish()
         } else {
-            phase = Phase.ROUND_DONE
+            // Rest starts by itself: the watch is on a wrist mid-workout, not in a hand (DESIGN.md, Keep).
+            phase = Phase.REST
+            setTimer(restSec * 1000L)
             cues.say(roundDonePhrase(round))
         }
-    }
-
-    fun rest() {
-        if (phase != Phase.ROUND_DONE) return
-        phase = Phase.REST
-        setTimer(restSec * 1000L)
-        cues.say(REST_PHRASE)
     }
 
     fun addRest(seconds: Int) {
@@ -168,7 +161,7 @@ class WorkoutEngine(
     }
 
     fun nextRound() {
-        if (phase != Phase.ROUND_DONE && phase != Phase.REST && phase != Phase.RATING) return
+        if (phase != Phase.REST && phase != Phase.RATING) return
         round++
         intro(0)
     }

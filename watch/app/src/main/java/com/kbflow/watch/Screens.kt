@@ -512,10 +512,8 @@ private fun WorkoutScreen(config: Config, coach: Coach, onFinish: (LogEntry?) ->
                 sensor = config.sensor && MOTION.containsKey(engine.step.exercise),
                 onRep = { act { engine.addRep() } }, onMenu = { act { engine.paused = true } },
             )
-            Phase.ROUND_DONE -> RoundDoneFace(engine.round, config.restSec,
-                onRest = { act { engine.rest() } }, onNext = { act { engine.nextRound() } }, onFinish = { act { engine.finish() } })
             Phase.REST -> RestFace(seconds, fraction, engine.round + 1, engine.rounds,
-                onMore = { act { engine.addRest(30) } }, onGo = { act { engine.nextRound() } })
+                onMore = { act { engine.addRest(30) } }, onGo = { act { engine.nextRound() } }, onFinish = { act { engine.finish() } })
             Phase.RATING -> RatingFace(engine.roundsDone, engine.rounds, engine.totalReps, onRate = { save(it) }, onSkip = { save(null) }, onMore = { act { engine.oneMoreRound() } })
         }
         if (engine.paused) {
@@ -570,17 +568,7 @@ private fun ActiveFace(step: Step, reps: Int, done: Boolean, position: String, s
 }
 
 @Composable
-private fun RoundDoneFace(round: Int, restSec: Int, onRest: () -> Unit, onNext: () -> Unit, onFinish: () -> Unit) {
-    Column(Modifier.fillMaxWidth(0.74f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Label("round $round done", size = 12.sp, color = Dash.orange)
-        Pill("Rest ${formatTime(restSec)}", Modifier.fillMaxWidth(), primary = true, onClick = onRest)
-        Pill("Next round", Modifier.fillMaxWidth(), onClick = onNext)
-        Pill("Finish", Modifier.fillMaxWidth(), danger = true, onClick = onFinish)
-    }
-}
-
-@Composable
-private fun RestFace(seconds: Int, fraction: Float, nextRound: Int, rounds: Int, onMore: () -> Unit, onGo: () -> Unit) {
+private fun RestFace(seconds: Int, fraction: Float, nextRound: Int, rounds: Int, onMore: () -> Unit, onGo: () -> Unit, onFinish: () -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         TimerGauge(fraction, Modifier.fillMaxSize())
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -591,6 +579,8 @@ private fun RestFace(seconds: Int, fraction: Float, nextRound: Int, rounds: Int,
                 Pill("+30s", height = 34.dp, onClick = onMore)
                 Pill("Go", primary = true, height = 34.dp, onClick = onGo)
             }
+            // Finish used to sit on the round-done screen, which is gone now that rest starts by itself.
+            Pill("Finish", Modifier.padding(top = 4.dp), danger = true, height = 30.dp, onClick = onFinish)
         }
     }
 }
