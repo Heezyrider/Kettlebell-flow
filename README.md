@@ -12,17 +12,17 @@ A mobile-first web app (PWA) that guides you through a kettlebell circuit while 
 
 ## Using it
 
-1. **Setup** – pick a sequence, rounds, rest length and the "next exercise" delay (3–10 s). Prop the phone 2–3 m away at about hip height so your whole body is in the picture.
-2. **Next-exercise overlay** – covers the camera and shows the exercise, target reps, an animation and a countdown; the exercise is announced by voice. You can change the reps right there.
+1. **Today** – the session is a dial: one bezel sector per exercise (tap a sector, or the exercise in the list below, to skip it today), sub-dials for rounds and rest. Press the **crown** on the dial's right edge to start. Rounds, rest, the pause before each exercise and the sequence itself are under *Rounds, rest and sequence*. Prop the phone 2–3 m away at about hip height so your whole body is in the picture.
+2. **Next-exercise overlay** – covers the camera and shows the exercise, target reps, a chronophotograph-style animation (faint ghost poses and the kettlebell's path) and a countdown; the exercise is announced by voice. You can change the reps right there.
 3. **Counting** – a big rep counter over the camera feed with a skeleton overlay, a beep per rep. If you are not fully in frame you get a "Step back — full body not visible" warning. Reaching the target moves on automatically.
 4. **Round complete** – *Rest* (countdown, then the next round starts by itself), *Start next round now* or *Finish*.
 5. Always on screen: **+1** (manual rep, also the space bar on a laptop), **Skip exercise**, **Pause / edit**. The pause screen holds the quick edits: reps of the current and the upcoming exercise, delay, rounds, debug mode.
 
-Exercises set to manual (✋) show a **Done** button instead of camera counting; you choose camera or manual per exercise in the sequence editor.
+Exercises set to *Tap* (manual) show a **Done** button instead of camera counting; you choose camera or manual per exercise in the sequence editor.
 
 **Pullovers** are the standing version: the bell starts behind the head, comes up and over, finishes at the chest and goes back. A rep counts when the bell reaches the chest.
 
-On the setup screen, tap an exercise in the list to skip it for the workout (tap again to bring it back).
+On the Today screen, tap an exercise (on the dial or in the list) to skip it for the workout; tap again to bring it back.
 
 **Halos** are counted when the bell has gone out to one side, behind your head, and reappears on the other side – in either direction. A tally under the counter shows how many started towards your left (L) and right (R); manual +1 taps are listed separately. For the next halo to register, bring the bell back in front of your face (centre) between circles.
 
@@ -49,6 +49,10 @@ The phone app and the Wear OS app in `watch/` can share one workout log through 
 Linking: on the phone tap **Turn on sync**; it shows a 6-digit code. On the watch choose **Link phone** and enter it. From then on both sync when opened and after each workout. The phone also publishes its current sequence (exercises, reps, skipped ones, rounds, rest, delay) and the watch adopts it.
 
 How it is kept private: each person's data lives under a long random id that only linked devices know; ids and link codes cannot be listed (see `firestore.rules`). There are no accounts; devices sign in anonymously. The API key is not a secret.
+
+## Design
+
+The visual system (a training chronograph: Tektur + Red Hat Mono, smoked-sapphire dials, one orange hand) is specified in `DESIGN.md` and shared with the watch. Product context is in `PRODUCT.md`.
 
 ## Development
 
@@ -126,8 +130,10 @@ src/exercises.ts    exercise catalogue and per-exercise signals (+ tests)
 src/pose.ts         camera, PoseLandmarker, skeleton drawing, wake lock
 src/workout.ts      workout state machine and screen
 src/editor.ts       sequence editor
-src/main.ts         setup screen
-src/figure.ts       animated stick-figure illustrations
+src/main.ts         tabs: Today, Progress, Settings
+src/today.ts        the Today session dial and crown-press start
+src/icons.ts        line icons
+src/figure.ts       animated exercise figures (chronophotograph)
 src/audio.ts        beeps and speech
 public/sw.js        offline cache
 ```

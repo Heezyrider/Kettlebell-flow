@@ -143,3 +143,25 @@ export function achievements(log: HistoryEntry[]): Achievement[] {
     return { id: def.id, name: def.name, target: def.target, value, earnedAt: sorted[lo - 1].at };
   });
 }
+
+/**
+ * "Am I getting stronger?": average weekly reps over the last `span` complete
+ * weeks against the `span` weeks before them. The current, unfinished week is
+ * left out. `change` is null when the earlier period has no reps.
+ */
+export function weeklyTrend(log: HistoryEntry[], now: number, span = 4): { recent: number; previous: number; change: number | null } {
+  const days = dayTotals(log);
+  const thisMonday = weekStart(dayOf(now));
+  const weekReps = (monday: number): number => {
+    let sum = 0;
+    for (let i = 0; i < 7; i++) sum += days.get(monday + i)?.reps ?? 0;
+    return sum;
+  };
+  let recent = 0;
+  let previous = 0;
+  for (let w = 1; w <= span; w++) recent += weekReps(thisMonday - 7 * w);
+  for (let w = span + 1; w <= 2 * span; w++) previous += weekReps(thisMonday - 7 * w);
+  recent = Math.round(recent / span);
+  previous = Math.round(previous / span);
+  return { recent, previous, change: previous > 0 ? Math.round(((recent - previous) / previous) * 100) : null };
+}

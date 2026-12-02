@@ -1426,7 +1426,7 @@ h1 {
 }
 .dial-cap {
   font-family: var(--font-text);
-  font-size: 10px;
+  font-size: 11px;
   fill: var(--muted);
   text-anchor: middle;
   letter-spacing: 0.02em;
@@ -1899,4 +1899,168 @@ h1 {
 }
 .ach-body small {
   color: var(--muted);
+}
+
+/* ---------- Progress: year bezel, records, marks (Kronograaf) ---------- */
+
+.year-wrap {
+  position: relative;
+  width: min(84vw, 22rem);
+  aspect-ratio: 1;
+  margin: 0.6rem auto 0.4rem;
+}
+.yd-day {
+  stroke: var(--line);
+  stroke-width: 0.9;
+}
+.yd-day.future {
+  opacity: 0.45;
+}
+.yd-day.on {
+  stroke: var(--text);
+  stroke-width: 1.3;
+}
+.yd-day.full {
+  stroke: var(--hand);
+}
+.yd-day.best {
+  stroke: var(--lume);
+  stroke-width: 2.2;
+}
+.yd-week {
+  stroke: var(--muted);
+  stroke-width: 2.6;
+}
+.yd-month {
+  font-family: var(--font-text);
+  font-size: 10px;
+  fill: var(--muted);
+  text-anchor: middle;
+}
+.yd-mark {
+  fill: var(--lume);
+}
+.yd-total {
+  font-family: var(--font-display);
+  font-size: 40px;
+  fill: var(--text);
+  text-anchor: middle;
+}
+.trend {
+  margin: 0;
+  font-size: var(--t-s);
+  line-height: 1.5;
+}
+.trend b {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.up {
+  color: var(--lume);
+}
+.down {
+  color: var(--red);
+}
+.rec-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 1rem;
+  align-items: baseline;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.rec-row:last-child {
+  border-bottom: 0;
+}
+.rec-row b {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--t-m);
+  font-variant-numeric: tabular-nums;
+}
+.rec-row small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.meter,
+.meter i {
+  border-radius: 0;
+}
+.meter {
+  height: 3px;
+}
+.meter.thin {
+  height: 2px;
+}
+.meter i {
+  background: var(--hand);
+}
+.ach {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 0.6rem 0;
+}
+.ach.earned {
+  background: none;
+}
+.ach-mark {
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--muted);
+}
+.ach.earned .ach-mark {
+  border-color: var(--lume);
+  background: var(--lume);
+}
+.cal-title {
+  font-family: var(--font-display);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.hist-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'date edit' 'main edit' 'rate edit' 'form form';
+  gap: 0.1rem 0.8rem;
+  align-items: center;
+}
+.hist-date {
+  grid-area: date;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.hist-date .icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  color: var(--muted);
+}
+.hist-main {
+  grid-area: main;
+  min-width: 0;
+}
+.hist-rate {
+  grid-area: rate;
+  font-size: 0.85rem;
+}
+.hist-row > .btn.icon {
+  grid-area: edit;
+  color: var(--muted);
+  border-color: var(--line);
+}
+.hist-edit {
+  grid-area: form;
+}
+.hist-rate.d1,
+.hist-rate.d2 {
+  color: var(--lume);
+}
+p,
+.trend {
+  text-wrap: pretty;
 }

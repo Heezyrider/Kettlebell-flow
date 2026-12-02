@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dayOf, type HistoryEntry } from './history';
-import { achievements, bestDay, bestWeek, dayTotals, exerciseTotals, longestStreak, milestone, thisWeek, weekStart } from './stats';
+import { achievements, bestDay, bestWeek, dayTotals, exerciseTotals, longestStreak, milestone, thisWeek, weekStart, weeklyTrend } from './stats';
 
 const DAY = 86400000;
 // Wednesday 2 December 2026, midday local time.
@@ -76,5 +76,21 @@ describe('stats', () => {
     expect(byId.streak7.earnedAt).toBeUndefined();
     expect(byId.reps1000).toMatchObject({ value: 650, target: 1000 });
     expect(byId.workouts10.value).toBe(4);
+  });
+});
+
+describe('weeklyTrend', () => {
+  it('compares the last four complete weeks with the four before, leaving out this week', () => {
+    // Wednesday: 2 days into this week. One workout per complete week.
+    const log = [
+      entry(0, 999), // this week: ignored
+      ...[1, 2, 3, 4].map((w) => entry(2 + 7 * w - 3, 120)), // last 4 weeks
+      ...[5, 6, 7, 8].map((w) => entry(2 + 7 * w - 3, 100)), // 4 weeks before
+    ];
+    expect(weeklyTrend(log, wed)).toEqual({ recent: 120, previous: 100, change: 20 });
+  });
+
+  it('has no change when the earlier weeks are empty', () => {
+    expect(weeklyTrend([entry(5, 80)], wed)).toEqual({ recent: 20, previous: 0, change: null });
   });
 });

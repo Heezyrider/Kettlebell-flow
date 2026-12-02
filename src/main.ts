@@ -19,6 +19,7 @@ import {
 import { progressCards, type ProgressState } from './progress';
 import { SyncClient, endpoints, localStateStore } from './sync';
 import { formatTime, loadSequences, loadSettings, saveSequences, saveSettings, uid, type Sequence } from './storage';
+import { icon } from './icons';
 import { sessionDial } from './today';
 import { Workout } from './workout';
 
@@ -422,7 +423,7 @@ function historyRow(e: HistoryEntry): HTMLElement {
   return h(
     'li',
     { class: 'hist-row' },
-    h('span', { class: 'hist-date' }, date, e.source === 'watch' ? ' ⌚' : ''),
+    h('span', { class: 'hist-date' }, date, e.source === 'watch' ? icon('watch', 'from the watch') : null),
     h('span', { class: 'hist-main' }, `${e.rounds}/${e.plannedRounds} rounds · ${e.reps} reps · ${e.minutes} min`),
     h('span', { class: `hist-rate${e.difficulty ? ` d${e.difficulty}` : ''}` }, e.difficulty ? `${e.difficulty}/6 ${DIFFICULTY_LABELS[e.difficulty - 1]}` : 'not rated'),
     h(
@@ -431,12 +432,13 @@ function historyRow(e: HistoryEntry): HTMLElement {
         type: 'button',
         class: 'btn icon',
         'aria-label': 'Edit entry',
+        'aria-expanded': String(editing),
         onclick: () => {
           editingId = editing ? null : e.id;
           renderSetup();
         },
       },
-      '✎',
+      icon('edit'),
     ),
     editing ? entryEditor(e) : null,
   );

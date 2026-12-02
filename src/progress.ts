@@ -1,4 +1,7 @@
-/** The Progress tab: totals, records, calendar, weekly bars, exercises and achievements. */
+/**
+ * The Progress tab (DESIGN.md): a year bezel with the trend in one sentence,
+ * then records, this week, the calendar, reps per exercise and marks.
+ */
 import { h } from './dom';
 import { getExercise } from './exercises';
 import { dayOf, dayStreak, doneToday, type HistoryEntry } from './history';
@@ -13,7 +16,10 @@ import {
   milestone,
   thisWeek,
   weekStart,
+  weekTotals,
+  weeklyTrend,
   type Achievement,
+  type DayTotal,
 } from './stats';
 
 export interface ProgressState {
@@ -35,20 +41,17 @@ function bar(fraction: number, cls = ''): HTMLElement {
   return h('div', { class: `meter ${cls}` }, fill);
 }
 
-function tile(value: string, label: string): HTMLElement {
-  return h('div', { class: 'tile' }, h('b', null, value), h('span', null, label));
+function recordRow(label: string, value: string, detail: string): HTMLElement {
+  return h('div', { class: 'rec-row' }, h('span', null, label), h('b', null, value), h('small', null, detail));
 }
 
-function record(label: string, value: string, detail: string): HTMLElement {
-  return h('div', { class: 'tile record' }, h('span', null, label), h('b', null, value), h('small', null, detail));
-}
-
+/** One achievement as an engraved mark: earned ones show their date, open ones their progress. */
 function achievementRow(a: Achievement): HTMLElement {
   const earned = a.earnedAt !== undefined;
   return h(
     'div',
     { class: `ach${earned ? ' earned' : ''}` },
-    h('span', { class: 'ach-mark' }, earned ? '★' : '☆'),
+    h('i', { class: 'ach-mark', 'aria-hidden': 'true' }),
     h(
       'div',
       { class: 'ach-body' },
@@ -58,6 +61,103 @@ function achievementRow(a: Achievement): HTMLElement {
         : [h('small', null, `${num(a.value)} / ${num(a.target)}`), bar(a.value / a.target, 'thin')],
     ),
   );
+}
+
+const SVG = 'http://www.w3.org/2000/svg';
+function sv<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, text?: string): SVGElementTagNameMap[K] {
+  const el = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+/**
+ * The year bezel: one tick per day of the calendar year (trained days raised,
+ * full workouts in orange, the best day in lume), an inner ring of weekly
+ * volume, month initials outside, marks for achievements earned this year, and
+ * the hand on today.
+ */
+function yearDial(log: HistoryEntry[], days: Map<number, DayTotal>, now: number, streak: number): HTMLElement {
+  const C = 150;
+  const TAU = Math.PI * 2;
+  const year = new Date(now).getFullYear();
+  const first = dayOf(new Date(year, 0, 1).getTime());
+  const length = dayOf(new Date(year + 1, 0, 1).getTime()) - first;
+  const today = dayOf(now);
+  const angle = (day: number): number => ((day - first + 0.5) / length) * TAU;
+  const at = (r: number, a: number): [number, number] => [C + r * Math.sin(a), C - r * Math.cos(a)];
+  const line = (r0: number, r1: number, a: number, cls: string): SVGLineElement => {
+    const [x0, y0] = at(r0, a);
+    const [x1, y1] = at(r1, a);
+    return sv('line', { x1: x0.toFixed(2), y1: y0.toFixed(2), x2: x1.toFixed(2), y2: y1.toFixed(2), class: cls });
+  };
+
+  const svg = sv('svg', { viewBox: '0 0 300 300', role: 'img' });
+  let yearReps = 0;
+  let trained = 0;
+  let best = { day: -1, reps: 0 };
+  for (let d = first; d < first + length; d++) {
+    const t = days.get(d);
+    if (t) {
+      yearReps += t.reps;
+      trained++;
+      if (t.reps > best.reps) best = { day: d, reps: t.reps };
+    }
+  }
+  for (let d = first; d < first + length; d++) {
+    const t = days.get(d);
+    const a = angle(d);
+    if (!t) svg.append(line(128, d > today ? 124 : 122, a, `yd-day${d > today ? ' future' : ''}`));
+    else svg.append(line(134, 116, a, `yd-day on${t.full ? ' full' : ''}${d === best.day ? ' best' : ''}`));
+  }
+
+  // Weekly volume: one radial bar per week, length = reps that week.
+  const weeks = weekTotals(log);
+  let top = 1;
+  for (const [monday, w] of weeks) if (monday + 6 >= first && monday < first + length) top = Math.max(top, w.reps);
+  for (let monday = weekStart(first); monday < first + length; monday += 7) {
+    const w = weeks.get(monday);
+    if (!w || monday > today) continue;
+    svg.append(line(96, 96 + (w.reps / top) * 16, angle(Math.max(first, monday) + 3), 'yd-week'));
+  }
+
+  // Month initials outside the bezel.
+  for (let m = 0; m < 12; m++) {
+    const d = dayOf(new Date(year, m, 1).getTime());
+    const [x, y] = at(143, angle(d) + (TAU / 12) * 0.5);
+    svg.append(sv('text', { x: x.toFixed(1), y: (y + 3.5).toFixed(1), class: 'yd-month' }, new Date(year, m, 1).toLocaleDateString(undefined, { month: 'narrow' })));
+  }
+
+  // Achievements earned this year, engraved as small marks just outside the ticks.
+  for (const a of achievements(log)) {
+    if (a.earnedAt === undefined) continue;
+    const d = dayOf(a.earnedAt);
+    if (d < first || d >= first + length) continue;
+    const [x, y] = at(137.5, angle(d));
+    svg.append(sv('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 1.9, class: 'yd-mark' }));
+  }
+
+  // Sub-dials and the year's total.
+  const sub = (cx: number, value: string, caption: string): void => {
+    svg.append(
+      sv('circle', { cx, cy: C, r: 28, class: 'subdial' }),
+      sv('text', { x: cx, y: C + 5, class: 'subdial-val' }, value),
+      sv('text', { x: cx, y: C + 18, class: 'dial-cap' }, caption),
+    );
+  };
+  sub(C - 54, String(trained), 'days');
+  sub(C + 54, String(streak), 'streak');
+  svg.append(
+    sv('text', { x: C, y: C + 66, class: 'yd-total' }, num(yearReps)),
+    sv('text', { x: C, y: C + 82, class: 'dial-cap' }, `reps in ${year}`),
+  );
+  const [hx, hy] = at(120, angle(today));
+  svg.append(sv('line', { x1: C, y1: C, x2: hx.toFixed(2), y2: hy.toFixed(2), class: 'dial-hand' }), sv('circle', { cx: C, cy: C, r: 5, class: 'dial-pin' }));
+  svg.setAttribute('aria-label', `${year}: ${num(yearReps)} reps on ${trained} days, ${streak}-day streak.`);
+
+  const dial = h('div', { class: 'sdial sapphire' });
+  dial.append(svg);
+  return h('div', { class: 'year-wrap' }, dial);
 }
 
 export function progressCards(
@@ -73,55 +173,45 @@ export function progressCards(
   const totalRounds = log.reduce((a, e) => a + e.rounds, 0);
   const cards: HTMLElement[] = [];
 
-  /* ---- all time ---- */
+  /* ---- year bezel + the trend in one sentence ---- */
+  const streak = dayStreak(log, now);
+  const trend = weeklyTrend(log, now);
+  cards.push(yearDial(log, days, now, streak));
+  cards.push(
+    h(
+      'p',
+      { class: 'trend' },
+      trend.recent === 0 && trend.previous === 0
+        ? 'Train for a few weeks and the trend shows here: your weekly reps against the month before.'
+        : trend.change === null
+          ? [h('b', null, num(trend.recent)), ' reps a week over the last four weeks.']
+          : [
+              h('b', null, num(trend.recent)),
+              ' reps a week over the last four weeks, ',
+              h('b', { class: trend.change >= 0 ? 'up' : 'down' }, `${trend.change >= 0 ? 'up' : 'down'} ${Math.abs(trend.change)}%`),
+              ` on the four before (${num(trend.previous)}).`,
+            ],
+    ),
+  );
+
+  /* ---- records and all-time ---- */
   const goal = milestone(totalReps);
-  cards.push(
-    h(
-      'section',
-      { class: 'card hero' },
-      h('span', { class: 'label' }, 'All time'),
-      h(
-        'div',
-        { class: 'field-row' },
-        h('div', null, h('div', { class: 'hero-number' }, num(totalReps)), h('div', { class: 'muted' }, 'reps')),
-        h('div', { class: 'hero-next' }, h('span', { class: 'label' }, 'next'), h('b', null, num(goal.next))),
-      ),
-      bar((totalReps - goal.previous) / (goal.next - goal.previous)),
-      h('span', { class: 'muted small' }, `${num(goal.next - totalReps)} to go · ${num(log.length)} workouts · ${num(totalRounds)} rounds`),
-    ),
-  );
-
-  /* ---- tiles ---- */
-  const week = thisWeek(log, now);
-  const rated = log.filter((e) => e.difficulty !== undefined).slice(-5);
-  const avg = rated.length ? (rated.reduce((a, e) => a + (e.difficulty as number), 0) / rated.length).toFixed(1) : '–';
-  cards.push(
-    h(
-      'div',
-      { class: 'tiles' },
-      tile(String(dayStreak(log, now)), 'day streak'),
-      tile(`${week.bars.filter((r) => r > 0).length}/7`, 'days this week'),
-      tile(avg, 'avg rating, last 5'),
-    ),
-  );
-
-  /* ---- records ---- */
   const bd = bestDay(log);
   const ls = longestStreak(log);
   const bw = bestWeek(log);
+  const rated = log.filter((e) => e.difficulty !== undefined).slice(-5);
+  const avg = rated.length ? (rated.reduce((a, e) => a + (e.difficulty as number), 0) / rated.length).toFixed(1) : '–';
   if (log.length) {
     cards.push(
       h(
         'section',
         { class: 'card' },
         h('span', { class: 'label' }, 'Records'),
-        h(
-          'div',
-          { class: 'tiles' },
-          record('Best day', bd ? num(bd.reps) : '–', bd ? shortDate(bd.day) : ''),
-          record('Longest streak', ls ? String(ls.days) : '–', ls ? `days · ${shortDate(ls.end)}` : ''),
-          record('Best week', bw ? num(bw.reps) : '–', bw ? `${shortDate(bw.start)} – ${shortDate(bw.start + 6)}` : ''),
-        ),
+        recordRow('All time', num(totalReps), `${num(log.length)} workouts · ${num(totalRounds)} rounds · ${num(goal.next - totalReps)} to ${num(goal.next)}`),
+        recordRow('Best day', bd ? num(bd.reps) : '–', bd ? shortDate(bd.day) : ''),
+        recordRow('Best week', bw ? num(bw.reps) : '–', bw ? `${shortDate(bw.start)} – ${shortDate(bw.start + 6)}` : ''),
+        recordRow('Longest streak', ls ? `${ls.days} d` : '–', ls ? `ended ${shortDate(ls.end)}` : ''),
+        recordRow('Effort', avg, 'average rating of the last 5, out of 6'),
       ),
     );
   }
@@ -196,7 +286,7 @@ export function progressCards(
         'div',
         { class: 'field-row' },
         h('span', null, h('b', null, 'Today'), ` · ${fmt(today, { weekday: 'long', day: 'numeric', month: 'short' })}`),
-        h('span', { class: `today${doneToday(log, now) ? ' done' : ''}` }, todayTotal ? `✓ ${num(todayTotal.reps)} reps` : 'nothing yet'),
+        h('span', { class: `today${doneToday(log, now) ? ' done' : ''}` }, todayTotal ? `${num(todayTotal.reps)} reps today` : 'nothing yet'),
       ),
       h(
         'div',
@@ -218,6 +308,7 @@ export function progressCards(
   );
 
   /* ---- this week ---- */
+  const week = thisWeek(log, now);
   const top = Math.max(1, ...week.bars);
   const change = week.lastWeekSoFar > 0 ? Math.round(((week.total - week.lastWeekSoFar) / week.lastWeekSoFar) * 100) : null;
   const lastWeek = [...Array(7).keys()].reduce((a, i) => a + (days.get(weekStart(today) - 7 + i)?.reps ?? 0), 0);
@@ -270,7 +361,7 @@ export function progressCards(
     h(
       'section',
       { class: 'card' },
-      h('span', { class: 'label' }, `Achievements ${earned.length} / ${all.length}`),
+      h('span', { class: 'label' }, `Marks ${earned.length} of ${all.length}`),
       state.allAchievements
         ? [...earned, ...open].map(achievementRow)
         : [
@@ -289,7 +380,7 @@ export function progressCards(
             rerender();
           },
         },
-        state.allAchievements ? 'Show fewer' : `All achievements (${all.length})`,
+        state.allAchievements ? 'Show fewer' : `All ${all.length} marks`,
       ),
     ),
   );
