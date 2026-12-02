@@ -35,6 +35,8 @@
 
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
   color-scheme: dark;
 }
 
@@ -184,12 +186,6 @@ body {
   font-size: 1.5rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-
-input[type='range'] {
-  width: 100%;
-  height: 44px;
-  accent-color: var(--hand);
 }
 
 .topbar {
@@ -761,14 +757,6 @@ h1 {
   color: var(--hand);
 }
 
-.fix-reps {
-  width: 100%;
-  max-width: 30rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
 .fix-reps summary::-webkit-details-marker {
   display: none;
 }
@@ -1264,10 +1252,6 @@ h1 {
   stroke-width: 2.6;
 }
 
-.yd-mark {
-  fill: var(--lume);
-}
-
 .yd-total {
   font-family: var(--font-display);
   font-size: 40px;
@@ -1546,15 +1530,6 @@ video.cam {
   stroke-width: 1.9;
 }
 
-.yd-day.now {
-  stroke: var(--hand);
-}
-
-.yd-day.best {
-  stroke-width: 2.2;
-  stroke: var(--lume);
-}
-
 .bar-track i {
   display: block;
   width: 100%;
@@ -1591,11 +1566,6 @@ video.cam {
   border-color: var(--text);
 }
 
-.cal-key.best {
-  background: none;
-  border-color: var(--lume);
-}
-
 .cal {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(0, 1.25fr);
@@ -1608,10 +1578,6 @@ video.cam {
 
 .records-fold .card:first-child {
   border-top: 0;
-}
-
-.cal-day.best {
-  box-shadow: inset 0 0 0 2px var(--lume);
 }
 
 .crown {
@@ -2467,19 +2433,6 @@ h2.ov-question {
   margin-top: 0.4rem;
 }
 
-.fix-reps summary {
-  cursor: pointer;
-  border-radius: var(--r-2);
-  list-style: none;
-  border: 0;
-  padding: 0.85rem 0;
-  color: var(--muted);
-  font-weight: 400;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  text-align: center;
-}
-
 .btn.hand-edge {
   border-color: var(--hand);
 }
@@ -2487,6 +2440,196 @@ h2.ov-question {
 /* The caption tucks into the gauge's open bottom. */
 .dial.finish + .ov-sub {
   margin-top: -1.6rem;
+}
+
+.rscale {
+  width: 100%;
+  max-width: 30rem;
+}
+
+.rs-keys {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  background: linear-gradient(var(--line), var(--line)) 0 46px / 100% 1px no-repeat;
+}
+
+.rs-key {
+  appearance: none;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  min-height: 64px;
+  padding: 0.3rem 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.rs-key b {
+  font: 700 var(--t-m) var(--font-display);
+  line-height: 1;
+  height: 1.5rem;
+}
+
+.rs-key i {
+  display: block;
+  width: 1.5px;
+  height: 14px;
+  margin-top: 7px;
+  background: var(--muted);
+}
+
+.rs-key:hover b,
+.rs-key:focus-visible b {
+  color: var(--text);
+}
+
+.rs-key:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+  border-radius: var(--r-1);
+}
+
+.rs-key.on b {
+  color: var(--text);
+}
+
+.rs-key.on i {
+  width: 3px;
+  height: 26px;
+  margin-top: 4px;
+  background: var(--hand);
+}
+
+.rs-ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+
+/* Finish: corrections fold out under a hairline row, like the fold-outs on Today. */
+.fix-reps {
+  width: 100%;
+  max-width: 30rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  margin-top: 0.4rem;
+}
+
+.fix-reps summary {
+  cursor: pointer;
+  border-radius: var(--r-2);
+  list-style: none;
+  border: 0;
+  text-underline-offset: 0.2em;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 52px;
+  padding: 0;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  text-align: left;
+}
+
+.fix-reps summary::after {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  rotate: 45deg;
+  translate: 0 -0.15rem;
+}
+
+.fix-reps[open] summary::after {
+  rotate: 225deg;
+  translate: 0 0.15rem;
+}
+
+.fix-body {
+  padding-bottom: 0.6rem;
+}
+
+input[type='range'] {
+  width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 44px;
+  background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, var(--hand) 0 1.5px, transparent 1.5px calc((100% - 1.5px) / var(--ticks, 10))) center / 100% 10px no-repeat;
+  accent-color: auto;
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  height: 44px;
+  background: none;
+}
+
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 6px;
+  height: 30px;
+  margin-top: 7px;
+  border-radius: 3px;
+  background: var(--text);
+  box-shadow: 0 0 0 3px var(--case);
+}
+
+input[type='range']::-moz-range-track {
+  background: none;
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 6px;
+  height: 30px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--text);
+}
+
+.yd-day.now {
+  stroke: var(--lume);
+}
+
+.yd-day.best {
+  stroke-width: 2.2;
+  stroke: var(--hand);
+}
+
+.yd-mark {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 0.8;
+}
+
+.cal-key.best {
+  background: none;
+  border-color: var(--hand);
+}
+
+.cal-day.best {
+  box-shadow: inset 0 0 0 2px var(--hand);
+}
+
+/* Ring names printed into the rings at twelve, faint, knocking out the ticks behind them. */
+.yd-legend {
+  font: 700 7.5px var(--font-display);
+  letter-spacing: 0.2em;
+  fill: var(--text);
+  fill-opacity: 0.4;
+  stroke: var(--case);
+  stroke-width: 3px;
+  paint-order: stroke;
+  text-anchor: middle;
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
@@ -2556,7 +2699,7 @@ h2.ov-question {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-             screen uses: titles are centred or left, buttons run to the bottom. */
+               screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -2679,6 +2822,62 @@ h2.ov-question {
   .workout[data-phase='rest'] .undo,
   .workout[data-phase='finished'] .undo {
     right: 0.6rem;
+  }
+
+  .tabbar {
+    left: auto;
+    top: 0;
+    bottom: 0;
+    width: 112px;
+    flex-direction: column;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+    padding: var(--safe-t) var(--safe-r) var(--safe-b) 0;
+  }
+
+  .tab {
+    border-top: 0;
+    border-left: 3px solid transparent;
+  }
+
+  .tab.on {
+    border-left-color: var(--hand);
+  }
+
+  .screen {
+    max-width: none;
+    padding: calc(0.8rem + var(--safe-t)) calc(140px + var(--safe-r)) calc(1rem + var(--safe-b)) calc(1.6rem + var(--safe-l));
+  }
+
+  .toast {
+    bottom: calc(1rem + var(--safe-b));
+    right: calc(128px + var(--safe-r));
+  }
+
+  /* Today: the dial on the left, the session and the list beside it. */
+  .screen.tab-train {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 5.5rem;
+    align-items: start;
+  }
+
+  .screen.tab-train > .dial-block {
+    grid-column: 1;
+    grid-row: 1 / span 20;
+    position: sticky;
+    top: 0.8rem;
+    margin: 0;
+  }
+
+  .screen.tab-train > :not(.dial-block) {
+    grid-column: 2;
+  }
+
+  .screen.tab-train .dial-wrap {
+    width: min(340px, calc(100vh - 2rem));
+    margin: 0;
+    translate: 0 0;
   }
 }
 

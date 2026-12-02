@@ -132,6 +132,21 @@ function yearDial(log: HistoryEntry[], days: Map<number, DayTotal>, now: number,
     svg.append(sv('text', { x: x.toFixed(1), y: (y + 3.5).toFixed(1), class: 'yd-month' }, new Date(year, m, 1).toLocaleDateString(undefined, { month: 'narrow' })));
   }
 
+  // What each ring is, printed faintly into the ring at twelve like a watch face (user choice).
+  const defs = sv('defs', {});
+  svg.append(defs);
+  const ringLabel = (r: number, text: string, id: string): void => {
+    const [x0, y0] = at(r, -0.4);
+    const [x1, y1] = at(r, 0.4);
+    defs.append(sv('path', { id, d: `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}` }));
+    const t = sv('text', { class: 'yd-legend', 'aria-hidden': 'true' });
+    t.append(sv('textPath', { href: `#${id}`, startOffset: '50%' }, text));
+    svg.append(t);
+  };
+  ringLabel(143, 'MONTHS', 'yd-l-months');
+  ringLabel(122.5, 'DAYS', 'yd-l-days');
+  ringLabel(101.5, 'WEEKS', 'yd-l-weeks');
+
   // Achievements earned this year, engraved as small marks just outside the ticks.
   for (const a of achievements(log, goal)) {
     if (a.earnedAt === undefined) continue;

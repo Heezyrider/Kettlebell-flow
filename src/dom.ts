@@ -113,3 +113,33 @@ export function undoToast(text: string, undo: () => void, done: () => void = () 
   undoBtn.focus({ preventScroll: true });
   toastTimer = window.setTimeout(commitToast, 5000);
 }
+
+/**
+ * The 1-6 effort scale as an engraved ruler (user choice D): six numbers over a hairline with a notch
+ * each; the chosen one gets the orange hand. Each column is a full-height button (48px+).
+ */
+export function ratingScale(labels: readonly string[], selected: number | undefined, onPick: (n: number) => void, question = 'How hard was it'): HTMLElement {
+  return h(
+    'div',
+    { class: 'rscale', role: 'group', 'aria-label': `${question}, 1 to ${labels.length}` },
+    h(
+      'div',
+      { class: 'rs-keys' },
+      labels.map((label, i) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            class: `rs-key${selected === i + 1 ? ' on' : ''}`,
+            'aria-label': `${i + 1}, ${label}`,
+            'aria-pressed': String(selected === i + 1),
+            onclick: () => onPick(i + 1),
+          },
+          h('b', null, i + 1),
+          h('i', { 'aria-hidden': 'true' }),
+        ),
+      ),
+    ),
+    h('div', { class: 'rs-ends', 'aria-hidden': 'true' }, h('span', null, labels[0]), h('span', null, labels[labels.length - 1])),
+  );
+}

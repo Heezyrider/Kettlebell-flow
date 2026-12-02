@@ -7,7 +7,7 @@
  * The camera stays on the whole time; overlays simply cover it.
  */
 import { doneBeep, goBeep, repBeep, speak, stopSpeaking, tickBeep, unlockAudio } from './audio';
-import { clear, h, stepper } from './dom';
+import { clear, h, stepper, ratingScale } from './dom';
 import { getExercise, type Detector, type ExerciseDef, type Landmark } from './exercises';
 import { createFigure } from './figure';
 import { icon } from './icons';
@@ -704,7 +704,7 @@ export class Workout {
       const none = this.repsDone() === 0;
       nothing.textContent = none ? 'No reps counted, so this workout will not be logged. Add them under Correct the reps to keep it.' : '';
       nothing.hidden = !none;
-      skipRating.textContent = none ? 'Leave without logging' : 'Save without rating';
+      skipRating.textContent = none ? 'Leave without logging' : 'Skip rating';
     };
     showStats();
     const ask = `${this.roundsDone} of ${this.seq.rounds} rounds. How hard was it?`;
@@ -719,9 +719,7 @@ export class Workout {
       repsNum.textContent = String(this.repsDone());
     };
     syncNum();
-    const link = (label: string, onclick: () => void, quiet = false): HTMLElement =>
-      h('button', { type: 'button', class: `btn link${quiet ? ' quiet-link' : ''}`, onclick }, label);
-    skipRating.className = 'btn link quiet-link';
+    const button = (label: string, onclick: () => void): HTMLElement => h('button', { type: 'button', class: 'btn big hand-edge', onclick }, label);
     this.showOverlay(
       // Neutral: the numbers, not a verdict (DESIGN.md, voice).
       h('div', { class: `ov-kicker${complete ? ' done' : ''}` }, `${this.roundsDone} of ${this.seq.rounds} rounds`),
@@ -730,18 +728,11 @@ export class Workout {
       nothing,
       h('h2', { class: 'ov-question' }, 'How hard was it?'),
       // One 1-6 scale with its two ends named (user choice); each number keeps its full label for screen readers.
+      ratingScale(DIFFICULTY_LABELS, undefined, (n) => this.record(mins, n)),
       h(
         'div',
-        { class: 'rate-grid', role: 'group', 'aria-label': 'How hard was it, 1 to 6' },
-        DIFFICULTY_LABELS.map((label, i) =>
-          h('button', { type: 'button', class: 'btn rate', 'aria-label': `${i + 1}, ${label}`, onclick: () => this.record(mins, i + 1) }, h('b', null, i + 1)),
-        ),
-      ),
-      h('div', { class: 'rate-scale', 'aria-hidden': 'true' }, h('span', null, DIFFICULTY_LABELS[0]), h('span', null, DIFFICULTY_LABELS[5])),
-      h(
-        'div',
-        { class: 'ov-links' },
-        link(
+        { class: 'ov-buttons' },
+        button(
           early ? `Resume round ${this.round}` : this.round < this.seq.rounds ? `Start round ${this.round + 1}` : 'One more round',
           () => {
             this.wakeUp();
@@ -761,6 +752,7 @@ export class Workout {
         'details',
         { class: 'fix-reps' },
         h('summary', null, 'Correct the reps'),
+        h('div', { class: 'fix-body' },
         this.exerciseTotals().map(({ exercise }) =>
           h(
             'div',
@@ -778,6 +770,7 @@ export class Workout {
               },
             }),
           ),
+        ),
         ),
       ),
     );
@@ -930,7 +923,6 @@ export class Workout {
         h('div', { class: 'edit-list' }, ...rows),
         h('button', { type: 'button', class: 'btn primary big', onclick: () => this.setPaused(false) }, 'Resume'),
         h('button', { type: 'button', class: 'btn big danger quiet', onclick: () => this.endEarly() }, 'End workout'),
-        h('p', { class: 'muted small keys' }, 'Keys: Space +1, S skip, U undo, Esc pause, Enter start now'),
       ),
     );
   }

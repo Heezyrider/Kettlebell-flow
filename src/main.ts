@@ -1,6 +1,6 @@
 import './style.css';
 import { audioPrefs } from './audio';
-import { clear, commitToast, confirmButton, h, stepper, undoToast } from './dom';
+import { clear, commitToast, confirmButton, h, ratingScale, stepper, undoToast } from './dom';
 import { renderEditor } from './editor';
 import { getExercise } from './exercises';
 import { FIREBASE } from './firebaseConfig';
@@ -70,6 +70,7 @@ function slider(label: string, min: number, max: number, step: number, value: nu
       max,
       step,
       value,
+      style: `--ticks: ${Math.round((max - min) / step)}`,
       oninput: (e: Event) => {
         const v = Number((e.target as HTMLInputElement).value);
         out.textContent = fmt(v);
@@ -368,18 +369,7 @@ function entryEditor(e: HistoryEntry): HTMLElement {
     'div',
     { class: 'hist-edit' },
     h('span', { class: 'label' }, 'How hard was it?'),
-    h(
-      'div',
-      { class: 'rate-row' },
-      DIFFICULTY_LABELS.map((label, i) =>
-        h(
-          'button',
-          { type: 'button', class: `btn rate-mini${e.difficulty === i + 1 ? ' on' : ''}`, title: label, 'aria-label': `${i + 1}, ${label}`, 'aria-pressed': String(e.difficulty === i + 1), onclick: () => changeEntry(e, { difficulty: i + 1 }) },
-          i + 1,
-        ),
-      ),
-    ),
-    h('div', { class: 'rate-scale', 'aria-hidden': 'true' }, h('span', null, DIFFICULTY_LABELS[0]), h('span', null, DIFFICULTY_LABELS[5])),
+    ratingScale(DIFFICULTY_LABELS, e.difficulty, (n) => changeEntry(e, { difficulty: n })),
     h(
       'div',
       { class: 'field-row' },
@@ -914,7 +904,7 @@ function renderSetup(): void {
           h('p', null, h('b', null, 'Today. '), 'Press START on the dial to begin. Tap an exercise, in the list or on the dial, to skip it in the next workout only; tap its number to change the reps. Edit sequence turns an exercise off for good.'),
           h('p', null, h('b', null, 'During a workout. '), 'A red frame means the camera cannot see all of you. Rest starts by itself after each round. Skip, End workout and deleting a workout can be undone for 5 seconds.'),
           h('p', null, h('b', null, 'Progress. '), 'A week counts when it reaches your training days a week; rest days never break your run of weeks.'),
-          h('p', null, h('b', null, 'Keys. '), 'Space +1, S skip, U undo, Esc pause, Enter start now.'),
+          h('p', { class: 'keys' }, h('b', null, 'Keys. '), 'Space +1, S skip, U undo, Esc pause, Enter start now.'),
         ),
       ),
       h(
