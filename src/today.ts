@@ -69,7 +69,8 @@ export function sessionDial(opts: DialOptions): HTMLElement {
     const sector = s('path', {
       d: arc(132, a0, a1),
       class: `sector${step.enabled ? '' : ' off'}`,
-      tabindex: 0,
+      // One tab stop for the whole bezel; arrow keys move between sectors.
+      tabindex: i === 0 ? 0 : -1,
       role: 'button',
       'aria-pressed': String(step.enabled),
       'aria-label': label,
@@ -79,6 +80,13 @@ export function sessionDial(opts: DialOptions): HTMLElement {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         toggle();
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
+        const next = sectors[(i + step + sectors.length) % sectors.length];
+        sector.setAttribute('tabindex', '-1');
+        next.setAttribute('tabindex', '0');
+        next.focus();
       }
     });
     // Reps printed on the bezel itself, like a tachymeter scale.
@@ -90,15 +98,15 @@ export function sessionDial(opts: DialOptions): HTMLElement {
   });
 
   // Sub-dials at nine and three o'clock.
-  const subdial = (cx: number, value: string, caption: string): void => {
+  const subdial = (cx: number, value: string, caption: string, key: string): void => {
     svg.append(
       s('circle', { cx, cy: C, r: 30, class: 'subdial' }),
-      s('text', { x: cx, y: C + 5, class: 'subdial-val' }, value),
+      s('text', { x: cx, y: C + 5, class: 'subdial-val', 'data-subdial': key }, value),
       s('text', { x: cx, y: C + 19, class: 'dial-cap' }, caption),
     );
   };
-  subdial(C - 58, String(opts.rounds), 'rounds');
-  subdial(C + 58, opts.rest, 'rest');
+  subdial(C - 58, String(opts.rounds), 'rounds', 'rounds');
+  subdial(C + 58, opts.rest, 'rest', 'rest');
 
   // Reps in one round, at six o'clock.
   const perRound = opts.steps.reduce((sum, st) => sum + (st.enabled ? st.reps : 0), 0);
@@ -117,7 +125,7 @@ export function sessionDial(opts: DialOptions): HTMLElement {
   const anyOn = opts.steps.some((st) => st.enabled);
   const crown = h(
     'button',
-    { type: 'button', class: 'crown', disabled: !anyOn, 'aria-label': 'Start workout' },
+    { type: 'button', class: 'crown', disabled: !anyOn, 'aria-label': 'Start workout', 'aria-describedby': anyOn ? undefined : 'crown-why' },
     'Start',
     h('i', { 'aria-hidden': 'true' }),
   );
@@ -150,5 +158,17 @@ export function sessionDial(opts: DialOptions): HTMLElement {
     setTimeout(opts.onStart, 160 + lit.length * 40 + 220);
   });
 
-  return h('div', { class: 'dial-wrap' }, dial, crown);
+  // The crown comes first in the DOM so it is the first tab stop; CSS places it on the dial's edge.
+  return h(
+    'div',
+    { class: 'dial-block' },
+    h('div', { class: 'dial-wrap' }, crown, dial),
+    anyOn ? null : h('p', { class: 'crown-why', id: 'crown-why' }, 'Every exercise is skipped. Turn one on to start.'),
+  );
+}
+
+/** Updates a sub-dial in place (the fold-out's steppers change rounds and rest without a re-render). */
+export function setSubdial(key: 'rounds' | 'rest', value: string): void {
+  const el = document.querySelector(`[data-subdial="${key}"]`);
+  if (el) el.textContent = value;
 }

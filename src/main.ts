@@ -20,7 +20,7 @@ import { progressCards, type ProgressState } from './progress';
 import { SyncClient, endpoints, localStateStore } from './sync';
 import { formatTime, loadSequences, loadSettings, saveSequences, saveSettings, uid, type Sequence } from './storage';
 import { icon } from './icons';
-import { sessionDial } from './today';
+import { sessionDial, setSubdial } from './today';
 import { Workout } from './workout';
 
 const root = document.getElementById('app') as HTMLElement;
@@ -644,12 +644,14 @@ function renderSetup(): void {
             onChange: (v) => {
               seq.rounds = v;
               saveSequences(sequences);
+              setSubdial('rounds', String(v));
             },
           }),
         ),
         slider('Rest between rounds', 30, 300, 15, seq.restSec, formatTime, (v) => {
           seq.restSec = v;
           saveSequences(sequences);
+          setSubdial('rest', formatTime(v));
         }),
         slider('Pause before each exercise', 3, 10, 1, settings.delaySec, (v) => `${v} s`, (v) => {
           settings.delaySec = v;

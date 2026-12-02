@@ -15,8 +15,8 @@ A mobile-first web app (PWA) that guides you through a kettlebell circuit while 
 1. **Today** – the session is a dial: one bezel sector per exercise (tap a sector, or the exercise in the list below, to skip it today), sub-dials for rounds and rest. Press the **crown** on the dial's right edge to start. Rounds, rest, the pause before each exercise and the sequence itself are under *Rounds, rest and sequence*. Prop the phone 2–3 m away at about hip height so your whole body is in the picture.
 2. **Next-exercise overlay** – covers the camera and shows the exercise, target reps, a chronophotograph-style animation (faint ghost poses and the kettlebell's path) and a countdown; the exercise is announced by voice. You can change the reps right there.
 3. **Counting** – a big rep counter over the camera feed with a skeleton overlay, a beep per rep. If you are not fully in frame you get a "Step back — full body not visible" warning. Reaching the target moves on automatically.
-4. **Round complete** – *Rest* (countdown, then the next round starts by itself), *Start next round now* or *Finish*.
-5. Always on screen: **+1** (manual rep, also the space bar on a laptop), **Skip exercise**, **Pause / edit**. The pause screen holds the quick edits: reps of the current and the upcoming exercise, delay, rounds, debug mode.
+4. **Round complete** – rest starts by itself, with a countdown; the next round starts when it runs out. The rest screen also has *+30 s*, *Start now* and *Finish*.
+5. Always on screen: **Skip exercise** (far left; *Undo* for 5 seconds after), **Pause / edit** and **+1** (manual rep, also the space bar on a laptop). The pause screen holds the quick edits: reps of the current and the upcoming exercise, delay, rounds, debug mode.
 
 Exercises set to *Tap* (manual) show a **Done** button instead of camera counting; you choose camera or manual per exercise in the sequence editor.
 

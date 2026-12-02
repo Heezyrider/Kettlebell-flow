@@ -2064,3 +2064,148 @@ p,
 .trend {
   text-wrap: pretty;
 }
+
+/* ---------- floor fixes (critique F6, F7, F8) ---------- */
+
+/* The camera is the sensor, not the picture: dim it so the numeral sits on near-black. */
+video.cam {
+  opacity: 0.18;
+}
+.stage {
+  background: var(--deep);
+}
+/* Tracking state as a frame round the whole screen, readable from 3 m. */
+.workout::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border: 0 solid transparent;
+}
+.workout[data-track]::before {
+  border-width: 12px;
+}
+.workout[data-track='ok']::before {
+  border-color: var(--lume);
+}
+.workout[data-track='hold']::before {
+  border-color: var(--hand);
+}
+.workout[data-track='lost']::before {
+  border-color: var(--red);
+}
+.mode-tag {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--t-l);
+  padding: 0.2rem 0.8rem;
+  bottom: calc(112px + var(--safe-b));
+}
+.warn {
+  bottom: calc(176px + var(--safe-b));
+}
+.reps-target {
+  font-size: max(var(--t-l), calc(var(--dial) * 0.08));
+}
+.undo {
+  position: absolute;
+  left: 0.6rem;
+  right: 0.6rem;
+  bottom: calc(112px + var(--safe-b));
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0.4rem 0.4rem 1rem;
+  background: var(--dial);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  font-weight: 600;
+}
+.undo .btn {
+  color: var(--hand);
+  border-color: var(--hand);
+  min-height: 48px;
+}
+/* Reduced motion keeps the counted-rep colour flash, without the scale. */
+@media (prefers-reduced-motion: reduce) {
+  .reps-now.pulse {
+    animation: rep-flash-still var(--d-state) linear;
+  }
+  @keyframes rep-flash-still {
+    0% {
+      color: var(--flash);
+    }
+  }
+}
+
+/* ---------- Today fixes (critique F2, F3, F9, F11) ---------- */
+
+/* At rest the bezel is quiet; orange belongs to the crown, the hand and the wind-up. */
+.sector {
+  stroke: oklch(0.4 0.018 60);
+}
+.sector.off {
+  stroke: var(--line);
+  opacity: 0.45;
+}
+.sector-num {
+  fill: var(--text);
+}
+.sector-num.off {
+  fill: var(--muted);
+}
+.sdial.winding .sector {
+  stroke: oklch(0.4 0.018 60);
+}
+.sdial.winding .sector.off {
+  stroke: var(--line);
+}
+.sdial.winding .sector.lit {
+  stroke: var(--hand);
+}
+.sdial.winding .sector-num {
+  fill: var(--text);
+}
+.sdial.winding .sector-num.lit {
+  fill: var(--case);
+}
+/* Keyboard focus: the focused sector turns cream, distinct from every state colour. */
+.sector:focus-visible,
+.sector.off:focus-visible {
+  outline: none;
+  stroke: var(--text);
+  opacity: 1;
+}
+.dial-wrap {
+  translate: -1.7rem 0;
+}
+.crown {
+  font: 700 var(--t-s) var(--font-text);
+  translate: 0 -2.4rem;
+}
+.crown i {
+  width: 2rem;
+  height: 4.4rem;
+}
+.crown-why {
+  margin: 0;
+  text-align: center;
+  color: var(--hand);
+  font-weight: 600;
+}
+.seq-line b {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* Rest numerals sized from the gauge so four glyphs sit inside the arc (critique F18). */
+.dial .ov-count.rest {
+  font-size: calc(min(76vw, 44vh) * 0.25);
+}

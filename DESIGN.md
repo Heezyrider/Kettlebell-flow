@@ -17,9 +17,9 @@ Read this before changing any screen on the phone (`src/`) or the watch (`watch/
 
 | Screen | Model |
 |---|---|
-| **Today** (was Train) | The session *is* a dial. Bezel sectors = today's exercises (tap a sector to skip it for today). Sub-dials show rounds and rest. **Start is the crown** on the dial's right edge. Editing the sequence, rounds and rest sits behind one "Muuda / Edit" control, not on the first screen. |
+| **Today** (was Train) | The session *is* a dial. Bezel sectors = today's exercises (tap a sector to skip it for today), drawn quiet at rest; they light orange only in the crown-press wind-up. Sub-dials show rounds and rest and update live. **Start is the crown** on the dial's right edge, the strongest element on the screen and the first tab stop; when every exercise is skipped it is disabled with a one-line reason. Editing the sequence, rounds and rest sits behind one "Muuda / Edit" control, not on the first screen. |
 | **Next exercise** | Exercise name, target reps and the **chronophotograph figure** (see Figure). Countdown on the dial's bezel. |
-| **Counting** | Flat, near-black, one huge numeral and the rep gauge. Tracking state is shown by colour and a short label, readable at 3 m. +1, Skip and Pause stay at the bottom. |
+| **Counting** | Near-black: the camera is the sensor, not the picture, so the video is dimmed to 18% and the skeleton draws on top. One huge numeral and the rep gauge. Tracking state is a 12px frame round the whole screen (lume / orange / red) plus a `--t-l` label, readable at 3 m. Skip (far left, with a 5 s Undo), Pause and +1 stay at the bottom. |
 | **Rest** | The dial counts down. Next round starts by itself. |
 | **Progress** | A **year bezel**: 365 ticks, trained days raised, the current week marked by the hand. "Am I getting stronger" is weekly volume shown as a hand position. No grid of number tiles. The log stays as a list underneath. |
 | **Watch** | The same dial at 450 px. Same tokens, same fonts, same figure (simplified). |
@@ -161,9 +161,9 @@ Estonian glossary:
 - Bottom tab bar with three tabs; Back and Close where users expect them.
 - The +1 button (also the space bar) stays the largest target on the counting screen, bottom right.
 - Skip and Pause/edit are always on screen during a workout.
-- Voice announcements and beeps, auto-advance, the rest countdown that starts the next round by itself.
+- Voice announcements and beeps, auto-advance. When a round ends, rest starts by itself (no tap) and the next round starts when it runs out; "Start now", "+30 s" and "Finish" sit on the rest screen.
 - The skeleton-colour semantics (measuring / get into position / not tracking / counted), with recoloured tokens.
-- Touch targets of at least 48px, visible focus rings (`--hand`, 3px), and WCAG AA contrast for all text.
+- Touch targets of at least 48px, visible focus rings (`--hand`, 3px; a focused bezel sector turns `--text`), and WCAG AA contrast for all text.
 
 ## Never
 

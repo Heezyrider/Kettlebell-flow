@@ -1,8 +1,8 @@
 /**
  * Workout screen: the state machine that walks through a sequence, plus its UI.
  *
- *   loading -> intro -> active -> (intro -> active)* -> roundDone -> rest -> intro ...
- *                                                                \-> finished
+ *   loading -> intro -> active -> (intro -> active)* -> rest (starts by itself) -> intro ...
+ *                                                       \-> finished (after the last round)
  *
  * The camera stays on the whole time; overlays simply cover it.
  */
@@ -17,7 +17,7 @@ import { PoseEngine, WakeLock } from './pose';
 import { RepCounter } from './repCounter';
 import { clamp, formatTime, saveSettings, uid, type Sequence, type Settings, type Step } from './storage';
 
-type Phase = 'loading' | 'intro' | 'active' | 'transition' | 'roundDone' | 'rest' | 'finished';
+type Phase = 'loading' | 'intro' | 'active' | 'transition' | 'rest' | 'finished';
 
 /** Body must be missing this long mid-set before the warning appears. */
 const WARN_AFTER_MS = 1200;
@@ -73,6 +73,9 @@ export class Workout {
   private tallyEl = h('div', { class: 'tally', hidden: true });
   private tally: Record<string, number> = {};
   private warn = h('div', { class: 'warn', hidden: true, role: 'alert' });
+  /** "Skipped Rows · Undo", shown for a few seconds after Skip. */
+  private undoEl = h('div', { class: 'undo', hidden: true, role: 'status' });
+  private undoTimeout = 0;
   private debugEl = h('div', { class: 'debug', hidden: true });
   private debugUpdate: ((raw: number | null) => void) | null = null;
   private timerEl: HTMLElement | null = null;
@@ -118,7 +121,8 @@ export class Workout {
       this.debugEl,
       this.overlay,
       this.pauseLayer,
-      h('div', { class: 'bar' }, this.pauseBtn, this.skipBtn, this.doneBtn, this.plusBtn),
+      this.undoEl,
+      h('div', { class: 'bar' }, this.skipBtn, this.pauseBtn, this.doneBtn, this.plusBtn),
     );
     clear(root);
     root.append(this.el);
@@ -285,6 +289,7 @@ export class Workout {
     // No pose inference behind the overlay: saves battery and keeps the countdown smooth.
     this.engine.detecting = false;
     this.engine.clearCanvas();
+    delete this.el.dataset.track;
     this.updateHud();
     this.renderIntro();
     const ex = this.exercise;
@@ -421,6 +426,8 @@ export class Workout {
     this.engine.skeletonColor = SKELETON[state];
     if (state === this.track) return;
     this.track = state;
+    // A coloured frame round the whole screen: readable from 3 m (DESIGN.md).
+    this.el.dataset.track = state;
     this.modeTag.textContent = state === 'ok' ? 'In position' : state === 'hold' ? 'Get into position' : 'Not tracking';
     this.modeTag.className = `mode-tag ${state}`;
   }
@@ -452,8 +459,43 @@ export class Workout {
 
   private skip(): void {
     if (this.phase !== 'active' && this.phase !== 'intro') return;
+    const undo = { round: this.round, roundsDone: this.roundsDone, idx: this.stepIdx, reps: this.reps, exercise: this.step.exercise, name: this.exercise.name };
     this.clearTimer();
     this.advance();
+    // Skipping the very last exercise ends the workout; there is nothing to undo into.
+    if ((this.phase as Phase) !== 'finished') this.offerUndo(undo);
+  }
+
+  /** Brings a skipped exercise back, from the start, with its partial reps taken off the log. */
+  private offerUndo(u: { round: number; roundsDone: number; idx: number; reps: number; exercise: string; name: string }): void {
+    clearTimeout(this.undoTimeout);
+    const hide = (): void => {
+      this.undoEl.hidden = true;
+      clear(this.undoEl);
+    };
+    clear(this.undoEl);
+    this.undoEl.append(
+      h('span', null, `Skipped ${u.name}`),
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn',
+          onclick: () => {
+            hide();
+            this.clearTimer();
+            this.doneBy.set(u.exercise, Math.max(0, (this.doneBy.get(u.exercise) ?? 0) - u.reps));
+            this.totalReps -= u.reps;
+            this.round = u.round;
+            this.roundsDone = u.roundsDone;
+            this.startIntro(u.idx);
+          },
+        },
+        'Undo',
+      ),
+    );
+    this.undoEl.hidden = false;
+    this.undoTimeout = window.setTimeout(hide, 5000);
   }
 
   private advance(): void {
@@ -474,20 +516,9 @@ export class Workout {
       this.finish();
       return;
     }
-    this.phase = 'roundDone';
-    this.updateHud();
-    speak(`Round ${this.round} complete`);
-    this.renderRoundDone();
-  }
-
-  private renderRoundDone(): void {
-    this.showOverlay(
-      h('div', { class: 'ov-kicker' }, `${this.seq.rounds - this.round} to go`),
-      h('div', { class: 'ov-title' }, `Round ${this.round} complete`),
-      h('button', { type: 'button', class: 'btn primary big', onclick: () => this.startRest() }, `Rest ${formatTime(this.seq.restSec)}`),
-      h('button', { type: 'button', class: 'btn big', onclick: () => this.nextRound() }, 'Start next round now'),
-      h('button', { type: 'button', class: 'btn big danger', onclick: () => this.finish() }, 'Finish'),
-    );
+    // Rest starts by itself: the phone is across the room (DESIGN.md, Keep).
+    speak(`Round ${this.round} complete. Rest ${formatTime(this.seq.restSec)}.`);
+    this.startRest();
   }
 
   private startRest(): void {
@@ -502,7 +533,7 @@ export class Workout {
     const restDial = createGauge();
     const first = this.seq.steps[0];
     this.showOverlay(
-      h('div', { class: 'ov-kicker' }, `Rest before round ${this.round + 1}/${this.seq.rounds}`),
+      h('div', { class: 'ov-kicker' }, `Round ${this.round} done. Rest before round ${this.round + 1} of ${this.seq.rounds}.`),
       h('div', { class: 'dial' }, restDial.el, timer),
       h('p', { class: 'ov-next' }, `Next: ${getExercise(first.exercise).name} × ${first.reps}`),
       h(
@@ -531,7 +562,7 @@ export class Workout {
   }
 
   private nextRound(): void {
-    if (this.phase !== 'roundDone' && this.phase !== 'rest' && this.phase !== 'finished') return;
+    if (this.phase !== 'rest' && this.phase !== 'finished') return;
     this.clearTimer();
     this.round++;
     this.startIntro(0);
@@ -663,9 +694,8 @@ export class Workout {
       const left = this.timerMs;
       this.timerMs = Math.min(left, this.settings.delaySec * 1000);
       this.renderIntro();
-    } else if (this.phase === 'roundDone' || this.phase === 'rest') {
+    } else if (this.phase === 'rest') {
       if (this.round >= this.seq.rounds) this.finish();
-      else if (this.phase === 'roundDone') this.renderRoundDone();
       else this.renderRest();
     } else if (this.phase === 'active') {
       if (this.reps >= this.step.reps) this.completeStep();
