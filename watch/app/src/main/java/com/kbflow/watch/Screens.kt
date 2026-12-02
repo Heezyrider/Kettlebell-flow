@@ -56,7 +56,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-private enum class Screen { HOME, WORKOUT, LINK, ENTRY, REC }
+private enum class Screen { HOME, WORKOUT, LINK, CODE, ENTRY, REC }
 
 @Composable
 fun App(store: Store, coach: Coach) {
@@ -133,6 +133,7 @@ fun App(store: Store, coach: Coach) {
                     screen = Screen.LINK
                 },
                 onSync = runSync,
+                onShowCode = { screen = Screen.CODE },
                 onRecord = { screen = Screen.REC },
             )
 
@@ -161,6 +162,12 @@ fun App(store: Store, coach: Coach) {
                 onBack = { screen = Screen.HOME },
             )
 
+            Screen.CODE -> if (client != null) {
+                CodeFace(client) { screen = Screen.HOME }
+            } else {
+                LaunchedEffect(Unit) { screen = Screen.HOME }
+            }
+
             Screen.REC -> if (client != null) {
                 RecScreen(store, client, coach) { screen = Screen.HOME }
             } else {
@@ -188,6 +195,28 @@ fun App(store: Store, coach: Coach) {
                 }
             }
         }
+    }
+}
+
+/** Shows a code for a new phone's "Join with a code": it then gets this watch's whole log. */
+@Composable
+private fun CodeFace(client: SyncClient, onBack: () -> Unit) {
+    var code by remember { mutableStateOf<String?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val c = withContext(Dispatchers.IO) { runCatching { client.createCode() }.getOrNull() }
+        if (c == null) failed = true else code = c
+    }
+    BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Label("on the phone: Join with a code", size = 9.sp, maxLines = 2)
+        when {
+            failed -> Label("no connection, try again", size = 10.sp, color = Dash.orange)
+            code == null -> Label("…", size = 12.sp)
+            else -> Digits(code ?: "", 22.sp, color = Dash.orange)
+        }
+        Label("valid 10 minutes", size = 9.sp)
+        Pill("Done", Modifier.padding(top = 8.dp).fillMaxWidth(), height = 34.dp, onClick = onBack)
     }
 }
 
@@ -262,6 +291,7 @@ private fun HomeScreen(
     onEntry: (String) -> Unit,
     onLink: () -> Unit,
     onSync: () -> Unit,
+    onShowCode: () -> Unit,
     onRecord: () -> Unit,
 ) {
     val now = System.currentTimeMillis()
@@ -365,6 +395,8 @@ private fun HomeScreen(
                 item { Pill("Link phone", Modifier.fillMaxWidth(), onClick = onLink) }
             } else {
                 item { Pill(syncStatus, Modifier.fillMaxWidth(), height = 34.dp, onClick = onSync) }
+                // A new phone joins this watch's log with this code (the old phone may be gone).
+                item { Pill("Link a new phone", Modifier.fillMaxWidth(), height = 34.dp, onClick = onShowCode) }
             }
         }
         if (syncStatus != null) {

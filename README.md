@@ -47,7 +47,7 @@ The phone app and the Wear OS app in `watch/` can share one workout log through 
 4. **Project settings → General → Your apps → Web app (`</>`)**, register it and note the `apiKey` and `projectId`.
 5. Put those two values in `src/firebaseConfig.ts` (phone) and in `FirebaseConfig` in `watch/app/src/main/java/com/kbflow/watch/Sync.kt` (watch), then push.
 
-Linking: on the phone tap **Turn on sync**; it shows a 6-digit code. On the watch choose **Link phone** and enter it. From then on both sync when opened and after each workout. The phone also publishes its current sequence (exercises, reps, skipped ones, rounds, rest, delay) and the watch adopts it.
+Linking: on the phone tap **Turn on sync**; it shows a 6-digit code. On the watch choose **Link phone** and enter it. **New phone:** on the watch choose **Link a new phone**; it shows a code. On the new phone open Settings, tap **Join with a code** (turn sync off first if you already turned it on there) and enter it: the phone joins the same log and gets all of it back. From then on both sync when opened and after each workout. The phone also publishes its current sequence (exercises, reps, skipped ones, rounds, rest, delay) and the watch adopts it.
 
 How it is kept private: each person's data lives under a long random id that only linked devices know; ids and link codes cannot be listed (see `firestore.rules`). There are no accounts; devices sign in anonymously. The API key is not a secret.
 

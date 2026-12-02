@@ -6,6 +6,8 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.security.SecureRandom
+import java.util.Locale
 
 /**
  * Firebase project used for syncing with the phone app. Leave both empty to
@@ -161,6 +163,24 @@ class SyncClient(private val prefs: SharedPreferences) {
     }
 
     /* ---------- linking ---------- */
+
+    /**
+     * A 6-digit code, valid ten minutes, that a phone can enter under "Join with a code" to join
+     * this watch's space. This is how a new phone gets the whole log back when the old one is gone.
+     * Null when the watch is not linked.
+     */
+    fun createCode(): String? {
+        val space = prefs.getString("space", null) ?: return null
+        val random = SecureRandom()
+        repeat(8) {
+            val code = String.format(Locale.ROOT, "%06d", random.nextInt(1_000_000))
+            val existing = getDoc("pair/$code")
+            if (existing != null && (num(existing, "expires") ?: 0) > System.currentTimeMillis()) return@repeat
+            setDoc("pair/$code", JSONObject().put("space", sv(space)).put("expires", iv(System.currentTimeMillis() + 10 * 60 * 1000)))
+            return code
+        }
+        return null
+    }
 
     /** Joins the phone's space using the 6-digit code it shows. False for a wrong or expired code. */
     fun join(code: String): Boolean {
