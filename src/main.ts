@@ -197,16 +197,35 @@ function syncStatusText(): string {
 function syncCard(): HTMLElement | null {
   if (!sync) return null;
   const client = sync;
-  const guarded = (fn: () => Promise<void>) => (): void => {
+  // Sync actions take seconds: the button says so and can't be pressed twice; an old message is cleared first.
+  const guarded = (fn: () => Promise<void>, busyText = 'Working…') => (e: Event): void => {
+    const btn = e.currentTarget as HTMLButtonElement;
+    if (btn.disabled) return;
+    btn.disabled = true;
+    btn.textContent = busyText;
+    syncNote = '';
     void fn()
-      .catch((e) => {
-        syncNote = syncProblem(e, e instanceof Error ? e.message : String(e));
+      .catch((err) => {
+        syncNote = syncProblem(err, err instanceof Error ? err.message : String(err));
       })
       .then(() => {
         if (onSetupScreen) renderSetup();
       });
   };
-  const codeInput = h('input', { class: 'input', type: 'text', inputMode: 'numeric', maxLength: 6, placeholder: '6-digit code', 'aria-label': 'Link code' });
+  const codeInput = h('input', {
+    class: 'input',
+    type: 'text',
+    inputMode: 'numeric',
+    maxLength: 6,
+    placeholder: '6-digit code',
+    'aria-label': 'Link code',
+    // Join only with a whole code.
+    oninput: (e: Event) => {
+      const ok = /^\d{6}$/.test((e.target as HTMLInputElement).value.trim());
+      const btn = (e.target as HTMLElement).parentElement?.querySelector<HTMLButtonElement>('.join-btn');
+      if (btn) btn.disabled = !ok;
+    },
+  });
 
   return h(
     'section',
@@ -239,7 +258,7 @@ function syncCard(): HTMLElement | null {
           h(
             'div',
             { class: 'add-row' },
-            h('button', { type: 'button', class: 'btn primary', onclick: guarded(runSync) }, 'Sync now'),
+            h('button', { type: 'button', class: 'btn primary', onclick: guarded(runSync, 'Syncing…') }, 'Sync now'),
             h(
               'button',
               {
@@ -270,7 +289,7 @@ function syncCard(): HTMLElement | null {
                 await runSync();
                 linkCode = await client.createCode();
                 watchLinkCode();
-              }),
+              }, 'Turning on…'),
             },
             'Turn on sync',
           ),
@@ -282,11 +301,12 @@ function syncCard(): HTMLElement | null {
               'button',
               {
                 type: 'button',
-                class: 'btn',
+                class: 'btn join-btn',
+                disabled: true,
                 onclick: guarded(async () => {
                   syncNote = (await client.join(codeInput.value)) ? '' : 'That code is wrong or has expired. Make a new one on the other device and try again.';
                   await runSync();
-                }),
+                }, 'Joining…'),
               },
               'Join with a code',
             ),
@@ -472,7 +492,7 @@ function historyRow(e: HistoryEntry): HTMLElement {
     'li',
     { class: 'hist-row' },
     h('span', { class: 'hist-date' }, date, e.source === 'watch' ? icon('watch', 'from the watch') : null),
-    h('span', { class: 'hist-main' }, `${e.rounds}/${e.plannedRounds} rounds · ${e.reps} reps · ${e.minutes} min`),
+    h('span', { class: 'hist-main' }, `${e.rounds} of ${e.plannedRounds} rounds, ${e.reps} reps, ${e.minutes} min`),
     h('span', { class: `hist-rate${e.difficulty ? ` d${e.difficulty}` : ''}` }, e.difficulty ? `${e.difficulty}/6 ${DIFFICULTY_LABELS[e.difficulty - 1]}` : 'not rated'),
     h(
       'button',
@@ -597,8 +617,11 @@ function renderSetup(): void {
   const seq = activeSequence();
   const edit = (id: string, onClose?: () => void): void => {
     onSetupScreen = false;
+    // Skips point at step positions: keep them unless the exercises or their order changed.
+    const shape = (): string => JSON.stringify((sequences.find((x) => x.id === id)?.steps ?? []).map((st) => st.exercise));
+    const before = shape();
     renderEditor(root, sequences, settings, id, (activeId) => {
-      clearSkips();
+      if (activeId !== id || shape() !== before) clearSkips();
       settings.activeSequenceId = activeId;
       onClose?.();
       saveSettings(settings);
@@ -643,13 +666,25 @@ function renderSetup(): void {
   const skips = loadSkips(seq.id);
   const shown = seq.steps.map((st, i) => ({ st, i })).filter(({ st }) => st.enabled !== false);
   const offForGood = seq.steps.length - shown.length;
-  const toggleStep = (i: number, from: 'list' | 'dial'): void => {
+  const toggleStep = (i: number, from: 'list' | 'dial', viaKeyboard: boolean): void => {
     if (skips.has(i)) skips.delete(i);
     else skips.add(i);
     saveSkips(seq.id, skips);
     renderSetup();
-    // Keep keyboard focus on what was just toggled.
-    document.querySelector<HTMLElement | SVGElement>(from === 'list' ? `.ex-pick[data-step="${i}"]` : `.sector[data-step="${i}"]`)?.focus();
+    // Keep keyboard focus on what was just toggled; after a tap, focus nothing (no focus box on touch).
+    if (viaKeyboard) document.querySelector<HTMLElement | SVGElement>(from === 'list' ? `.ex-pick[data-step="${i}"]` : `.sector[data-step="${i}"]`)?.focus();
+  };
+
+  /** Reps typed straight into the Today list are saved to the sequence, so they stay for next time. */
+  const setReps = (i: number, raw: string): void => {
+    const v = Math.round(Number(raw));
+    if (!Number.isFinite(v) || v < 1) {
+      renderSetup();
+      return;
+    }
+    seq.steps[i].reps = Math.min(99, v);
+    saveSequences(sequences);
+    renderSetup();
   };
 
   const startWorkout = (): void => {
@@ -671,7 +706,7 @@ function renderSetup(): void {
       steps: shown.map(({ st, i }) => ({ name: getExercise(st.exercise).name, reps: st.reps, enabled: !skips.has(i), index: i })),
       rounds: seq.rounds,
       rest: formatTime(seq.restSec),
-      onToggle: (i) => toggleStep(i, 'dial'),
+      onToggle: (i, viaKeyboard) => toggleStep(i, 'dial', viaKeyboard),
       onStart: startWorkout,
     }),
     h(
@@ -688,18 +723,43 @@ function renderSetup(): void {
         const on = !skips.has(i);
         return h(
           'li',
-          null,
+          { class: `ex-item${on ? '' : ' off'}` },
+          // Tap the number to type new reps; Enter or leaving the field saves them to the sequence.
+          h('input', {
+            class: 'ex-reps',
+            type: 'text',
+            inputMode: 'numeric',
+            pattern: '[0-9]*',
+            maxLength: 2,
+            value: String(st.reps),
+            'aria-label': `${ex.name} reps`,
+            onfocus: (e: Event) => (e.target as HTMLInputElement).select(),
+            onkeydown: (e: KeyboardEvent) => {
+              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+              if (e.key === 'Escape') {
+                (e.target as HTMLInputElement).value = String(st.reps);
+                (e.target as HTMLInputElement).blur();
+              }
+            },
+            onchange: (e: Event) => setReps(i, (e.target as HTMLInputElement).value),
+          }),
           h(
             'button',
-            { type: 'button', class: `ex-pick${on ? '' : ' off'}`, 'aria-pressed': String(on), 'data-step': i, onclick: () => toggleStep(i, 'list') },
-            h('b', null, st.reps),
+            {
+              type: 'button',
+              class: `ex-pick${on ? '' : ' off'}`,
+              'aria-pressed': String(on),
+              'data-step': i,
+              // detail 0 = keyboard (Enter/Space), so focus is kept only then.
+              onclick: (e: MouseEvent) => toggleStep(i, 'list', e.detail === 0),
+            },
             h('span', { class: 'ex-name' }, ex.name),
             h('small', null, on ? (st.mode === 'camera' && ex.detector ? 'Camera' : 'Tap') : 'Skipped'),
           ),
         );
       }),
     ),
-    h('p', { class: 'muted small' }, 'Tap an exercise to skip it in the next workout; it comes back after. To turn one off for good, use Edit sequence.'),
+    h('p', { class: 'muted small' }, 'Tap a number to change the reps; it is remembered. Tap an exercise to skip it in the next workout; it comes back after. To turn one off for good, use Edit sequence.'),
     h(
       'details',
       { class: 'adjust' },

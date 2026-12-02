@@ -1862,16 +1862,17 @@ video.cam {
 
 /* ---------- Today fixes (critique F2, F3, F9, F11) ---------- */
 
-/* At rest the bezel is quiet; orange belongs to the crown, the hand and the wind-up. */
+/* Exercises in the next workout are orange; skipped ones are grey (user decision). The wind-up
+   dims them all, then lights them one by one. */
 .sector {
-  stroke: oklch(0.4 0.018 60);
+  stroke: var(--hand);
 }
 .sector.off {
   stroke: var(--line);
   opacity: 0.45;
 }
 .sector-num {
-  fill: var(--text);
+  fill: var(--case);
 }
 .sector-num.off {
   fill: var(--muted);
@@ -1891,12 +1892,19 @@ video.cam {
 .sdial.winding .sector-num.lit {
   fill: var(--case);
 }
-/* Keyboard focus: the focused sector turns cream, distinct from every state colour. */
+/* No browser focus box on a tap; keyboard focus turns the sector cream (its number stays readable). */
+.sector:focus,
+.sector-hit:focus {
+  outline: none;
+}
 .sector:focus-visible,
 .sector.off:focus-visible {
   outline: none;
   stroke: var(--text);
   opacity: 1;
+}
+.sector:focus-visible + .sector-num {
+  fill: var(--case);
 }
 
 .crown {
@@ -2314,4 +2322,52 @@ video.cam {
   .btn {
     transition: none;
   }
+}
+
+/* Today list: the reps number is a field (tap and type, saved to the sequence); the rest of the row skips. */
+.ex-item {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr);
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.ex-item .ex-pick {
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-bottom: 0;
+}
+.ex-reps {
+  width: 2.6rem;
+  min-height: 48px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-bottom: 1.5px dotted var(--muted);
+  border-radius: 0;
+  color: var(--text);
+  font: 700 var(--t-m) var(--font-display);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.ex-reps:focus {
+  outline: none;
+  border-bottom: 2px solid var(--hand);
+  color: var(--hand);
+}
+.ex-item.off .ex-reps {
+  color: var(--muted);
+}
+
+/* The gauge marker turns red only with the other warnings (not in view); otherwise it is the hand. */
+.g-marker {
+  stroke: var(--hand);
+}
+.workout[data-track='lost'] .counter .g-marker {
+  stroke: var(--red);
+}
+/* A disabled +1 (intro) must not look like a live orange button. */
+.bar-btn.plus:disabled {
+  background: var(--dial);
+  border-color: var(--line);
+  color: var(--muted);
+  opacity: 1;
 }

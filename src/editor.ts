@@ -137,7 +137,7 @@ export function renderEditor(
       h(
         'header',
         { class: 'topbar' },
-        h('button', { type: 'button', class: 'btn', onclick: () => onClose(seq.id) }, 'Done'),
+        h('button', { type: 'button', class: 'btn', onclick: () => onClose(seq.id) }, 'Close'),
         h('h1', null, 'Edit sequence'),
       ),
       h(

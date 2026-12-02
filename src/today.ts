@@ -22,7 +22,8 @@ export interface DialOptions {
   rounds: number;
   /** Rest between rounds, already formatted (e.g. "2:30"). */
   rest: string;
-  onToggle: (index: number) => void;
+  /** `viaKeyboard`: refocus the sector after the re-render (never after a tap: no focus box on touch). */
+  onToggle: (index: number, viaKeyboard: boolean) => void;
   onStart: () => void;
 }
 
@@ -66,7 +67,7 @@ export function sessionDial(opts: DialOptions): HTMLElement {
     const a0 = (i / n) * TAU + gap / 2;
     const a1 = ((i + 1) / n) * TAU - gap / 2;
     const label = `${step.name}, ${step.reps} reps, ${step.enabled ? 'in the next workout' : 'skipped in the next workout'}`;
-    const toggle = (): void => opts.onToggle(step.index);
+    const toggle = (viaKeyboard = false): void => opts.onToggle(step.index, viaKeyboard);
     const hit = s('path', { d: arc(132, a0, a1), class: 'sector-hit' });
     const sector = s('path', {
       d: arc(132, a0, a1),
@@ -78,11 +79,11 @@ export function sessionDial(opts: DialOptions): HTMLElement {
       'aria-pressed': String(step.enabled),
       'aria-label': label,
     });
-    for (const el of [hit, sector]) el.addEventListener('click', toggle);
+    for (const el of [hit, sector]) el.addEventListener('click', () => toggle(false));
     sector.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        toggle();
+        toggle(true);
       } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
         e.preventDefault();
         const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
@@ -108,7 +109,7 @@ export function sessionDial(opts: DialOptions): HTMLElement {
       s('text', { x: cx, y: C + 19, class: 'dial-cap' }, caption),
     );
   };
-  subdial(C - 58, String(opts.rounds), 'rounds', 'rounds');
+  subdial(C - 58, String(opts.rounds), opts.rounds === 1 ? 'round' : 'rounds', 'rounds');
   subdial(C + 58, opts.rest, 'rest', 'rest');
 
   // Reps in one round, at six o'clock.

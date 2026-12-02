@@ -649,7 +649,7 @@ export class Workout {
       const none = this.repsDone() === 0;
       nothing.textContent = none ? 'No reps counted, so this workout will not be logged. Add them under Correct the reps to keep it.' : '';
       nothing.hidden = !none;
-      skipRating.textContent = none ? 'Leave without logging' : 'Skip rating';
+      skipRating.textContent = none ? 'Leave without logging' : 'Save without rating';
     };
     showStats();
     const ask = `${this.roundsDone} of ${this.seq.rounds} rounds. How hard was it?`;
@@ -674,6 +674,7 @@ export class Workout {
               value: this.doneBy.get(exercise) ?? 0,
               min: 0,
               max: 999,
+              label: `${getExercise(exercise).name} reps`,
               onChange: (v) => {
                 this.doneBy.set(exercise, v);
                 showStats();
