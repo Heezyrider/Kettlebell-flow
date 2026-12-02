@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dayOf, type HistoryEntry } from './history';
-import { achievements, bestDay, bestWeek, daysThisWeek, dayTotals, exerciseTotals, longestStreak, longestWeekStreak, milestone, thisWeek, weekStart, weekStreak, weeklyTrend } from './stats';
+import { estimateMinutes, achievements, bestDay, bestWeek, daysThisWeek, dayTotals, exerciseTotals, longestWeekStreak, milestone, thisWeek, weekStart, weekStreak, weeklyTrend } from './stats';
 
 const DAY = 86400000;
 // Wednesday 2 December 2026, midday local time.
@@ -32,13 +32,11 @@ describe('stats', () => {
     expect(totals.get(dayOf(wed) - 1)?.full).toBe(false);
   });
 
-  it('finds the longest streak, best day and best week', () => {
+  it('finds the best day and best week', () => {
     const log = [entry(10, 80), entry(9, 90), entry(8, 400), entry(5, 60), entry(1, 100), entry(0, 120)];
-    expect(longestStreak(log)).toEqual({ days: 3, end: dayOf(wed) - 8 });
     expect(bestDay(log)).toEqual({ reps: 400, day: dayOf(wed) - 8 });
     // 9, 8 and 5 days ago are the Monday, Tuesday and Friday of last week.
     expect(bestWeek(log)).toEqual({ reps: 550, start: dayOf(wed) - 9 });
-    expect(longestStreak([])).toBeNull();
   });
 
   it('compares this week with last week up to the same weekday', () => {
@@ -117,5 +115,23 @@ describe('weekly goal', () => {
     const log = [...week(6), ...week(5), ...week(3), ...week(2), ...week(1)];
     expect(longestWeekStreak(log, 4)?.weeks).toBe(3);
     expect(longestWeekStreak([], 4)).toBeNull();
+  });
+});
+
+describe('estimateMinutes', () => {
+  const plan = { rounds: 5, restSec: 150, delaySec: 5, exercises: 9, repsPerRound: 55 };
+
+  it('uses 3 s a rep with no history', () => {
+    // 275 reps × 3 s + 4 × 150 s rest + 45 × 5 s lead-ins = 1650 s.
+    expect(estimateMinutes(plan, [])).toBe(28);
+  });
+
+  it('learns seconds per rep from past workouts and follows the plan', () => {
+    // A 5-round, 275-rep workout that took 30 min: (1800 - 600 - 225) / 275 ≈ 3.55 s a rep.
+    const log = [entry(1, 275, { minutes: 30 })];
+    expect(estimateMinutes(plan, log)).toBe(30);
+    // Two more rounds take longer; skipping exercises takes less.
+    expect(estimateMinutes({ ...plan, rounds: 7 }, log)).toBeGreaterThan(30);
+    expect(estimateMinutes({ ...plan, exercises: 5, repsPerRound: 25 }, log)).toBeLessThan(30);
   });
 });

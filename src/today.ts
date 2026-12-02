@@ -13,6 +13,8 @@ export interface DialStep {
   name: string;
   reps: number;
   enabled: boolean;
+  /** Index of the step in the sequence (the dial only shows steps that are on). */
+  index: number;
 }
 
 export interface DialOptions {
@@ -63,8 +65,8 @@ export function sessionDial(opts: DialOptions): HTMLElement {
   opts.steps.forEach((step, i) => {
     const a0 = (i / n) * TAU + gap / 2;
     const a1 = ((i + 1) / n) * TAU - gap / 2;
-    const label = `${step.name}, ${step.reps} reps, ${step.enabled ? 'in today’s workout' : 'skipped today'}`;
-    const toggle = (): void => opts.onToggle(i);
+    const label = `${step.name}, ${step.reps} reps, ${step.enabled ? 'in the next workout' : 'skipped in the next workout'}`;
+    const toggle = (): void => opts.onToggle(step.index);
     const hit = s('path', { d: arc(132, a0, a1), class: 'sector-hit' });
     const sector = s('path', {
       d: arc(132, a0, a1),
@@ -72,6 +74,7 @@ export function sessionDial(opts: DialOptions): HTMLElement {
       // One tab stop for the whole bezel; arrow keys move between sectors.
       tabindex: i === 0 ? 0 : -1,
       role: 'button',
+      'data-step': step.index,
       'aria-pressed': String(step.enabled),
       'aria-label': label,
     });

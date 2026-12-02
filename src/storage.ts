@@ -128,3 +128,25 @@ export function formatTime(sec: number): string {
   const s = Math.max(0, Math.ceil(sec));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
+
+/*
+ * Two kinds of "off" for an exercise (DESIGN.md, Today):
+ *  - step.enabled === false: turned off in the sequence editor; stays off in every workout.
+ *  - a skip from Today (list or bezel): leaves it out of the next workout only, then clears.
+ */
+const SKIP_KEY = 'kbflow.skipNext.v1';
+
+/** Step indices of `seqId` skipped for the next workout. */
+export function loadSkips(seqId: string): Set<number> {
+  const s = read<{ seqId: string; steps: number[] }>(SKIP_KEY);
+  return new Set(s && s.seqId === seqId ? s.steps : []);
+}
+
+export function saveSkips(seqId: string, steps: Set<number>): void {
+  write(SKIP_KEY, { seqId, steps: [...steps].sort((a, b) => a - b) });
+}
+
+/** After a workout (or when the sequence is edited), every skipped exercise comes back. */
+export function clearSkips(): void {
+  write(SKIP_KEY, null);
+}

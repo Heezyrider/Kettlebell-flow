@@ -179,9 +179,17 @@ export function progressCards(
   const cards: HTMLElement[] = [];
 
   /* ---- year bezel + the trend in one sentence ---- */
+  // A brand-new log: one sentence and nothing else, instead of a wall of zeros.
+  if (!log.length) {
+    cards.push(
+      h('p', { class: 'trend' }, 'No workouts yet. Your first one starts this year\'s bezel; after a few weeks it shows whether you are getting stronger.'),
+    );
+    return cards;
+  }
   const streak = weekStreak(log, now, goal);
   const trend = weeklyTrend(log, now);
   cards.push(yearDial(log, days, now, streak, goal));
+  cards.push(h('p', { class: 'trend' }, h('b', null, `${streak} ${streak === 1 ? 'week' : 'weeks'} in a row`), ` at ${goal} training days.`));
   cards.push(
     h(
       'p',
@@ -218,7 +226,7 @@ export function progressCards(
         recordRow('All time', num(totalReps), `${num(log.length)} workouts, ${num(totalRounds)} rounds. ${num(mark.next - totalReps)} to go to ${num(mark.next)}.`),
         recordRow('Best day', bd ? num(bd.reps) : '–', bd ? shortDate(bd.day) : ''),
         recordRow('Best week', bw ? num(bw.reps) : '–', bw ? `${shortDate(bw.start)} – ${shortDate(bw.start + 6)}` : ''),
-        recordRow('Longest run', ls ? `${ls.weeks} wk` : '–', ls ? `weeks in a row at ${goal} days, to ${shortDate(ls.end + 6)}` : `weeks in a row at ${goal} days`),
+        recordRow('Most weeks in a row', ls ? `${ls.weeks}` : '–', ls ? `weeks in a row at ${goal} days, to ${shortDate(ls.end + 6)}` : `weeks in a row at ${goal} days`),
         recordRow('Effort', avg, 'average rating of the last 5, out of 6'),
       ),
     );
@@ -233,7 +241,8 @@ export function progressCards(
   const recordDay = bd?.day;
   const cells: HTMLElement[] = WEEKDAYS.map((d) => h('span', { class: 'cal-head' }, d));
   cells.push(h('span', { class: 'cal-head' }, 'Week'));
-  let weekSum = 0;
+  // Week sums come from the whole log, so a week that spans two months shows its full total.
+  const weekReps = weekTotals(log);
   for (let slot = 0; slot < Math.ceil((lead + length) / 7) * 7; slot++) {
     const date = slot - lead + 1;
     if (date < 1 || date > length) {
@@ -241,7 +250,6 @@ export function progressCards(
     } else {
       const day = firstDay + date - 1;
       const t = days.get(day);
-      weekSum += t?.reps ?? 0;
       const cls = ['cal-day', t ? (t.full ? 'full' : 'part') : '', day === today ? 'today' : '', day === state.selectedDay ? 'selected' : '', t && day === recordDay ? 'best' : '']
         .filter(Boolean)
         .join(' ');
@@ -264,8 +272,8 @@ export function progressCards(
       );
     }
     if (slot % 7 === 6) {
-      cells.push(h('span', { class: `cal-sum${weekSum ? ' has' : ''}` }, weekSum ? num(weekSum) : ''));
-      weekSum = 0;
+      const sum = weekReps.get(weekStart(firstDay + slot - lead - 6))?.reps ?? 0;
+      cells.push(h('span', { class: `cal-sum${sum ? ' has' : ''}` }, sum ? num(sum) : ''));
     }
   }
   const todayTotal = days.get(today);
@@ -293,7 +301,7 @@ export function progressCards(
         'div',
         { class: 'field-row' },
         h('span', { class: 'label' }, 'Calendar'),
-        h('span', { class: `today${doneToday(log, now) ? ' done' : ''}` }, todayTotal ? `Today: ${num(todayTotal.reps)} reps` : 'Today: nothing yet'),
+        todayTotal ? h('span', { class: 'today done' }, `Today: ${num(todayTotal.reps)} reps`) : null,
       ),
       h(
         'div',
@@ -331,7 +339,10 @@ export function progressCards(
         h('span', { class: 'label' }, 'This week'),
         h('span', { class: trainedThisWeek >= goal ? 'up' : 'muted' }, `${trainedThisWeek} of ${goal} days`),
       ),
-      h(
+      // An empty week is one line, not an empty chart.
+      week.total === 0
+        ? h('p', { class: 'muted small' }, 'No training yet this week.')
+        : h(
         'div',
         { class: 'bars' },
         week.bars.map((reps, i) => {

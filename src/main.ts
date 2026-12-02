@@ -1,6 +1,6 @@
 import './style.css';
 import { audioPrefs } from './audio';
-import { clear, h, stepper } from './dom';
+import { clear, confirmButton, h, stepper } from './dom';
 import { renderEditor } from './editor';
 import { getExercise } from './exercises';
 import { FIREBASE } from './firebaseConfig';
@@ -16,9 +16,9 @@ import {
   type HistoryEntry,
 } from './history';
 import { progressCards, type ProgressState } from './progress';
-import { daysThisWeek } from './stats';
+import { daysThisWeek, estimateMinutes } from './stats';
 import { SyncClient, endpoints, localStateStore } from './sync';
-import { formatTime, loadSequences, loadSettings, saveSequences, saveSettings, uid, type Sequence } from './storage';
+import { clearSkips, formatTime, loadSequences, loadSettings, loadSkips, saveSequences, saveSettings, saveSkips, uid, type Sequence } from './storage';
 import { icon } from './icons';
 import { sessionDial, setSubdial } from './today';
 import { Workout } from './workout';
@@ -96,6 +96,7 @@ let linkCode = '';
 /** What the watch needs to run the same workout as the phone. */
 function configForWatch(): unknown {
   const seq = activeSequence();
+  const skips = loadSkips(seq.id);
   return {
     sequenceId: seq.id,
     sequenceName: seq.name,
@@ -104,7 +105,8 @@ function configForWatch(): unknown {
     delaySec: settings.delaySec,
     // Training days a week: the watch counts its weekly runs against the same goal.
     weekGoal: settings.weekGoal,
-    steps: seq.steps.map((s) => ({ exercise: s.exercise, reps: s.reps, enabled: s.enabled !== false })),
+    // The watch runs the same next workout: exercises turned off, or skipped for this workout, are left out.
+    steps: seq.steps.map((s, i) => ({ exercise: s.exercise, reps: s.reps, enabled: s.enabled !== false && !skips.has(i) })),
   };
 }
 
@@ -250,20 +252,11 @@ function syncCard(): HTMLElement | null {
               },
               'Link a device',
             ),
-            h(
-              'button',
-              {
-                type: 'button',
-                class: 'btn danger',
-                onclick: () => {
-                  if (!confirm('Stop syncing on this phone? The log stays here and on the other devices.')) return;
-                  client.unlink();
-                  linkCode = '';
-                  renderSetup();
-                },
-              },
-              'Turn off',
-            ),
+            confirmButton('Turn off', 'Tap again to turn off. The log stays.', 'btn danger', () => {
+              client.unlink();
+              linkCode = '';
+              renderSetup();
+            }),
           ),
         ]
       : [
@@ -291,7 +284,7 @@ function syncCard(): HTMLElement | null {
                 type: 'button',
                 class: 'btn',
                 onclick: guarded(async () => {
-                  syncNote = (await client.join(codeInput.value)) ? '' : 'That code is wrong or has expired.';
+                  syncNote = (await client.join(codeInput.value)) ? '' : 'That code is wrong or has expired. Make a new one on the other device and try again.';
                   await runSync();
                 }),
               },
@@ -304,13 +297,52 @@ function syncCard(): HTMLElement | null {
 
 /* ---------- workout log ---------- */
 
+/** A 5-second "… · Undo" bar on the setup screens, the same pattern as in a workout. */
+let toastTimer = 0;
+function showToast(text: string, undo: () => void, done: () => void): void {
+  document.querySelector('.toast')?.remove();
+  clearTimeout(toastTimer);
+  const bar = h(
+    'div',
+    { class: 'toast undo', role: 'status' },
+    h('span', null, text),
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'btn',
+        onclick: () => {
+          clearTimeout(toastTimer);
+          bar.remove();
+          undo();
+        },
+      },
+      'Undo',
+    ),
+  );
+  document.body.append(bar);
+  toastTimer = window.setTimeout(() => {
+    bar.remove();
+    done();
+  }, 5000);
+}
+
 function deleteEntry(e: HistoryEntry): void {
-  if (!confirm('Delete this workout from the log?')) return;
   removeHistory(e.id);
-  sync?.noteDeleted(e.id);
   editingId = null;
   renderSetup();
-  void runSync();
+  // The deletion only reaches the other devices once the Undo window has passed.
+  showToast(
+    'Workout deleted',
+    () => {
+      saveHistory([...loadHistory(), e].sort((a, b) => a.at - b.at));
+      renderSetup();
+    },
+    () => {
+      sync?.noteDeleted(e.id);
+      void runSync();
+    },
+  );
 }
 
 function changeEntry(e: HistoryEntry, patch: Partial<HistoryEntry>): void {
@@ -426,7 +458,7 @@ function entryEditor(e: HistoryEntry): HTMLElement {
             renderSetup();
           },
         },
-        'Done',
+        'Close',
       ),
       h('button', { type: 'button', class: 'btn danger', onclick: () => deleteEntry(e) }, 'Delete'),
     ),
@@ -461,6 +493,24 @@ function historyRow(e: HistoryEntry): HTMLElement {
 }
 
 /** Today tab header: the date, whether today is done, the streak, and the "add a round" suggestion. */
+/** Today's headline: the session as planned right now, so it follows every change to rounds, rest or skips. */
+function sessionLine(seq: Sequence): string {
+  const skips = loadSkips(seq.id);
+  const on = seq.steps.filter((st, i) => st.enabled !== false && !skips.has(i));
+  if (!on.length) return 'Every exercise is skipped';
+  const minutes = estimateMinutes(
+    { rounds: seq.rounds, restSec: seq.restSec, delaySec: settings.delaySec, exercises: on.length, repsPerRound: on.reduce((a, st) => a + st.reps, 0) },
+    loadHistory().filter((e) => e.sequenceId === seq.id),
+  );
+  return `${seq.rounds} ${seq.rounds === 1 ? 'round' : 'rounds'}, about ${minutes} min`;
+}
+
+/** Updates the headline in place (the fold-out's controls change the plan without a re-render). */
+function refreshHeadline(seq: Sequence): void {
+  const el = document.getElementById('today-headline');
+  if (el && !el.classList.contains('done')) el.textContent = sessionLine(seq);
+}
+
 function todayHead(seq: Sequence): HTMLElement {
   const history = loadHistory();
   const now = Date.now();
@@ -469,14 +519,12 @@ function todayHead(seq: Sequence): HTMLElement {
   const today = doneToday(history, now);
   const date = new Date(now).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   // The headline is the session itself (DESIGN.md: no guilt framing); "Done today" only once it is true.
-  const recent = history.filter((e) => e.sequenceId === seq.id && e.minutes > 0).slice(-5);
-  const minutes = recent.length ? Math.round(recent.reduce((a, e) => a + e.minutes, 0) / recent.length) : 0;
-  const session = `${seq.rounds} ${seq.rounds === 1 ? 'round' : 'rounds'}${minutes ? `, about ${minutes} min` : ''}`;
+  const session = sessionLine(seq);
   return h(
     'header',
     { class: 'today-head' },
     h('span', { class: 'today-date' }, `${date}. This week: ${daysThisWeek(history, now)} of ${settings.weekGoal} days.`),
-    h('h1', { class: today ? 'done' : '' }, today ? 'Done today' : session),
+    h('h1', { id: 'today-headline', class: today ? 'done' : '' }, today ? 'Done today' : session),
     suggest &&
       h(
         'div',
@@ -550,6 +598,7 @@ function renderSetup(): void {
   const edit = (id: string, onClose?: () => void): void => {
     onSetupScreen = false;
     renderEditor(root, sequences, settings, id, (activeId) => {
+      clearSkips();
       settings.activeSequenceId = activeId;
       onClose?.();
       saveSettings(settings);
@@ -590,50 +639,59 @@ function renderSetup(): void {
       label,
     );
 
-  const toggleStep = (i: number): void => {
-    const step = seq.steps[i];
-    step.enabled = step.enabled === false;
-    saveSequences(sequences);
+  // Exercises on in the sequence (the editor turns them off for good); a tap here skips one for the next workout only.
+  const skips = loadSkips(seq.id);
+  const shown = seq.steps.map((st, i) => ({ st, i })).filter(({ st }) => st.enabled !== false);
+  const offForGood = seq.steps.length - shown.length;
+  const toggleStep = (i: number, from: 'list' | 'dial'): void => {
+    if (skips.has(i)) skips.delete(i);
+    else skips.add(i);
+    saveSkips(seq.id, skips);
     renderSetup();
+    // Keep keyboard focus on what was just toggled.
+    document.querySelector<HTMLElement | SVGElement>(from === 'list' ? `.ex-pick[data-step="${i}"]` : `.sector[data-step="${i}"]`)?.focus();
   };
 
   const startWorkout = (): void => {
     onSetupScreen = false;
-    new Workout(root, seq, settings, () => {
+    // The workout runs without today's skips; afterwards they all come back.
+    const plan: Sequence = { ...seq, steps: seq.steps.map((st, i) => (skips.has(i) ? { ...st, enabled: false } : st)) };
+    new Workout(root, plan, settings, () => {
+      clearSkips();
       renderSetup();
       void runSync();
     });
   };
 
-  const onCount = seq.steps.filter((st) => st.enabled !== false).length;
+  const onCount = shown.filter(({ i }) => !skips.has(i)).length;
 
   const train = (): (HTMLElement | null)[] => [
     todayHead(seq),
     sessionDial({
-      steps: seq.steps.map((st) => ({ name: getExercise(st.exercise).name, reps: st.reps, enabled: st.enabled !== false })),
+      steps: shown.map(({ st, i }) => ({ name: getExercise(st.exercise).name, reps: st.reps, enabled: !skips.has(i), index: i })),
       rounds: seq.rounds,
       rest: formatTime(seq.restSec),
-      onToggle: toggleStep,
+      onToggle: (i) => toggleStep(i, 'dial'),
       onStart: startWorkout,
     }),
     h(
       'div',
       { class: 'seq-line' },
       h('b', { title: seq.name }, seq.name),
-      h('span', null, `${onCount} of ${seq.steps.length} exercises`),
+      h('span', null, `${onCount} of ${shown.length} exercises${offForGood ? `, ${offForGood} turned off in the sequence` : ''}`),
     ),
     h(
       'ul',
-      { class: 'ex-list', 'aria-label': 'Exercises. Tap one to skip it for this workout.' },
-      seq.steps.map((st, i) => {
+      { class: 'ex-list', 'aria-label': 'Exercises. Tap one to skip it for the next workout.' },
+      shown.map(({ st, i }) => {
         const ex = getExercise(st.exercise);
-        const on = st.enabled !== false;
+        const on = !skips.has(i);
         return h(
           'li',
           null,
           h(
             'button',
-            { type: 'button', class: `ex-pick${on ? '' : ' off'}`, 'aria-pressed': String(on), onclick: () => toggleStep(i) },
+            { type: 'button', class: `ex-pick${on ? '' : ' off'}`, 'aria-pressed': String(on), 'data-step': i, onclick: () => toggleStep(i, 'list') },
             h('b', null, st.reps),
             h('span', { class: 'ex-name' }, ex.name),
             h('small', null, on ? (st.mode === 'camera' && ex.detector ? 'Camera' : 'Tap') : 'Skipped'),
@@ -641,7 +699,7 @@ function renderSetup(): void {
         );
       }),
     ),
-    h('p', { class: 'muted small' }, 'Tap an exercise, here or on the dial, to skip it today.'),
+    h('p', { class: 'muted small' }, 'Tap an exercise to skip it in the next workout; it comes back after. To turn one off for good, use Edit sequence.'),
     h(
       'details',
       { class: 'adjust' },
@@ -662,6 +720,7 @@ function renderSetup(): void {
               seq.rounds = v;
               saveSequences(sequences);
               setSubdial('rounds', String(v));
+              refreshHeadline(seq);
             },
           }),
         ),
@@ -669,10 +728,12 @@ function renderSetup(): void {
           seq.restSec = v;
           saveSequences(sequences);
           setSubdial('rest', formatTime(v));
+          refreshHeadline(seq);
         }),
         slider('Pause before each exercise', 3, 10, 1, settings.delaySec, (v) => `${v} s`, (v) => {
           settings.delaySec = v;
           saveSettings(settings);
+          refreshHeadline(seq);
         }),
         h(
           'div',
@@ -724,7 +785,7 @@ function renderSetup(): void {
         'section',
         { class: 'card' },
         h('div', { class: 'field-row' }, h('span', { class: 'label' }, 'Camera'), h('div', { class: 'segmented' }, facingBtn('user', 'Front'), facingBtn('environment', 'Back'))),
-        toggle('Mirror front camera', () => settings.mirror, (v) => (settings.mirror = v)),
+        settings.facing === 'user' ? toggle('Mirror front camera', () => settings.mirror, (v) => (settings.mirror = v)) : null,
         toggle('Voice announcements', () => settings.voice, (v) => (settings.voice = audioPrefs.voice = v)),
         toggle('Beeps', () => settings.beep, (v) => (settings.beep = audioPrefs.beep = v)),
         h(
@@ -742,7 +803,7 @@ function renderSetup(): void {
             },
           }),
         ),
-        h('p', { class: 'muted small' }, 'A week counts towards your run when it reaches this many training days. Rest days never break it.'),
+        h('p', { class: 'muted small' }, 'A week counts towards your weeks in a row when it reaches this many training days. Rest days never break it.'),
       ),
       h(
         'details',

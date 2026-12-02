@@ -66,17 +66,6 @@ export function longestWeekStreak(log: HistoryEntry[], goal = DEFAULT_WEEK_GOAL)
   return best;
 }
 
-export function longestStreak(log: HistoryEntry[]): { days: number; end: number } | null {
-  const days = [...new Set(log.map((e) => dayOf(e.at)))].sort((a, b) => a - b);
-  let best: { days: number; end: number } | null = null;
-  let run = 0;
-  days.forEach((d, i) => {
-    run = i > 0 && d === days[i - 1] + 1 ? run + 1 : 1;
-    if (!best || run >= best.days) best = { days: run, end: d };
-  });
-  return best;
-}
-
 export function bestDay(log: HistoryEntry[]): { reps: number; day: number } | null {
   let best: { reps: number; day: number } | null = null;
   for (const [day, t] of dayTotals(log)) if (!best || t.reps > best.reps) best = { reps: t.reps, day };
@@ -204,4 +193,38 @@ export function weeklyTrend(log: HistoryEntry[], now: number, span = 4): { recen
   recent = Math.round(recent / span);
   previous = Math.round(previous / span);
   return { recent, previous, change: previous > 0 ? Math.round(((recent - previous) / previous) * 100) : null };
+}
+
+export interface PlanShape {
+  rounds: number;
+  restSec: number;
+  /** Pause before each exercise, seconds. */
+  delaySec: number;
+  /** Exercises in each round (skipped ones left out). */
+  exercises: number;
+  /** Reps in one round. */
+  repsPerRound: number;
+}
+
+/** Seconds per rep when there is no history to learn from. */
+const DEFAULT_SEC_PER_REP = 3;
+
+/**
+ * Minutes the plan should take: reps × seconds per rep (learned from the last
+ * five workouts, after taking out their rest and lead-ins) + rest between
+ * rounds + the pause before each exercise. Changes with the plan, not with the
+ * length of past sessions.
+ */
+export function estimateMinutes(plan: PlanShape, log: HistoryEntry[]): number {
+  const rates = log
+    .filter((e) => e.reps > 0 && e.minutes > 0 && e.rounds > 0)
+    .slice(-5)
+    .map((e) => {
+      const exercises = e.exercises?.length || plan.exercises;
+      const work = e.minutes * 60 - plan.restSec * (e.rounds - 1) - plan.delaySec * exercises * e.rounds;
+      return Math.min(10, Math.max(1.5, work / e.reps));
+    });
+  const secPerRep = rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : DEFAULT_SEC_PER_REP;
+  const sec = plan.repsPerRound * plan.rounds * secPerRep + plan.restSec * Math.max(0, plan.rounds - 1) + plan.delaySec * plan.exercises * plan.rounds;
+  return Math.max(1, Math.round(sec / 60));
 }

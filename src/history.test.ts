@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayStreak, doneToday, shouldSuggestRound, type HistoryEntry } from './history';
+import { doneToday, shouldSuggestRound, type HistoryEntry } from './history';
 
 const DAY = 86400000;
 const noon = new Date(2026, 10, 27, 12).getTime();
@@ -17,20 +17,10 @@ const entry = (daysAgo: number, difficulty: number | undefined, over: Partial<Hi
   ...over,
 });
 
-describe('dayStreak', () => {
-  it('counts consecutive days ending today', () => {
-    expect(dayStreak([entry(2, 3), entry(1, 3), entry(0, 3)], noon)).toBe(3);
-  });
-  it('keeps the streak alive until the end of today', () => {
-    expect(dayStreak([entry(2, 3), entry(1, 3)], noon)).toBe(2);
+describe('doneToday', () => {
+  it('is true only once a workout is logged today', () => {
     expect(doneToday([entry(1, 3)], noon)).toBe(false);
-  });
-  it('breaks on a missed day', () => {
-    expect(dayStreak([entry(4, 3), entry(3, 3), entry(0, 3)], noon)).toBe(1);
-    expect(dayStreak([entry(3, 3)], noon)).toBe(0);
-  });
-  it('counts two workouts on one day once', () => {
-    expect(dayStreak([entry(0, 3), entry(0, 3)], noon)).toBe(1);
+    expect(doneToday([entry(1, 3), entry(0, 3)], noon)).toBe(true);
   });
 });
 

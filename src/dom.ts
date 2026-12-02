@@ -56,3 +56,31 @@ export function stepper(opts: {
     h('button', { type: 'button', class: 'btn stepper-btn', 'aria-label': name('increase'), onclick: () => set(value + step) }, '+'),
   );
 }
+
+/**
+ * Inline confirmation instead of a dialog: the first tap changes the label to
+ * `confirmText`; a second tap within 4 seconds runs `action`, otherwise it resets.
+ */
+export function confirmButton(label: string, confirmText: string, cls: string, action: () => void): HTMLButtonElement {
+  let armed = 0;
+  const btn = h('button', {
+    type: 'button',
+    class: cls,
+    onclick: () => {
+      if (armed) {
+        clearTimeout(armed);
+        armed = 0;
+        action();
+        return;
+      }
+      btn.textContent = confirmText;
+      btn.classList.add('armed');
+      armed = window.setTimeout(() => {
+        armed = 0;
+        btn.textContent = label;
+        btn.classList.remove('armed');
+      }, 4000);
+    },
+  }, label);
+  return btn;
+}

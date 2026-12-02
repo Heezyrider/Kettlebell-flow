@@ -78,19 +78,6 @@ export function doneToday(history: HistoryEntry[], now: number): boolean {
   return history.some((e) => dayOf(e.at) === dayOf(now));
 }
 
-/** Consecutive days with a workout, ending today (or yesterday if today is still open). */
-export function dayStreak(history: HistoryEntry[], now: number): number {
-  const days = new Set(history.map((e) => dayOf(e.at)));
-  let day = dayOf(now);
-  if (!days.has(day)) day--;
-  let streak = 0;
-  while (days.has(day)) {
-    streak++;
-    day--;
-  }
-  return streak;
-}
-
 /**
  * True when the last EASY_RUN workouts of this sequence were all done in full
  * at the current number of rounds and all rated easy. Adding a round changes

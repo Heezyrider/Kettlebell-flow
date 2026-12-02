@@ -17,9 +17,9 @@ Read this before changing any screen on the phone (`src/`) or the watch (`watch/
 
 | Screen | Model |
 |---|---|
-| **Today** (was Train) | The session *is* a dial. Bezel sectors = today's exercises (tap a sector to skip it for today), drawn quiet at rest; they light orange only in the crown-press wind-up. Sub-dials show rounds and rest and update live. **Start is the crown**, centred at three o'clock with START inside in white on a deeper orange (`oklch(0.56 0.17 45)`, 4.6:1); it is the strongest element on the screen and the first tab stop, and when every exercise is skipped it is disabled with a one-line reason. The headline is the session ("5 rounds, about 32 min"); above it, the date and "This week: 2 of 4 days". "Done today" (lume) replaces the headline once it is true. Rounds, rest and sequence sit behind one fold-out. |
+| **Today** (was Train) | The session *is* a dial. Bezel sectors = the exercises that are on in the sequence (tap a sector, or the row in the list, to **skip it in the next workout only**; it comes back after that workout. Turning an exercise **off for good** is a switch in the sequence editor), drawn quiet at rest; they light orange only in the crown-press wind-up. Sub-dials show rounds and rest and update live. **Start is the crown**, centred at three o'clock with START inside in white on a deeper orange (`oklch(0.56 0.17 45)`, 4.6:1); it is the strongest element on the screen and the first tab stop, and when every exercise is skipped it is disabled with a one-line reason. The headline is the session ("5 rounds, about 32 min"); above it, the date and "This week: 2 of 4 days". "Done today" (lume) replaces the headline once it is true. Rounds, rest and sequence sit behind one fold-out. |
 | **Next exercise** | Exercise name (largest text), the **chronophotograph figure**, and a dial whose numeral is the **target reps** (cream). The countdown is the ring draining plus "Starts in 4 s" in orange: never a second big number. The placement hint is spoken the first time an exercise comes up. Reps are changed under Pause. |
-| **Counting** | Near-black: the camera is the sensor, not the picture, so the video is dimmed to 18% and the skeleton draws on top. Exercise name and "Round 2 of 5" centred at the top, one huge numeral and the rep gauge. Tracking state is a 12px frame round the whole screen (lume / orange / red) plus one large label. **One alarm only:** for the first 3 s of a set the screen stays calm ("Looking for you…"); after that, not being in view shows the red frame and "Step back", nothing else. Skip (far left, 5 s Undo), Pause and +1 stay at the bottom. |
+| **Counting** | Near-black: the camera is the sensor, not the picture, so the video is dimmed to 18% and the skeleton draws on top. Exercise name and "Round 2 of 5" centred at the top, one huge numeral and the rep gauge. Tracking state is a 12px frame round the whole screen (lume / orange / red) plus one large label. For the first 3 s of a set the screen stays calm ("Looking for you…"); after that, not being in view shows the red frame, "Step back" and the red gauge marker, all in the same `--red`, so they read as one warning from 3 m. Skip (far left, 5 s Undo), Pause and +1 stay at the bottom. |
 | **Rest** | Starts by itself after each round. A large REST, "Round 2 of 5 starts by itself", the time in cream inside the gauge, and "Next: Rows × 5" large enough to read from the mat. +30 s, Start now and Finish are quiet buttons; the bottom bar is hidden. Finish ends at once with a 5 s Undo. |
 | **Progress** | A **year bezel**: a tick per day, trained days raised, this week's ticks and the hand in orange, the best day in lume. Sub-dials: days trained this year and **weeks in a row at the weekly goal** (Settings, default 4 days). One sentence answers "am I getting stronger". Then This week ("2 of 4 days"), the calendar, and **Records and marks** folded behind one control. The log stays as a list underneath. Consistency is counted in weeks, never days in a row: rest days are part of the plan. |
 | **Watch** | The same dial at 450 px. Same tokens, same fonts, same figure (simplified). The home screen counts weeks in a row at the weekly goal (synced from the phone's Settings) and "this week 2/4", never a day streak. |
@@ -52,7 +52,8 @@ References, and what to take from each:
   - `--t-l` 32px: screen titles, sub-dial values
   - `--t-xl` 96px: the dial's main numeral
   - counting numeral: `clamp(160px, 45vw, 320px)`
-- Tektur in uppercase for exercise names and dial lettering (+0.04em tracking). Red Hat Mono in sentence case for everything else. No tracked-out grey capital labels.
+- Tektur in uppercase for exercise names, REST, the "THEN: / NEXT:" lines (user choice) and dial lettering (+0.04em tracking). Everything else is sentence case, including titles and questions ("Getting ready", "Paused", "How hard was it?"). No tracked-out grey capital labels.
+- Dial lettering renders at 13px or more on a phone (14 viewBox units on a 300-unit dial).
 - Weight extremes: Tektur 400 for big numerals, 800–900 for short names. Red Hat Mono 400 for body, 600 for buttons.
 - `font-variant-numeric: tabular-nums` wherever numbers change in place.
 
@@ -156,6 +157,13 @@ Estonian glossary:
 | Progress | Areng |
 | Settings | Seaded |
 
+## States and names
+
+- **Empty states give a direction, never a wall of zeros:** a brand-new Progress is one sentence; an untrained week is one line, not an empty chart.
+- **One name per action, everywhere:** "End workout" (rest and Pause, toast "Workout ended"), "Pause before each exercise" (Today fold-out and Pause), "Count by hand", "Close" for closing an editor.
+- **Hard-to-undo actions:** a 5 s Undo bar (Skip, End workout, deleting a log entry); where an Undo cannot work (turning sync off, deleting a sequence), a two-tap inline confirmation. Never a dialog.
+- **Errors say what happened and what to do** ("The camera is blocked. Allow camera access for this site in your browser settings, or count by hand."). Raw error text only with Counting calibration on.
+
 ## Keys (laptop or keyboard)
 
 Space +1 · S skip (with Undo) · Esc pause/resume · Enter starts now (intro and rest). A focused control keeps Space and Enter for itself.
@@ -181,4 +189,4 @@ Space +1 · S skip (with Undo) · Esc pause/resume · Enter starts now (intro an
 - Pure `#000` / `#fff`. Cool greys mixed into the warm palette.
 - Motivational shouting, exclamation marks, filler copy, placeholder numbers.
 - Modals as the answer to everything: use inline expansion or a sheet. Confirmation dialogs too: a one-tap action that is hard to take back gets a 5 s Undo bar instead.
-- More than one red signal at a time. Day streaks.
+- Warnings in more than one red: every warning on the counting screen (frame, label, gauge marker) uses the same `--red`, so together they read as one signal from 3 m. Several red marks at once are fine (user decision). Day streaks.

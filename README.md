@@ -23,7 +23,7 @@ Exercises set to *Tap* (manual) show a **Done** button instead of camera countin
 
 **Pullovers** are the standing version: the bell starts behind the head, comes up and over, finishes at the chest and goes back. A rep counts when the bell reaches the chest.
 
-On the Today screen, tap an exercise (on the dial or in the list) to skip it for the workout; tap again to bring it back.
+On the Today screen, tap an exercise (on the dial or in the list) to skip it in the next workout; it comes back after that workout. To leave an exercise out of every workout, switch it Off in *Edit sequence*.
 
 **Halos** are counted when the bell has gone out to one side, behind your head, and reappears on the other side – in either direction. A tally under the counter shows how many started towards your left (L) and right (R); manual +1 taps are listed separately. For the next halo to register, bring the bell back in front of your face (centre) between circles.
 

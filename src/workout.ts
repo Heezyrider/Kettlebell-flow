@@ -63,7 +63,7 @@ export class Workout {
   private el: HTMLElement;
   private stage: HTMLElement;
   private overlay = h('div', { class: 'overlay', hidden: true });
-  private pauseLayer = h('div', { class: 'overlay pause-layer', hidden: true });
+  private pauseLayer = h('div', { class: 'overlay pause-layer', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'pause-title' });
   private hudRound = h('div', { class: 'hud-round' });
   private hudName = h('div', { class: 'hud-name' });
   private repsEl = h('span', { class: 'reps-now' }, '0');
@@ -116,7 +116,7 @@ export class Workout {
 
     this.el = h(
       'div',
-      { class: 'workout', 'data-phase': 'loading' },
+      { class: 'workout', 'data-phase': 'loading', tabindex: -1, 'aria-label': 'Workout' },
       this.stage,
       h('div', { class: 'hud-top' }, this.hudRound, this.hudName),
       h('div', { class: 'counter' }, this.repGauge.el, h('div', { class: 'counter-inner' }, this.repsEl, this.targetEl)),
@@ -194,7 +194,7 @@ export class Workout {
     try {
       await this.engine.startCamera(this.settings.facing);
     } catch (e) {
-      problem = `Camera unavailable (${errText(e)}).`;
+      problem = cameraProblem(e);
     }
     if (!problem) {
       status.textContent = 'Loading pose model…';
@@ -202,7 +202,9 @@ export class Workout {
         await this.engine.loadModel();
         this.engine.start();
       } catch (e) {
-        problem = `Pose model failed to load (${errText(e)}).`;
+        problem = this.settings.debug
+          ? `Counting by camera did not load (${errText(e)}).`
+          : 'Counting by camera did not load: it needs the internet once to download. Check your connection, or count by hand.';
       }
     }
     if (this.phase !== 'loading') return; // user left meanwhile
@@ -211,10 +213,10 @@ export class Workout {
       return;
     }
     this.showOverlay(
-      h('div', { class: 'ov-title' }, 'Manual mode'),
-      h('p', { class: 'ov-sub' }, `${problem} You can still run the workout: tap +1 for each rep or Done to move on.`),
-      h('button', { type: 'button', class: 'btn primary big', onclick: () => this.startIntro(0) }, 'Continue'),
-      h('button', { type: 'button', class: 'btn big', onclick: () => this.exit() }, 'Back'),
+      h('div', { class: 'ov-title' }, 'Count by hand'),
+      h('p', { class: 'ov-sub' }, `${problem} Tap +1 for each rep, or Done to move on.`),
+      h('button', { type: 'button', class: 'btn primary big', onclick: () => this.startIntro(0) }, 'Count by hand'),
+      h('button', { type: 'button', class: 'btn big quiet', onclick: () => this.exit() }, 'Exit'),
     );
   }
 
@@ -549,7 +551,7 @@ export class Workout {
   /** "Finish" on the rest screen: ends at once, with 5 seconds to take it back (user choice). */
   private finishWithUndo(): void {
     const left = this.timerMs;
-    this.finish();
+    this.finish(false);
     this.showUndo('Workout ended', () => {
       this.phase = 'rest';
       this.setTimer(left / 1000, () => this.nextRound());
@@ -614,7 +616,7 @@ export class Workout {
         ),
         h('button', { type: 'button', class: 'btn big', onclick: () => this.nextRound() }, 'Start now'),
       ),
-      h('button', { type: 'button', class: 'btn big danger quiet', onclick: () => this.finishWithUndo() }, 'Finish'),
+      h('button', { type: 'button', class: 'btn big danger quiet', onclick: () => this.finishWithUndo() }, 'End workout'),
     );
     this.timerEl = timer;
     this.timerGauge = restDial;
@@ -628,7 +630,7 @@ export class Workout {
     this.startIntro(0);
   }
 
-  private finish(): void {
+  private finish(announce = true): void {
     this.clearTimer();
     this.phase = 'finished';
     this.engine.detecting = false;
@@ -641,7 +643,8 @@ export class Workout {
     const nothing = h('p', { class: 'ov-sub nothing', role: 'status' });
     const skipRating = h('button', { type: 'button', class: 'btn big', onclick: () => this.record(mins) });
     const showStats = (): void => {
-      stats.textContent = `${this.repsDone()} reps in ${mins} min`;
+      const n = this.repsDone();
+      stats.textContent = `${n} ${n === 1 ? 'rep' : 'reps'} in ${mins} min`;
       // A workout with no reps is not logged; say so instead of dropping it silently.
       const none = this.repsDone() === 0;
       nothing.textContent = none ? 'No reps counted, so this workout will not be logged. Add them under Correct the reps to keep it.' : '';
@@ -649,7 +652,10 @@ export class Workout {
       skipRating.textContent = none ? 'Leave without logging' : 'Skip rating';
     };
     showStats();
-    speak(`${this.roundsDone} of ${this.seq.rounds} rounds. How hard was it?`);
+    const ask = `${this.roundsDone} of ${this.seq.rounds} rounds. How hard was it?`;
+    if (announce) speak(ask);
+    // Ended with an Undo on screen: ask only once the Undo window has passed.
+    else window.setTimeout(() => this.phase === 'finished' && !this.recorded && speak(ask), 5000);
     this.showOverlay(
       // Neutral: the numbers, not a verdict (DESIGN.md, voice).
       h('div', { class: `ov-title small${complete ? ' done' : ''}` }, `${this.roundsDone} of ${this.seq.rounds} rounds`),
@@ -676,7 +682,7 @@ export class Workout {
           ),
         ),
       ),
-      h('div', { class: 'ov-next' }, 'How hard was it?'),
+      h('div', { class: 'ov-question' }, 'How hard was it?'),
       // One 1-6 scale with its two ends named (user choice); each number keeps its full label for screen readers.
       h(
         'div',
@@ -700,11 +706,12 @@ export class Workout {
                 this.startIntro(this.stepIdx);
                 return;
               }
-              this.seq.rounds = Math.max(this.seq.rounds, this.round + 1);
+              // Ended during rest with rounds still planned: that next round is not "one more".
+              if (this.round >= this.seq.rounds) this.seq.rounds = this.round + 1;
               this.nextRound();
             },
           },
-          early ? `Resume round ${this.round}` : 'One more round',
+          early ? `Resume round ${this.round}` : this.round < this.seq.rounds ? `Start round ${this.round + 1}` : 'One more round',
         ),
         skipRating,
       ),
@@ -753,7 +760,7 @@ export class Workout {
     clear(this.pauseLayer);
     clearTimeout(this.transitionTimeout);
     const was = { phase: this.phase, left: this.timerMs };
-    this.finish();
+    this.finish(false);
     this.showUndo('Workout ended', () => {
       if (was.phase === 'rest') {
         this.phase = 'rest';
@@ -774,12 +781,20 @@ export class Workout {
     this.paused = paused;
     this.pauseLayer.hidden = !paused;
     this.pauseBtn.disabled = paused;
+    // While paused, everything behind the pause sheet is out of reach for keyboard and screen readers.
+    for (const el of this.el.children) if (el !== this.pauseLayer) (el as HTMLElement).inert = paused;
     if (paused) {
       stopSpeaking();
       this.renderPause();
+      this.pauseLayer.querySelector<HTMLElement>('.btn.primary')?.focus();
       return;
     }
     clear(this.pauseLayer);
+    // Back to the screen itself, not a button: a focused button would keep Space and S from the shortcuts.
+    queueMicrotask(() => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      this.el.focus({ preventScroll: true });
+    });
     // Quick edits may have changed what the current overlay shows.
     if (this.phase === 'intro') {
       const left = this.timerMs;
@@ -793,6 +808,13 @@ export class Workout {
       if (this.counter && this.detector) this.buildDebug(this.exercise, this.detector);
     }
     this.updateHud();
+  }
+
+  /** "Rows, round 2 of 5, 3 of 5 reps": what the pause sheet is pausing. */
+  private whereNow(): string {
+    if (this.phase === 'rest') return `Rest before round ${this.round + 1} of ${this.seq.rounds}`;
+    const reps = this.phase === 'active' || this.phase === 'transition' ? `, ${this.reps} of ${this.step.reps} reps` : '';
+    return `${this.exercise.name}, round ${this.round} of ${this.seq.rounds}${reps}`;
   }
 
   private renderPause(): void {
@@ -817,7 +839,7 @@ export class Workout {
       row(`Next: ${getExercise(up.exercise).name}`, stepper({ value: up.reps, min: 1, max: 99, onChange: (v) => (up.reps = v) }));
     }
     row(
-      'Next-exercise delay',
+      'Pause before each exercise',
       stepper({
         value: s.delaySec,
         min: 3,
@@ -835,11 +857,12 @@ export class Workout {
       h(
         'div',
         { class: 'ov-inner' },
-        h('div', { class: 'ov-title' }, 'Paused'),
+        h('div', { class: 'ov-title', id: 'pause-title' }, 'Paused'),
+        h('div', { class: 'ov-kicker' }, this.whereNow()),
         h('div', { class: 'edit-list' }, ...rows),
         h('button', { type: 'button', class: 'btn primary big', onclick: () => this.setPaused(false) }, 'Resume'),
         h('button', { type: 'button', class: 'btn big danger quiet', onclick: () => this.endEarly() }, 'End workout'),
-        h('p', { class: 'muted small keys' }, 'Keys: Space +1 · S skip · Esc pause · Enter start'),
+        h('p', { class: 'muted small keys' }, 'Keys: Space +1, S skip, Esc pause, Enter start now'),
       ),
     );
   }
@@ -913,6 +936,13 @@ export class Workout {
       info.textContent = `${state} · ${this.engine.fps} fps · ${this.engine.delegate ?? ''}`;
     };
   }
+}
+
+/** Why the camera did not start, and what to do about it. */
+function cameraProblem(e: unknown): string {
+  if (e instanceof DOMException && e.name === 'NotAllowedError') return 'The camera is blocked. Allow camera access for this site in your browser settings, or count by hand.';
+  if (e instanceof DOMException && e.name === 'NotFoundError') return 'No camera was found on this device.';
+  return 'The camera did not start. Close other apps that use it and try again, or count by hand.';
 }
 
 function errText(e: unknown): string {
