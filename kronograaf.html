@@ -1,0 +1,244 @@
+<title>Kronograaf details</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@400;700&family=Overpass:wght@300;800&family=Overpass+Mono:wght@400;600&family=Michroma&family=Saira:wdth,wght@75..100,400..700&family=Jost:wght@300;500&family=Barlow+Condensed:wght@300;800&family=Barlow:wght@400;600&family=Martian+Mono:wdth,wght@75..112,300..700&family=Instrument+Sans:wght@400;600&family=Tektur:wght@400;700&family=Red+Hat+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday — round-two design review, one direction
+   IDEA a watchmaker's parts tray: dial faces, hands, finishes laid out to choose from
+   PICTURE live dials: every option is rendered as a working dial or figure
+   COLOUR Kronograaf only: graphite case, dial, cream numerals, orange hand, lume
+   TYPE Barlow Condensed headings + Instrument Sans text; specimens use their own
+   LAYOUT bands per decision (type, texture, motion, figure), cards in an auto grid */
+:root{color-scheme:dark;--case:oklch(0.16 0.008 60);--dial:oklch(0.21 0.01 60);--ln:oklch(0.34 0.015 60);--tx:oklch(0.93 0.03 85);--mu:oklch(0.70 0.03 75);--hand:oklch(0.73 0.19 50);--lume:oklch(0.88 0.08 95);--red:oklch(0.6 0.2 28)}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--case);color:var(--tx);font:16px/1.55 'Instrument Sans',system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));border-top:1px solid var(--ln)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:800 clamp(38px,6vw,64px)/1 'Barlow Condensed';letter-spacing:-.01em;margin:0 0 10px}
+h2{font:800 clamp(30px,4vw,44px)/1 'Barlow Condensed';margin:0 0 6px}
+p{margin:0 0 10px;max-width:70ch}
+a{color:inherit}
+.lede{color:var(--mu);font-size:17px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:10px;margin-top:22px}
+.steps div{border-top:2px solid var(--ln);padding-top:8px;font-size:14px;color:var(--mu)}
+.steps div.now{border-color:var(--hand);color:var(--tx)}
+.steps b{display:block;color:var(--tx);font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px;margin-top:20px}
+.card{background:var(--dial);border:1px solid var(--ln);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.id{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.id i{font:800 22px/1 'Barlow Condensed';font-style:normal;color:var(--case);background:var(--hand);padding:3px 7px;border-radius:3px}
+.id b{font-size:17px}
+.kind{font-size:12px;border:1px solid var(--ln);border-radius:999px;padding:1px 8px;color:var(--mu)}
+.kind.real{color:var(--lume);border-color:color-mix(in oklch,var(--lume) 40%,transparent)}
+.kind.era{color:var(--hand);border-color:color-mix(in oklch,var(--hand) 40%,transparent)}
+.small{font-size:14px;color:var(--mu);line-height:1.45}
+.warn{font-size:13px;color:var(--hand)}
+.spec{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center}
+.spec svg{width:120px;height:120px}
+.big{font-size:52px;line-height:.9}
+.sw{width:100%;aspect-ratio:1;max-width:200px;margin:0 auto;border-radius:50%;position:relative;overflow:hidden;box-shadow:0 0 0 6px var(--case),0 0 0 7px var(--ln)}
+.sw svg{position:absolute;inset:0;width:100%;height:100%}
+.demo{display:grid;grid-template-columns:140px minmax(0,1fr);gap:14px;align-items:center}
+.demo svg{width:140px;height:140px}
+button{font:600 14px 'Instrument Sans';background:transparent;color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:9px 12px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--mu)}
+button:focus-visible{outline:2px solid var(--hand);outline-offset:2px}
+button[aria-pressed=true]{border-color:var(--hand);color:var(--hand)}
+.fig{background:var(--case);border-radius:8px;aspect-ratio:120/130;width:100%;max-width:240px;margin:0 auto}
+.fig svg{width:100%;height:100%;display:block}
+.exbar{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.pick{background:var(--hand);color:var(--case)}
+.pick p{font-size:18px;max-width:62ch}
+.pick code{font:600 18px 'B612 Mono',monospace;background:var(--case);color:var(--tx);padding:2px 8px;border-radius:4px}
+@media(max-width:420px){.spec,.demo{grid-template-columns:minmax(0,1fr)}.spec svg,.demo svg{margin:0 auto}}
+@media(prefers-reduced-motion:reduce){.rm-note{display:block!important}}
+</style>
+
+<header class="band" style="border-top:0"><div class="wrap">
+<h1>Kronograaf, round two</h1>
+<p class="lede">Direction A is locked. This board narrows four details: <b>type</b>, <b>dial texture</b>, <b>motion</b> and <b>the exercise figure</b>. Every option is a live rendering. Reply with labels, e.g. <code style="font-family:'B612 Mono'">T3 · X2 · M1 M3 M4 · F2</code>.</p>
+<div class="steps">
+<div>1 · Audit<b>Done</b></div>
+<div>2 · Interview<b>Done</b></div>
+<div class="now">3 · Moodboard, round 2<b>You are here</b></div>
+<div>4 · Lock it<b>DESIGN.md + shared tokens for phone CSS and watch Kotlin</b></div>
+<div>5 · Tooling<b>Optional design-critique skills, with your OK</b></div>
+<div>6 · Build &amp; critique<b>Today, workout, Progress. Before/after screenshots.</b></div>
+</div>
+</div></header>
+
+<section class="band"><div class="wrap">
+<h2>Type</h2>
+<p class="lede">Three kinds: faces used on real instruments, faces that carry an era, and one new face with no history. All are free on Google Fonts. Each dial below is drawn in that face.</p>
+<div class="cards" id="type"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Dial texture</h2>
+<p class="lede">Texture only lives on the dial surfaces (Today dial, watch face, Progress bezel). Lists, settings and the counting screen stay flat so they read from 3 m.</p>
+<div class="cards" id="tex"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Motion</h2>
+<p class="lede">One easing family: mechanical. Fast moves, then dead stops, never springs or bounce. Pick the moments you want. Each one is paired with its sound and wrist haptic.</p>
+<p class="small rm-note" style="display:none">Your system asks for reduced motion: in the app these become instant state changes. The demos still play here so you can judge them.</p>
+<div class="cards" id="mot"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Exercise figure</h2>
+<p class="lede">All five options are drawn from the app's existing pose keyframes, so changing it later is a renderer swap. Switch the exercise to compare.</p>
+<div class="exbar" id="exbar"></div>
+<div class="cards" id="figs"></div>
+</div></section>
+
+<section class="band pick"><div class="wrap">
+<h2>Your pick</h2>
+<p>Send one label per row, motion can be several: <code>T? · X? · M? · F?</code>. Then I write <b>DESIGN.md</b> and the shared tokens, and start the build with Today and the workout screen.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const P=(cx,cy,r,a)=>[cx+r*Math.sin(a),cy-r*Math.cos(a)];
+const arc=(cx,cy,r,a0,a1)=>{const[x0,y0]=P(cx,cy,r,a0),[x1,y1]=P(cx,cy,r,a1);return`M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${a1-a0>Math.PI?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`};
+const ticks=(cx,cy,r,n,len,col,w,major=5,from=0,span=6.2832)=>{let s='';const full=span>6.28;for(let i=0;i<(full?n:n+1);i++){const a=from+span*i/n,m=i%major==0,[x0,y0]=P(cx,cy,r,a),[x1,y1]=P(cx,cy,r-(m?len*2:len),a);s+=`<line x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}" stroke="${col}" stroke-width="${m?w*1.8:w}"/>`}return s};
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- TYPE ---------- */
+const T=[
+['T1','Cockpit','real','Used in real instruments','B612 700 + B612 Mono',"'B612'",700,"'B612 Mono'",400,
+ 'Designed for Airbus cockpit displays (Airbus with Intactile Design, open-sourced 2017). Built to stay legible on screens, in poor light, at a glance.',
+ 'Google serves only basic Latin: õ ä ö ü work, but š and ž fall back to another font. Self-hosting the full family fixes it.'],
+['T2','Highway','real','Used in real signage','Overpass 800 + Overpass Mono',"'Overpass'",800,"'Overpass Mono'",400,
+ 'A free version of Highway Gothic, the US road-sign lettering. Made to be read at a distance and at speed, which matches a phone 3 m away.',''],
+['T5','Tachometer','real','Current pick (control)','Barlow Condensed 300/800 + Barlow',"'Barlow Condensed'",300,"'Barlow'",400,
+ 'A low-contrast grotesk drawn from Californian licence plates and highway signs. Close to the DIN look of German gauges. This is what round one used.',''],
+['T3',"Monaco '69",'era','Era: 1960s–70s motorsport','Michroma + Saira',"'Michroma'",400,"'Saira'",400,
+ 'Michroma follows Microgramma and Eurostile, the squared, wide lettering of racing chronographs, rally dashboards and space-age hi-fi.',
+ 'Michroma is wide and has one weight: use it only for numerals and short labels.'],
+['T4','Apollo','era','Era: 1960s space race','Jost 300/500 + Jost',"'Jost'",300,"'Jost'",400,
+ 'Jost is a Futura revival. Futura is on the plaque Apollo 11 left on the Moon. Geometric, calm and exact: the ritual side of the brief.',''],
+['T7',"Quartz '78",'era','Era: 1970s digital watches','Tektur 700 + Red Hat Mono',"'Tektur'",700,"'Red Hat Mono'",400,
+ 'Squared, clipped corners like the first quartz LCD watches and Casio calculators. Digital rather than analogue, so it pulls A towards instruments with screens.',''],
+['T6','Bench, new','new','New, no era','Martian Mono (wide) + Instrument Sans',"'Martian Mono'",300,"'Instrument Sans'",400,
+ 'A wide variable mono from 2022. It reads as a modern lab instrument with no nostalgia attached. The most "now" option.',
+ 'Wide numerals take more room on the 450 px watch screen.'],
+];
+const dialFor=(f,w)=>{let s=`<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="var(--case)" stroke="var(--ln)"/>${ticks(60,60,54,60,3,'var(--ln)',.8)}`;
+[12,1,2,3,4,5,6,7,8,9,10,11].forEach((n,i)=>{const[x,y]=P(60,60,40,i/12*6.2832);s+=`<text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="middle" font-family="${f.replace(/"/g,"'")}" font-weight="${w}" font-size="11" fill="var(--tx)">${n*5%60||60}</text>`});
+s+=`<path d="${arc(60,60,54,0,6.2832*.6)}" stroke="var(--hand)" stroke-width="3" fill="none"/><text x="60" y="72" text-anchor="middle" font-family="${f.replace(/"/g,"'")}" font-weight="${w}" font-size="30" fill="var(--hand)">3</text></svg>`;return s};
+$('type').innerHTML=T.map(([id,name,k,kl,pair,df,dw,tf,tw,story,warn])=>`<div class="card">
+<div class="id"><i>${id}</i><b>${name}</b><span class="kind ${k}">${kl}</span></div>
+<div class="spec">${dialFor(df,dw)}<div>
+<div class="big" style="font-family:${df};font-weight:${dw};color:var(--hand)">3/5</div>
+<div style="font-family:${df};font-weight:${dw};font-size:20px;line-height:1.1;margin-top:6px">RINNALE TÕSTE</div>
+<div style="font-family:${tf};font-weight:${tw};font-size:14px;margin-top:4px">Järgmine: kiik · puhkus 2:30</div>
+<div style="font-family:${tf};font-size:13px;color:var(--mu);margin-top:2px">õ ä ö ü š ž · Õ Ä Ö Ü Š Ž</div></div></div>
+<div class="small"><b style="color:var(--tx)">${pair}.</b> ${story}</div>${warn?`<div class="warn">${warn}</div>`:''}</div>`).join('');
+
+/* ---------- TEXTURE ---------- */
+const grain=`url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .85 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")`;
+const X=[
+['X1','Matte grain',`background:${grain},var(--dial)`,'Painted gauge face, like a pilot\'s watch or an old cockpit instrument. Quiet, hides banding on OLED, reads as a real surface.','Safest. Works on the watch too.'],
+['X2','Sunburst',`background:repeating-conic-gradient(from 0deg,rgba(255,240,220,.045) 0 .6deg,transparent .6deg 1.2deg),radial-gradient(circle at 50% 35%,oklch(0.27 0.012 60),var(--dial) 70%)`,'Brushed radially from the centre, as on a classic chronograph dial. Catches "light" from the top.','Can moiré on low-res screens. Keep it at 4% opacity.'],
+['X3','Guilloché waves',`background:repeating-radial-gradient(circle at 50% 50%,rgba(255,240,220,.05) 0 1px,transparent 1px 5px),repeating-conic-gradient(from 0deg,rgba(0,0,0,.18) 0 7.5deg,transparent 7.5deg 15deg),var(--dial)`,'Engine-turned rings and rays. The most watch-like finish.','Closest to luxury-watch kitsch. Use only on the Progress year bezel, if anywhere.'],
+['X4','Printed scale',`background:var(--dial)`,'No surface effect. The texture comes from print: a tachymeter-style outer scale, hairline rings and small lettering.','Most "instrument", least "jewellery". Pairs with any type option.'],
+['X5','Smoked sapphire',`background:radial-gradient(120% 60% at 50% -10%,rgba(255,240,220,.10),transparent 55%),radial-gradient(circle at 50% 60%,oklch(0.19 0.01 60),oklch(0.13 0.008 60) 75%)`,'A darker dial under domed glass, with one soft reflection arc at the top. Depth without fake metal.','The reflection must never sit behind numbers.'],
+['X6','Flat',`background:var(--dial)`,'Plain matte colour, as today. The control option.','Clean, but nothing new.'],
+];
+const texSvg=id=>{let s=`<svg viewBox="0 0 200 200">${ticks(100,100,94,60,5,'var(--ln)',1.2)}`;
+if(id=='X4'){s+=`<circle cx="100" cy="100" r="80" fill="none" stroke="var(--ln)" stroke-width=".6"/><circle cx="100" cy="100" r="62" fill="none" stroke="var(--ln)" stroke-width=".6"/>`;for(let i=0;i<12;i++){const[x,y]=P(100,100,71,i/12*6.2832);s+=`<text x="${x.toFixed(1)}" y="${(y+3).toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed" font-size="8" fill="var(--mu)">${[400,300,250,200,170,150,130,120,110,100,90,80][i]}</text>`}}
+s+=`<text x="100" y="158" text-anchor="middle" font-family="Barlow Condensed" font-weight="300" font-size="40" fill="var(--tx)">3</text><line x1="100" y1="100" x2="${P(100,100,86,1.3)[0]}" y2="${P(100,100,86,1.3)[1]}" stroke="var(--hand)" stroke-width="3"/><circle cx="100" cy="100" r="4" fill="var(--hand)"/></svg>`;return s};
+$('tex').innerHTML=X.map(([id,n,bg,d,r])=>`<div class="card"><div class="id"><i>${id}</i><b>${n}</b></div><div class="sw" style="${bg}">${texSvg(id)}</div><div class="small">${d}</div><div class="warn">${r}</div></div>`).join('');
+
+/* ---------- MOTION ---------- */
+const M=[
+['M1','Railway step','Each counted rep: the hand jumps one step in 120 ms, then stops dead. Like a station clock\'s second hand.','A dry tick + one short wrist pulse.'],
+['M2','Mechanical sweep','Rest countdown: the hand sweeps in 8 tiny steps per second, like a mechanical watch. Shows time is running without numbers.','Silent until the last 3 s, then ticks.'],
+['M3','Flyback','Exercise finished: the hand snaps back to zero in 180 ms and the next exercise name drops in. The signature moment.','Two-tone "clack" + a double pulse.'],
+['M4','Crown press','Start: the crown pushes in, then the bezel sectors light up one after another (40 ms apart). The session "winds up".','Low click on press, rising ticks.'],
+['M5','Lume charge','In position: numerals and marks fade up to lume in 400 ms. When tracking is lost they fade down. Replaces the red warning box.','None. The 3 m view does the work.'],
+['M6','Odometer','Totals on Progress roll digit by digit like a mechanical counter when a new workout is added.','None.'],
+];
+$('mot').innerHTML=M.map(([id,n,d,snd])=>`<div class="card"><div class="id"><i>${id}</i><b>${n}</b></div><div class="demo"><svg viewBox="0 0 140 140" id="d${id}"></svg><div><div class="small">${d}</div><div class="small" style="margin-top:6px"><b style="color:var(--tx)">Sound/haptic:</b> ${snd}</div><button type="button" style="margin-top:10px" data-m="${id}">Play</button></div></div></div>`).join('');
+
+const base=(extra='')=>`<circle cx="70" cy="70" r="64" fill="var(--dial)" stroke="var(--ln)"/>${ticks(70,70,62,30,4,'var(--ln)',1,5)}${extra}`;
+const ease=t=>1-Math.pow(1-t,4);
+const anim=(ms,fn,done)=>{const t0=performance.now();const f=n=>{const t=Math.min(1,(n-t0)/ms);fn(t);t<1?requestAnimationFrame(f):done&&done()};requestAnimationFrame(f)};
+const hand=(a,len=54,col='var(--hand)')=>{const[x,y]=P(70,70,len,a);return`<line x1="70" y1="70" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" stroke="${col}" stroke-width="3" stroke-linecap="round"/><circle cx="70" cy="70" r="4" fill="${col}"/>`};
+const num=(v,c='var(--tx)')=>`<text x="70" y="104" text-anchor="middle" font-family="Barlow Condensed" font-weight="300" font-size="22" fill="${c}">${v}</text>`;
+const S={M1:0,M2:0,M3:5,M6:4655};
+const draw={
+M1:a=>$('dM1').innerHTML=base()+num(S.M1+' / 5')+hand(a),
+M2:a=>$('dM2').innerHTML=base()+num('2:'+String(30-Math.floor(a/6.2832*30)).padStart(2,'0'))+hand(a),
+M3:(a,name)=>$('dM3').innerHTML=base()+`<text x="70" y="104" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="13" fill="var(--tx)">${name}</text>`+hand(a),
+M4:(k,lit)=>{let s=`<circle cx="70" cy="70" r="64" fill="var(--dial)" stroke="var(--ln)"/>`;for(let i=0;i<9;i++)s+=`<path d="${arc(70,70,58,i/9*6.2832+.06,(i+1)/9*6.2832-.06)}" stroke="${i<lit?'var(--hand)':'var(--ln)'}" stroke-width="7" fill="none"/>`;s+=`<rect x="${132-k}" y="62" width="10" height="16" rx="2" fill="var(--hand)"/>`+num('Alusta','var(--mu)');$('dM4').innerHTML=s},
+M5:t=>{const c=`color-mix(in oklch,var(--lume) ${Math.round(t*100)}%,var(--ln))`;$('dM5').innerHTML=`<circle cx="70" cy="70" r="64" fill="var(--dial)" stroke="var(--ln)"/>${ticks(70,70,62,30,4,c,1.2,5)}<text x="70" y="80" text-anchor="middle" font-family="Barlow Condensed" font-weight="300" font-size="40" fill="${c}">3</text><text x="70" y="104" text-anchor="middle" font-size="9" fill="${c}">${t>.5?'ASENDIS':'ASU SISSE'}</text>`},
+M6:v=>{let o=`<defs><clipPath id="odo"><rect x="14" y="48" width="112" height="44" rx="6"/></clipPath></defs><rect x="14" y="48" width="112" height="44" rx="6" fill="var(--case)" stroke="var(--ln)"/><g clip-path="url(#odo)">`;for(let i=0;i<4;i++){const pw=10**(3-i),q=v/pw,d=Math.floor(q)%10,rem=v-Math.floor(v/pw)*pw,off=pw==1?q%1:Math.max(0,rem-(pw-1));const y=82-off*36;o+=`<text x="${30+i*27}" y="${y.toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed" font-size="34" fill="var(--tx)">${d}</text><text x="${30+i*27}" y="${(y+36).toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed" font-size="34" fill="var(--tx)">${(d+1)%10}</text>`}$('dM6').innerHTML=o+'</g>'}
+};
+draw.M1(0);draw.M2(0);draw.M3(6.2832*.999,'KIIK');draw.M4(0,0);draw.M5(1);draw.M6(4655);
+const run={
+M1:()=>{let i=0;const step=()=>{if(i>=5)return;const a0=i/5*6.2832,a1=(i+1)/5*6.2832;anim(120,t=>{S.M1=i+(t>.5?1:0);draw.M1(a0+(a1-a0)*ease(t))},()=>{i++;setTimeout(step,700)})};S.M1=0;draw.M1(0);setTimeout(step,300)},
+M2:()=>{const t0=performance.now();const f=n=>{const s=(n-t0)/1000;if(s>4){draw.M2(0);return}draw.M2(Math.floor(s*8)/8/30*6.2832);requestAnimationFrame(f)};requestAnimationFrame(f)},
+M3:()=>{draw.M3(6.2832*.999,'KIIK');setTimeout(()=>anim(180,t=>draw.M3(6.2832*.999*(1-ease(t)),'KIIK'),()=>{draw.M3(0,'POKAALKÜKK')}),400)},
+M4:()=>{anim(120,t=>draw.M4(t*3,0),()=>anim(120,t=>draw.M4(3-t*3,0),()=>{let i=0;const f=()=>{draw.M4(0,++i);if(i<9)setTimeout(f,40)};f()}))},
+M5:()=>{anim(400,t=>draw.M5(1-t),()=>setTimeout(()=>anim(400,t=>draw.M5(t)),700))},
+M6:()=>{const a=4655,b=4705;anim(1600,t=>draw.M6(a+(b-a)*ease(t)),()=>draw.M6(b))},
+};
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>run[b.dataset.m]()));
+
+/* ---------- FIGURE ---------- */
+const SL=[[[57,87],[55,108]],[[61,87],[64,108]]],FL=[[[54,88],[50,108]],[[66,88],[70,108]]],HL=[[[59,88],[55,108]],[[62,88],[63,108]]];
+const EX={
+'Kiik · Swing':{loop:0,f:[
+{head:[82,42],neck:[74,50],hip:[48,70],arms:[[[64,64],[53,78]]],legs:HL,kb:[47,83]},
+{head:[71,28],neck:[66,38],hip:[53,67],arms:[[[76,49],[87,60]]],legs:HL,kb:[92,65]},
+{head:[58,19],neck:[58,30],hip:[58,64],arms:[[[73,31],[89,31]]],legs:HL,kb:[96,31]}]},
+'Pokaalkükk · Squat':{loop:0,f:[
+{head:[60,18],neck:[60,30],hip:[60,62],arms:[[[48,46],[56,40]],[[72,46],[64,40]]],legs:[[[52,85],[48,108]],[[68,85],[72,108]]],kb:[60,46]},
+{head:[60,42],neck:[60,54],hip:[60,82],arms:[[[48,70],[56,64]],[[72,70],[64,64]]],legs:[[[38,86],[46,108]],[[82,86],[74,108]]],kb:[60,70]}]},
+'Rinnale tõste · Clean':{loop:0,f:[
+{head:[77,35],neck:[70,44],hip:[50,70],arms:[[[71,60],[70,76]]],legs:HL,kb:[70,83]},
+{head:[65,24],neck:[62,34],hip:[55,66],arms:[[[72,46],[68,61]]],legs:HL,kb:[68,68]},
+{head:[58,19],neck:[58,30],hip:[58,64],arms:[[[63,47],[67,33]]],legs:HL,kb:[73,37]}]},
+'Halo':{loop:1,f:[
+{head:[60,26],neck:[60,38],hip:[60,68],arms:[[[45,44],[56,31]],[[75,44],[64,31]]],legs:FL,kb:[60,27]},
+{head:[60,26],neck:[60,38],hip:[60,68],arms:[[[50,26],[70,14]],[[80,34],[77,18]]],legs:FL,kb:[77,12]},
+{head:[60,26],neck:[60,38],hip:[60,68],arms:[[[46,24],[57,10]],[[74,24],[63,10]]],legs:FL,kb:[60,6]},
+{head:[60,26],neck:[60,38],hip:[60,68],arms:[[[40,34],[43,18]],[[70,26],[50,14]]],legs:FL,kb:[43,12]}]},
+};
+const L=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+const mix=(a,b,t)=>({head:L(a.head,b.head,t),neck:L(a.neck,b.neck,t),hip:L(a.hip,b.hip,t),arms:a.arms.map((x,i)=>[L(x[0],b.arms[i][0],t),L(x[1],b.arms[i][1],t)]),legs:a.legs.map((x,i)=>[L(x[0],b.legs[i][0],t),L(x[1],b.legs[i][1],t)]),kb:L(a.kb,b.kb,t)});
+const at=(ex,ph)=>{const f=ex.f,last=f.length-1;const pos=ex.loop?ph*f.length:((1-Math.cos(ph*2*Math.PI))/2)*last;const i=Math.min(Math.floor(pos),ex.loop?last:last-1);return mix(f[i],f[(i+1)%f.length],pos-i)};
+const pl=pts=>pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+const bell=(k,fill,stroke='none',sw=0)=>`<g transform="translate(${k[0].toFixed(1)} ${k[1].toFixed(1)})"><path d="M-3.2,-4 C-5,-10.5 5,-10.5 3.2,-4" fill="none" stroke="${fill}" stroke-width="2.2"/><circle cy=".5" r="5.6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/></g>`;
+const body=(p,col,w,cap='round')=>{let s='';p.legs.forEach(l=>s+=`<polyline points="${pl([p.hip,l[0],l[1]])}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="${cap}" stroke-linejoin="round"/>`);s+=`<polyline points="${pl([p.neck,p.hip])}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="${cap}"/>`;p.arms.forEach(a=>s+=`<polyline points="${pl([p.neck,a[0],a[1]])}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="${cap}" stroke-linejoin="round"/>`);return s};
+const ground='<line x1="6" y1="110" x2="114" y2="110" stroke="var(--ln)" stroke-width="1"/>';
+const R={
+F0:(ex,ph)=>{const p=at(ex,ph);return ground+body(p,'var(--tx)',3)+`<circle cx="${p.head[0]}" cy="${p.head[1]}" r="7" fill="none" stroke="var(--tx)" stroke-width="3"/>`+bell(p.kb,'var(--hand)')},
+F1:(ex,ph)=>{const p=at(ex,ph);const nk=L(p.neck,p.hip,.08);const q={...p,neck:nk};return ground+body(q,'var(--tx)',8.5)+`<circle cx="${p.head[0]}" cy="${(p.head[1]-2).toFixed(1)}" r="7.5" fill="var(--tx)"/>`+bell(p.kb,'var(--hand)','var(--case)',2)},
+F2:(ex,ph)=>{let s=ground;const N=7;let path=[];for(let i=0;i<=40;i++)path.push(at(ex,ex.loop?i/40:i/80).kb);s+=`<polyline points="${pl(path)}" fill="none" stroke="var(--hand)" stroke-width="1" stroke-dasharray="1.5 2.5" opacity=".9"/>`;for(let i=0;i<N;i++){const g=at(ex,ex.loop?i/N:i/(2*(N-1)));s+=`<g opacity=".22">${body(g,'var(--tx)',1)}<circle cx="${g.head[0]}" cy="${g.head[1]}" r="6" fill="none" stroke="var(--tx)" stroke-width="1"/></g>`}const p=at(ex,ph);s+=body(p,'var(--tx)',2.2)+`<circle cx="${p.head[0]}" cy="${p.head[1]}" r="6.5" fill="none" stroke="var(--tx)" stroke-width="2.2"/>`+bell(p.kb,'var(--hand)');return s},
+F3:(ex,ph)=>{let s='<line x1="6" y1="110" x2="114" y2="110" stroke="var(--ln)" stroke-width=".6"/>';const path=[];for(let i=0;i<=60;i++)path.push(at(ex,ex.loop?i/60:i/120).kb);s+=`<polyline points="${pl(path)}" fill="none" stroke="var(--ln)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;for(let i=0;i<=60;i+=5){const p=path[i];s+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r=".9" fill="var(--mu)"/>`}const top=ex.loop?null:path[60];if(top)s+=`<circle cx="${top[0]}" cy="${top[1]}" r="9" fill="none" stroke="var(--lume)" stroke-width="1"/><text x="${top[0]}" y="${top[1]-13}" text-anchor="middle" font-size="7" fill="var(--lume)" font-family="Instrument Sans">loeb</text>`;const pr=at(ex,0),hip=pr.hip;s+=`<circle cx="${hip[0]}" cy="${hip[1]}" r="2" fill="var(--mu)"/><circle cx="${pr.head[0]}" cy="${pr.head[1]}" r="2" fill="var(--mu)"/>`;for(let k=4;k>=0;k--){const p=at(ex,(ph-k*.025+1)%1).kb;s+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${5.6-k*.6}" fill="var(--hand)" opacity="${1-k*.2}"/>`}return s},
+F4:(ex,ph)=>{const f=ex.f,n=f.length;let s='';const w=120/n,step=Math.floor(ph*n*2)%n;f.forEach((p,i)=>{const sc=Math.min(.7,w/100);const tx=i*w+w/2-60*sc;const on=i==step;s+=`<g transform="translate(${tx.toFixed(1)} ${(104-110*sc).toFixed(1)}) scale(${sc.toFixed(3)})"><line x1="20" y1="110" x2="100" y2="110" stroke="var(--ln)" stroke-width="${1/sc}"/>${body(p,on?'var(--tx)':'var(--mu)',(on?2.2:1.2)/sc*.6)}<circle cx="${p.head[0]}" cy="${p.head[1]}" r="6.5" fill="none" stroke="${on?'var(--tx)':'var(--mu)'}" stroke-width="${(on?2.2:1.2)/sc*.6}"/>${bell(p.kb,on?'var(--hand)':'var(--ln)')}</g><text x="${(i*w+w/2).toFixed(1)}" y="${(16).toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="11" fill="${on?'var(--hand)':'var(--mu)'}">${i+1}</text>`;if(i<n-1)s+=`<text x="${((i+1)*w).toFixed(1)}" y="16" text-anchor="middle" font-size="8" fill="var(--ln)">→</text>`});return s},
+F5:(ex,ph)=>{const p=at(ex,ph);const q={...p,neck:L(p.neck,p.hip,.08)};let s=ground+`<g opacity=".18">${body(q,'var(--lume)',13)}</g>`+body(q,'var(--lume)',6.5);[q.hip,q.neck,...p.arms.map(a=>a[0]),...p.legs.map(l=>l[0])].forEach(j=>s+=`<circle cx="${j[0].toFixed(1)}" cy="${j[1].toFixed(1)}" r="1.4" fill="var(--case)"/>`);s+=`<circle cx="${p.head[0]}" cy="${(p.head[1]-2).toFixed(1)}" r="10" fill="var(--lume)" opacity=".18"/><circle cx="${p.head[0]}" cy="${(p.head[1]-2).toFixed(1)}" r="7" fill="var(--lume)"/>`+bell(p.kb,'var(--hand)','var(--case)',2);return s},
+};
+const F=[
+['F0','Stick figure (today)','The current figure, for comparison.',''],
+['F1','Pictogram','Thick, even strokes with rounded ends and a separate solid head, like 1970s Olympic sport pictograms. It reads from 3 m at a glance.','Calm and confident. The risk is looking like a public sign.'],
+['F2','Chronophotograph','Faint "ghost" poses across the whole movement and the bell\'s path dotted in orange, after Marey\'s chronophotographs (he called his camera a <i>chronophotographic gun</i>). Shows the movement and the path in one still.','The most on-concept for Kronograaf. Busy on the small watch screen, so the watch uses F1.'],
+['F3','Bell path only','No body. The kettlebell travels its path and the counting point is marked: the same thing the camera counter looks for. Teaches <i>where the rep counts</i>.','The most abstract. The halo (a loop) has no single count point.'],
+['F4','Manual plate','Key positions side by side, numbered 1 → 2 → 3, like a watch service manual. The current step lights up.','Easy to study at the next-exercise screen. Too small to read during counting.'],
+['F5','Lume figure','A solid luminous figure with small dark joint marks, like painted watch lume.','Strong on the dark counting screen. On light Progress screens it has no place.'],
+];
+$('figs').innerHTML=F.map(([id,n,d,r])=>`<div class="card"><div class="id"><i>${id}</i><b>${n}</b></div><div class="fig"><svg viewBox="0 -14 120 130" id="f${id}"></svg></div><div class="small">${d}</div>${r?`<div class="warn">${r}</div>`:''}</div>`).join('');
+let cur=Object.keys(EX)[0];
+$('exbar').innerHTML=Object.keys(EX).map(k=>`<button type="button" data-ex="${k}" aria-pressed="${k==cur}">${k}</button>`).join('');
+$('exbar').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(!b)return;cur=b.dataset.ex;$('exbar').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x==b))});
+const els=F.map(f=>[f[0],$('f'+f[0])]);
+const t0=performance.now();
+const loopFig=n=>{const ex=EX[cur];const cyc=ex.loop?2600:2000;const ph=((n-t0)%cyc)/cyc;for(const[id,el] of els)el.innerHTML=R[id](ex,ph);requestAnimationFrame(loopFig)};
+requestAnimationFrame(loopFig);
+}
+</script>
