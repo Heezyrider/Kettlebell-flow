@@ -14,6 +14,8 @@ export function renderEditor(
   const seq = sequences.find((s) => s.id === seqId) ?? sequences[0];
   const save = (): void => saveSequences(sequences);
   const list = h('div', { class: 'step-list' });
+  /** Rows the user has opened stay open across re-renders (moving, switching Camera | Tap). */
+  const openSteps = new WeakSet<object>();
 
   const renderSteps = (): void => {
     clear(list);
@@ -82,60 +84,78 @@ export function renderEditor(
         on ? 'On' : 'Off',
       );
       const onBtn = h('label', { class: 'in-workouts' }, h('span', null, 'In workouts'), onSwitch);
-      list.append(
+      // One compact line per exercise (reps, name, how it counts); the controls fold out under it.
+      const repsEl = h('b', { class: 'step-reps' }, String(step.reps));
+      const row = h(
+        'details',
+        {
+          class: `step-row${on ? '' : ' off'}`,
+          open: openSteps.has(step),
+          ontoggle: () => (row.open ? openSteps.add(step) : openSteps.delete(step)),
+        },
+        h(
+          'summary',
+          { class: 'step-sum' },
+          repsEl,
+          h('span', { class: 'step-name' }, ex.name),
+          h('small', null, !on ? 'Off' : camera ? 'Camera' : 'Tap'),
+        ),
         h(
           'div',
-          { class: `step-row${on ? '' : ' off'}` },
+          { class: 'step-body' },
+          select,
           h(
             'div',
-            { class: 'step-move' },
+            { class: 'step-controls' },
+            stepper({
+              value: step.reps,
+              min: 1,
+              max: 99,
+              label: `${ex.name} reps`,
+              onChange: (v) => {
+                step.reps = v;
+                repsEl.textContent = String(v);
+                save();
+              },
+            }),
+            modeBtn,
+          ),
+          onBtn,
+          // Reliability is only worth a sentence where it is not simply "reliable".
+          !canCamera
+            ? h('small', { class: 'conf' }, 'The camera cannot count this one: tap +1 or Done.')
+            : ex.confidence !== 'high'
+              ? h('small', { class: 'conf' }, 'Camera counting is fairly reliable here; +1 is there if it misses one.')
+              : null,
+          h(
+            'div',
+            { class: 'step-actions' },
             h('button', { type: 'button', class: 'btn icon', disabled: i === 0, 'aria-label': `Move ${ex.name} up`, onclick: () => move(-1) }, icon('up')),
             h('button', { type: 'button', class: 'btn icon', disabled: i === seq.steps.length - 1, 'aria-label': `Move ${ex.name} down`, onclick: () => move(1) }, icon('down')),
-          ),
-          h(
-            'div',
-            { class: 'step-main' },
-            select,
             h(
-              'div',
-              { class: 'step-controls' },
-              stepper({
-                value: step.reps,
-                min: 1,
-                max: 99,
-                label: `${ex.name} reps`,
-                onChange: (v) => {
-                  step.reps = v;
-                  save();
-                },
-              }),
-              modeBtn,
-              onBtn,
-            ),
-            h('small', { class: 'conf' }, canCamera ? `Camera counting is ${ex.confidence === 'high' ? 'reliable' : 'fairly reliable; +1 is there if it misses one'} for this exercise.` : 'The camera cannot count this one: tap +1 or Done.'),
-          ),
-          h(
-            'button',
-            {
-              type: 'button',
-              class: 'btn icon danger',
-              'aria-label': `Remove ${ex.name}`,
-              onclick: () => {
-                const [removed] = seq.steps.splice(i, 1);
-                save();
-                renderSteps();
-                // Removing is instant, with 5 seconds to take it back (DESIGN.md, hard-to-undo actions).
-                undoToast(`Removed ${ex.name}`, () => {
-                  seq.steps.splice(Math.min(i, seq.steps.length), 0, removed);
+              'button',
+              {
+                type: 'button',
+                class: 'btn icon danger',
+                'aria-label': `Remove ${ex.name}`,
+                onclick: () => {
+                  const [removed] = seq.steps.splice(i, 1);
                   save();
                   renderSteps();
-                });
+                  // Removing is instant, with 5 seconds to take it back (DESIGN.md, hard-to-undo actions).
+                  undoToast(`Removed ${ex.name}`, () => {
+                    seq.steps.splice(Math.min(i, seq.steps.length), 0, removed);
+                    save();
+                    renderSteps();
+                  });
+                },
               },
-            },
-            icon('close'),
+              icon('close'),
+            ),
           ),
         ),
       );
+      list.append(row);
     });
   };
 

@@ -16,11 +16,11 @@ import {
   type HistoryEntry,
 } from './history';
 import { progressCards, type ProgressState } from './progress';
-import { daysThisWeek, estimateMinutes } from './stats';
+import { achievements, daysThisWeek, estimateMinutes } from './stats';
 import { SyncClient, endpoints, localStateStore } from './sync';
 import { clearSkips, formatTime, loadSequences, loadSettings, loadSkips, saveSequences, saveSettings, saveSkips, uid, type Sequence } from './storage';
 import { icon } from './icons';
-import { sessionDial, setSubdial } from './today';
+import { sessionDial, setSubdial, flashDial } from './today';
 import { Workout } from './workout';
 
 const root = document.getElementById('app') as HTMLElement;
@@ -513,6 +513,30 @@ function refreshHeadline(seq: Sequence): void {
   if (el && !el.classList.contains('done')) el.textContent = sessionLine(seq);
 }
 
+const SEEN_MARKS = 'kbflow.seenMarks.v1';
+
+/** Marks earned since they were last shown, kept for the rest of that day: the surprise moment for a mark. */
+function newMarks(history: HistoryEntry[], now: number): string[] {
+  const earned = achievements(history, settings.weekGoal).filter((a) => a.earnedAt !== undefined);
+  let seen: Record<string, number> | null = null;
+  try {
+    seen = JSON.parse(localStorage.getItem(SEEN_MARKS) ?? 'null');
+  } catch {
+    seen = null;
+  }
+  // First run: everything earned so far counts as already seen.
+  const first = !seen;
+  const map: Record<string, number> = seen ?? {};
+  for (const a of earned) if (!(a.id in map)) map[a.id] = first ? 0 : now;
+  try {
+    localStorage.setItem(SEEN_MARKS, JSON.stringify(map));
+  } catch {
+    /* private mode: no announcement */
+  }
+  const today = new Date(now).toDateString();
+  return earned.filter((a) => map[a.id] && new Date(map[a.id]).toDateString() === today).map((a) => a.name).slice(0, 3);
+}
+
 function todayHead(seq: Sequence): HTMLElement {
   const history = loadHistory();
   const now = Date.now();
@@ -527,19 +551,20 @@ function todayHead(seq: Sequence): HTMLElement {
     { class: 'today-head' },
     h('span', { class: 'today-date' }, date, h('br'), `This week: ${daysThisWeek(history, now)} of ${settings.weekGoal} days`),
     h('h1', { id: 'today-headline', class: today ? 'done' : '' }, today ? doneLine(history, now) : session),
+    ...newMarks(history, now).map((name) => h('p', { class: 'new-mark' }, h('i', { class: 'ach-mark', 'aria-hidden': 'true' }), `New mark: ${name}`)),
     suggest &&
       h(
         'div',
         { class: 'suggest' },
-        h('p', null, `Your last ${EASY_RUN} workouts felt easy. Go from ${seq.rounds} to ${seq.rounds + 1} rounds?`),
+        h('span', null, `Your last ${EASY_RUN} workouts felt easy. Go to ${seq.rounds + 1} rounds? `),
         h(
-          'div',
-          { class: 'add-row' },
+          'span',
+          { class: 'suggest-actions' },
           h(
             'button',
             {
               type: 'button',
-              class: 'btn primary',
+              class: 'btn link',
               onclick: () => {
                 seq.rounds += 1;
                 saveSequences(sequences);
@@ -548,11 +573,12 @@ function todayHead(seq: Sequence): HTMLElement {
             },
             'Add a round',
           ),
+          ' · ',
           h(
             'button',
             {
               type: 'button',
-              class: 'btn',
+              class: 'btn link quiet-link',
               onclick: () => {
                 settings.suggestionDismissedAt = last?.id;
                 saveSettings(settings);
@@ -658,6 +684,7 @@ function renderSetup(): void {
     else skips.add(i);
     saveSkips(seq.id, skips);
     renderSetup();
+    if (from === 'dial') flashDial(getExercise(seq.steps[i].exercise).name, skips.has(i));
     // Keep keyboard focus on what was just toggled; after a tap, focus nothing (no focus box on touch).
     if (viaKeyboard) document.querySelector<HTMLElement | SVGElement>(from === 'list' ? `.ex-pick[data-step="${i}"]` : `.sector[data-step="${i}"]`)?.focus();
   };

@@ -119,8 +119,8 @@ export function sessionDial(opts: DialOptions): HTMLElement {
   // Reps in one round, at six o'clock.
   const perRound = opts.steps.reduce((sum, st) => sum + (st.enabled ? st.reps : 0), 0);
   svg.append(
-    s('text', { x: C, y: C + 80, class: 'dial-main' }, String(perRound)),
-    s('text', { x: C, y: C + 97, class: 'dial-cap' }, 'per round'),
+    s('text', { x: C, y: C + 80, class: 'dial-main', 'data-dial': 'main' }, String(perRound)),
+    s('text', { x: C, y: C + 97, class: 'dial-cap', 'data-dial': 'cap' }, 'per round'),
   );
 
   // The hand rests at twelve: the start of the first exercise.
@@ -179,6 +179,25 @@ export function sessionDial(opts: DialOptions): HTMLElement {
           opts.onRestore ? h('button', { type: 'button', class: 'btn link', onclick: opts.onRestore }, 'Turn all back on') : 'Turn one on in Edit sequence.',
         ),
   );
+}
+
+/**
+ * After a bezel tap: the centre readout names the exercise for a moment ("ROWS / skipped"),
+ * since the bezel itself shows only reps.
+ */
+export function flashDial(name: string, skipped: boolean): void {
+  const main = document.querySelector<SVGTextElement>('[data-dial="main"]');
+  const cap = document.querySelector<SVGTextElement>('[data-dial="cap"]');
+  if (!main || !cap) return;
+  const before = [main.textContent, cap.textContent];
+  main.textContent = name;
+  main.classList.add('flash');
+  cap.textContent = skipped ? 'skipped next time' : 'back in';
+  window.setTimeout(() => {
+    if (!main.isConnected) return;
+    [main.textContent, cap.textContent] = before;
+    main.classList.remove('flash');
+  }, 1800);
 }
 
 /** Updates a sub-dial in place (the fold-out's steppers change rounds and rest without a re-render). */

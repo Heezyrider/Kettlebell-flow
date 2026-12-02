@@ -17,7 +17,7 @@ Read this before changing any screen on the phone (`src/`) or the watch (`watch/
 
 | Screen | Model |
 |---|---|
-| **Today** (was Train) | The session *is* a dial. Bezel sectors = the exercises that are on in the sequence, orange when in the next workout and grey when skipped (user decision). Tap a sector, or the row in the list, to **skip it in the next workout only**; it comes back after that workout. Turning an exercise **off for good** is a switch in the sequence editor. **Reps are edited right in the list:** tap the number, type, and it is saved to the sequence. The crown-press wind-up dims every sector, then lights them one by one. Sub-dials show rounds and rest and update live. **Start is the crown**, centred at three o'clock with START inside in white on a deeper orange (`oklch(0.56 0.17 45)`, 4.6:1); it is the strongest element on the screen and the first tab stop, and when every exercise is skipped it is disabled with a one-line reason. The headline is the session ("5 rounds, about 32 min"); above it, the date and "This week: 2 of 4 days". "Done today" (lume) replaces the headline once it is true. Rounds, rest and sequence sit behind one fold-out. |
+| **Today** (was Train) | The session *is* a dial. Bezel sectors = the exercises that are on in the sequence, orange when in the next workout and grey when skipped (user decision). Tap a sector, or the row in the list, to **skip it in the next workout only**; it comes back after that workout. A bezel tap names the exercise in the dial's centre for a moment ("SWINGS / skipped next time"); "Turn all back on" restores every skip. A round counts as done even if exercises in it were skipped (user decision: you did less, not nothing). Turning an exercise **off for good** is a switch in the sequence editor. **Reps are edited right in the list:** tap the number, type, and it is saved to the sequence. The crown-press wind-up dims every sector, then lights them one by one. Sub-dials show rounds and rest and update live. **Start is the crown**, centred at three o'clock with START inside in white on a deeper orange (`oklch(0.56 0.17 45)`, 4.6:1); it is the strongest element on the screen and the first tab stop, and when every exercise is skipped it is disabled with a one-line reason. The headline is the session ("5 rounds, about 32 min"); above it, the date and "This week: 2 of 4 days". "Done today" (lume) replaces the headline once it is true. Rounds, rest and sequence sit behind one fold-out. The add-a-round suggestion is a quiet muted line with two text links, never a card or an orange button: the crown is the only orange call to act. Rating a workout saves and returns to Today in one tap, no confirmation (user decision). |
 | **Next exercise** | Exercise name (largest text), the **chronophotograph figure**, and a dial whose numeral is the **target reps** (cream). The countdown is the ring draining plus "Starts in 4 s" in orange: never a second big number. The placement hint is spoken the first time an exercise comes up. Reps are changed under Pause. |
 | **Counting** | Near-black: the camera is the sensor, not the picture, so the video is dimmed to 18% and the skeleton draws on top. Exercise name and "Round 2 of 5" centred at the top, one huge numeral and the rep gauge. Tracking state is a 12px frame round the whole screen (lume / orange / red) plus one large label. For the first 3 s of a set the screen stays calm ("Looking for you…"); after that, not being in view shows the red frame, "Step back" and the gauge marker turning red, all in the same `--red`, so they read as one warning from 3 m. Outside that state the marker is the orange hand. Skip (far left, 5 s Undo), Pause and +1 stay at the bottom. |
 | **Rest** | Starts by itself after each round. A large REST, "Round 2 of 5 starts by itself", the time in cream inside the gauge, and "Next: Rows × 5" large enough to read from the mat. +30 s, Start now and End workout are quiet buttons; the bottom bar is hidden. End workout ends at once with a 5 s Undo. |
@@ -87,7 +87,7 @@ Skeleton states: `--text` = measuring, `--hand` = get into position, `--red` = n
 
 ## Layout
 
-- Phone: single column, 16px side gutter, content max 30rem, bottom tab bar (Täna / Areng / Seaded).
+- Phone: single column, 16px side gutter, content max 30rem, bottom tab bar (Today / Progress / Settings; in Estonian, once the switch is built: Täna / Areng / Seaded).
 - The dial is the one large object on Today and Progress, about 80% of the screen width. Everything else is hairline-separated rows below it.
 - **Grouping is by space and hairlines, not boxes.** One level of surface at most: no card inside a card.
 - The grid is broken on purpose in one place: the crown sticks out past the dial's right edge.
@@ -131,8 +131,8 @@ Skeleton states: `--text` = measuring, `--hand` = get into position, `--red` = n
 
 ## Voice and copy
 
-- Bilingual (English and Estonian), with a language switch. Copy is short, specific and calm, like an instrument label: "Ring 2/5", "Puhkus 2:30", "Astu tagasi: kogu keha pole pildis".
-- No motivational shouting, no exclamation marks, no cute AI voice. Achievements are engraved marks on the bezel, not badge cards.
+- English now; **Estonian is next** (a language switch, user decision to build it after the redesign). Copy is written to survive translation. Copy is short, specific and calm, like an instrument label: "Ring 2/5", "Puhkus 2:30", "Astu tagasi: kogu keha pole pildis".
+- No motivational shouting, no exclamation marks, no cute AI voice. Achievements are engraved marks on the bezel, not badge cards. **Marks are surprises** (user decision): unearned marks and progress towards them are never shown; a new mark is announced once, as a quiet line on Today, on the day it is earned.
 - Durations are written `2:30` in both languages. Estonian clock times use a full stop: `15.21`.
 
 Estonian glossary:
@@ -166,7 +166,7 @@ Estonian glossary:
 
 ## Sequence editor
 
-Hairline rows. Each step: exercise, reps stepper, **Camera | Tap** (one joined control, the choice filled) and **In workouts On/Off** (a rounded switch with a knob, lume when on; off for good), with line-icon move and remove buttons. Removing has a 5 s Undo. Camera reliability is a plain muted sentence, never a warning colour.
+One compact hairline line per step (reps, name, Camera/Tap/Off); tapping it folds out the controls: exercise, reps stepper, **Camera | Tap** (one joined control, the choice filled) and **In workouts On/Off** (a rounded switch with a knob, lume when on; off for good), with line-icon move and remove buttons. Removing has a 5 s Undo. Camera reliability is a plain muted sentence, shown only where counting is not simply reliable, never a warning colour. The header with Close stays at the top while scrolling.
 
 ## Help
 

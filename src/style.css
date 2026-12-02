@@ -549,15 +549,6 @@ input[type='range'] {
   font-weight: 600;
 }
 
-.suggest {
-  border: 1px solid var(--hand);
-  border-radius: 14px;
-  padding: 0.8rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
 .suggest p {
   margin: 0;
   font-weight: 600;
@@ -2073,18 +2064,6 @@ video.cam {
   opacity: 1;
 }
 
-/* Sequence editor: hairline rows, not boxes (DESIGN.md, layout). */
-.step-row {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  padding: 0.8rem 0;
-}
-
 .step-move .icon,
 .btn.icon .icon {
   width: 1.3rem;
@@ -2340,6 +2319,134 @@ h2.ov-title {
   padding-bottom: calc(5rem + var(--safe-b));
 }
 
+/* Sequence editor: hairline rows, not boxes (DESIGN.md, layout). */
+/* Sequence editor: one compact line per exercise; its controls fold out underneath. */
+.step-row {
+  align-items: center;
+  gap: 0.6rem;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  display: block;
+  padding: 0;
+}
+
+.step-sum {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr) auto 1rem;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 52px;
+  cursor: pointer;
+}
+
+.step-sum::-webkit-details-marker {
+  display: none;
+}
+
+.step-sum::after {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  rotate: 45deg;
+  translate: 0 -0.15rem;
+}
+
+.step-row[open] > .step-sum::after {
+  rotate: 225deg;
+  translate: 0 0.15rem;
+}
+
+.step-reps {
+  font: 700 var(--t-m) var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.step-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.step-sum small {
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+
+.step-row.off .step-name,
+.step-row.off .step-reps {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.2rem 0 1rem;
+}
+
+.step-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.step-actions .danger {
+  margin-left: auto;
+}
+
+/* Close stays in reach on a long sequence. */
+.screen > .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--case);
+  padding-block: 0.4rem;
+}
+
+/* Today: the add-a-round suggestion is a quiet line; the crown stays the only orange call to act. */
+.suggest {
+  border-radius: 14px;
+  flex-direction: column;
+  gap: 0.6rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--t-s);
+  display: block;
+}
+
+.btn.link.quiet-link {
+  color: var(--muted);
+}
+
+/* A mark earned today: announced once on Today, engraved, never a badge. */
+.new-mark {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  color: var(--text);
+  font-size: var(--t-s);
+}
+
+.new-mark .ach-mark {
+  background: var(--lume);
+  border-color: var(--lume);
+}
+
+/* The dial's centre readout names an exercise for a moment after a bezel tap. */
+.dial-main.flash {
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 @media (orientation: landscape) and (max-height: 520px) {
   .workout {
     --dial-size: min(64vh, 46vw);
@@ -2407,7 +2514,7 @@ h2.ov-title {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-     screen uses: titles are centred or left, buttons run to the bottom. */
+       screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -2539,6 +2646,12 @@ h2.ov-title {
   }
 }
 
+@media not ((hover: hover) and (pointer: fine)) {
+  .keys {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reps-now.pulse {
     animation: rep-flash-still var(--d-state) linear;
@@ -2553,12 +2666,5 @@ h2.ov-title {
     0% {
       color: var(--flash);
     }
-  }
-}
-
-/* The keys line is for a keyboard; touch phones never see it. */
-@media not ((hover: hover) and (pointer: fine)) {
-  .keys {
-    display: none;
   }
 }

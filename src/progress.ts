@@ -52,7 +52,7 @@ function recordRow(label: string, value: string, detail: string): HTMLElement {
   return h('div', { class: 'rec-row' }, h('span', null, label), h('b', null, value), h('small', null, detail));
 }
 
-/** One achievement as an engraved mark: earned ones show their date, open ones their progress. */
+/** One earned mark and its date. Marks are surprises: unearned ones and their progress are never shown (user decision). */
 function achievementRow(a: Achievement): HTMLElement {
   const earned = a.earnedAt !== undefined;
   return h(
@@ -63,9 +63,7 @@ function achievementRow(a: Achievement): HTMLElement {
       'div',
       { class: 'ach-body' },
       h('b', null, a.name),
-      earned
-        ? h('small', null, new Date(a.earnedAt as number).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }))
-        : [h('small', null, `${num(a.value)} / ${num(a.target)}`), bar(a.value / a.target, 'thin')],
+      earned ? h('small', null, new Date(a.earnedAt as number).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })) : null,
     ),
   );
 }
@@ -417,32 +415,26 @@ export function progressCards(
   /* ---- achievements ---- */
   const all = achievements(log, goal);
   const earned = all.filter((a) => a.earnedAt !== undefined).sort((a, b) => (b.earnedAt as number) - (a.earnedAt as number));
-  const open = all.filter((a) => a.earnedAt === undefined).sort((a, b) => b.value / b.target - a.value / a.target);
   folded.push(
     h(
       'section',
       { class: 'card' },
-      h('h2', { class: 'label' }, `Marks ${earned.length} of ${all.length}`),
-      state.allAchievements
-        ? [...earned, ...open].map(achievementRow)
-        : [
-            earned.length ? h('span', { class: 'muted small' }, 'Latest') : null,
-            ...earned.slice(0, 3).map(achievementRow),
-            open.length ? h('span', { class: 'muted small' }, 'Next up') : null,
-            ...open.slice(0, 3).map(achievementRow),
-          ],
-      h(
-        'button',
-        {
-          type: 'button',
-          class: 'btn',
-          onclick: () => {
-            state.allAchievements = !state.allAchievements;
-            rerender();
-          },
-        },
-        state.allAchievements ? 'Show fewer' : `All ${all.length} marks`,
-      ),
+      h('h2', { class: 'label' }, earned.length ? `Marks earned: ${earned.length}` : 'Marks'),
+      earned.length ? (state.allAchievements ? earned : earned.slice(0, 3)).map(achievementRow) : h('p', { class: 'muted small' }, 'Marks appear here as you earn them.'),
+      earned.length > 3
+        ? h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn',
+              onclick: () => {
+                state.allAchievements = !state.allAchievements;
+                rerender();
+              },
+            },
+            state.allAchievements ? 'Show fewer' : `All ${earned.length} marks`,
+          )
+        : null,
     ),
   );
 
