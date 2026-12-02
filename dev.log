@@ -1,0 +1,15 @@
+
+> kettlebell-flow@0.1.0 dev
+> npm run assets && vite
+
+
+> kettlebell-flow@0.1.0 assets
+> node scripts/copy-wasm.mjs
+
+Copied MediaPipe WASM runtime to public/mediapipe-wasm
+
+  VITE v8.3.8  ready in 1254 ms
+
+  ➜  Local:   http://localhost:5173/
+  ➜  Network: use --host to expose
+5:11:00 PM [vite] (client) hmr update /src/style.css
