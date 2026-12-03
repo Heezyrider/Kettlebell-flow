@@ -40,6 +40,7 @@ const fmt = (day: number, options: Intl.DateTimeFormatOptions): string => dayDat
 const shortDate = (day: number): string => fmt(day, { day: 'numeric', month: 'short' });
 const num = (n: number): string => n.toLocaleString();
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const WEEKDAYS_LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 function bar(fraction: number, cls = ''): HTMLElement {
   const fill = h('i', null);
@@ -377,7 +378,9 @@ export function progressCards(
 
   /* ---- this week ---- */
   const week = thisWeek(log, now);
-  const top = Math.max(1, ...week.bars);
+  // The meter's full scale: the best day of the last four weeks, so a normal day sits below the top.
+  const top = Math.max(1, ...week.bars, ...[...Array(28).keys()].map((i) => days.get(today - i)?.reps ?? 0));
+  const LEVELS = 14;
   const change = week.lastWeekSoFar > 0 ? Math.round(((week.total - week.lastWeekSoFar) / week.lastWeekSoFar) * 100) : null;
   const lastWeek = [...Array(7).keys()].reduce((a, i) => a + (days.get(weekStart(today) - 7 + i)?.reps ?? 0), 0);
   const trainedThisWeek = daysThisWeek(log, now);
@@ -399,10 +402,18 @@ export function progressCards(
         : h(
         'div',
         { class: 'bars' },
+        // A level meter per day (user choice, after old Saab gauges): phosphor-green segments, the top one orange.
         week.bars.map((reps, i) => {
-          const column = h('i', null);
-          column.style.height = `${Math.round((reps / top) * 100)}%`;
-          return h('div', { class: `bar-col${i === week.todayIndex ? ' today' : ''}` }, h('small', null, reps ? num(reps) : ''), h('div', { class: 'bar-track' }, column), h('span', null, WEEKDAYS[i]));
+          const lit = reps ? Math.max(1, Math.round((reps / top) * LEVELS)) : 0;
+          const ladder = h('div', { class: 'vu', 'aria-hidden': 'true' });
+          for (let j = LEVELS - 1; j >= 0; j--) ladder.append(h('i', { class: j < lit - 1 ? 'on' : j === lit - 1 ? 'peak' : '' }));
+          return h(
+            'div',
+            { class: `bar-col${i === week.todayIndex ? ' today' : ''}`, 'aria-label': `${WEEKDAYS_LONG[i]}: ${reps ? `${num(reps)} reps` : 'no training'}` },
+            h('small', null, reps ? num(reps) : ''),
+            ladder,
+            h('span', { 'aria-hidden': 'true' }, WEEKDAYS[i]),
+          );
         }),
       ),
       week.total === 0

@@ -58,6 +58,7 @@
   --t-ml: 24px;
   --t-l2: 48px;
   --t-xl: 96px;
+  --phosphor: oklch(0.86 0.19 145);
   --t-far: clamp(2.4rem, 11vw, 3.6rem);
   --t-far-l: clamp(2.8rem, 13vw, 4.6rem);
   --r-0: 0;
@@ -1010,33 +1011,10 @@ h1 {
   background: var(--raised);
 }
 
-.bars {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
-  height: 9.5rem;
-}
-
-.bar-col {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.2rem;
-  min-height: 0;
-}
-
 .bar-col span {
   font-size: var(--t-xs);
   font-weight: 700;
   color: var(--muted);
-}
-
-.bar-track {
-  flex: 1;
-  width: 100%;
-  display: flex;
-  align-items: flex-end;
-  border-bottom: 1.5px solid var(--line);
 }
 
 .ex-row {
@@ -1377,25 +1355,6 @@ video.cam {
 .yd-day.full {
   stroke: var(--text);
   stroke-width: 1.9;
-}
-
-.bar-track i {
-  display: block;
-  width: 100%;
-  min-height: 0;
-  background: var(--muted);
-  border-radius: 0;
-}
-
-.bar-col.today .bar-track i {
-  background: var(--hand);
-}
-
-.bar-col.today span {
-  background: none;
-  color: var(--hand);
-  border-radius: 0;
-  padding: 0;
 }
 
 .cal-day small {
@@ -2231,25 +2190,6 @@ h2.ov-title {
   outline-offset: 3px;
 }
 
-/* Inline text button ("Turn all back on"). */
-/* Text links keep a 48px-high touch area without changing the line. */
-/* Small actions inside a line (Add a round, Turn all back on): cream label, thin orange edge (user choice),
-   so the crown stays the only filled orange. */
-.btn.link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 48px;
-  padding: 0 0.9rem;
-  margin: 0.4rem 0.4rem 0 0;
-  border: 1px solid var(--hand);
-  border-radius: var(--r-2);
-  background: linear-gradient(oklch(1 0 0 / 0.05), transparent 60%);
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.08);
-  color: var(--text);
-  font: 600 var(--t-s) var(--font-text);
-  text-decoration: none;
-}
-
 /* Finish: the instrument again (rounds on the arc, reps in the middle); the rating is the one act. */
 .dial.finish {
   width: min(56vw, 30vh);
@@ -2548,6 +2488,78 @@ body:has(.toast) .screen {
   flex-direction: row-reverse;
 }
 
+/* This week: a level meter per day (user choice, after old Saab gauges). */
+.bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  height: auto;
+  gap: 0;
+  padding: 0.6rem 0.2rem 0.2rem;
+  background: radial-gradient(120% 90% at 50% 100%, oklch(0.22 0.03 150 / 0.35), transparent 70%);
+}
+
+.bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  gap: 0.3rem;
+}
+
+.vu {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 58%;
+}
+
+.vu i {
+  display: block;
+  height: 3px;
+  border-radius: 1px;
+  background: oklch(0.3 0.02 150);
+}
+
+.vu i.on {
+  background: var(--phosphor);
+  box-shadow: 0 0 6px var(--phosphor), 0 0 1px var(--phosphor);
+}
+
+.vu i.peak {
+  background: var(--hand);
+  box-shadow: 0 0 8px var(--hand);
+}
+
+.bar-col.today span {
+  background: none;
+  border-radius: 0;
+  padding: 0;
+  color: var(--phosphor);
+  text-shadow: 0 0 6px var(--phosphor);
+}
+
+/* Inline text button ("Turn all back on"). */
+/* Text links keep a 48px-high touch area without changing the line. */
+/* Small actions inside a line (Add a round, Turn all back on): cream label, thin orange edge (user choice),
+   so the crown stays the only filled orange. */
+/* In-line chips: dark granite, low-key, with a red-orange edge (user choice). */
+.btn.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 0.9rem;
+  margin: 0.4rem 0.4rem 0 0;
+  border: 1px solid var(--hand);
+  border-radius: var(--r-2);
+  color: var(--text);
+  font: 600 var(--t-s) var(--font-text);
+  text-decoration: none;
+  border-color: oklch(0.66 0.2 36);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0.9 0 0 0 0 0.86 0 0 0 0 0.8 0 0 0 1.4 -0.95'/%3E%3C/filter%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.08' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.5 -0.1'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23d)'/%3E%3Crect width='140' height='140' filter='url(%23g)' opacity='0.55'/%3E%3C/svg%3E"), var(--dial);
+  background-size: 140px;
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.06);
+}
+
 @keyframes rep-flash {
   0% {
     color: var(--flash);
@@ -2628,7 +2640,7 @@ body:has(.toast) .screen {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-                         screen uses: titles are centred or left, buttons run to the bottom. */
+                             screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
