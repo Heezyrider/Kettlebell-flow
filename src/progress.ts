@@ -286,7 +286,7 @@ export function progressCards(
     } else {
       const day = firstDay + date - 1;
       const t = days.get(day);
-      const cls = ['cal-day', t ? (t.full ? 'full' : 'part') : '', day === today ? 'today' : '', day === state.selectedDay ? 'selected' : '', t && day === recordDay ? 'best' : '']
+      const cls = ['cal-day', t ? (t.full ? 'full' : t.rounds > 0 ? 'part' : 'started') : '', day === today ? 'today' : '', day === state.selectedDay ? 'selected' : '', t && day === recordDay ? 'best' : '']
         .filter(Boolean)
         .join(' ');
       cells.push(
@@ -296,7 +296,7 @@ export function progressCards(
             type: 'button',
             class: cls,
             disabled: !t,
-            'aria-label': `${shortDate(day)}${t ? `, ${t.reps} reps, ${t.full ? 'all rounds' : 'partial'}${day === recordDay ? ', best day' : ''}` : ''}${day === today ? ', today' : ''}`,
+            'aria-label': `${shortDate(day)}${t ? `, ${t.reps} reps, ${t.full ? 'all rounds' : t.rounds > 0 ? 'partial' : 'started, no round finished'}${day === recordDay ? ', best day' : ''}` : ''}${day === today ? ', today' : ''}`,
             'aria-pressed': t ? String(day === state.selectedDay) : undefined,
             onclick: () => {
               state.selectedDay = state.selectedDay === day ? null : day;
@@ -407,11 +407,13 @@ export function progressCards(
         // A level meter per day (user choice, after old Saab gauges): phosphor-green segments, the top one orange.
         week.bars.map((reps, i) => {
           const lit = reps ? Math.max(1, Math.round((reps / top) * LEVELS)) : 0;
+          // A day with no finished round is not a training day: its segments stay unlit grey.
+          const started = reps > 0 && (days.get(weekStart(today) + i)?.rounds ?? 0) === 0;
           const ladder = h('div', { class: 'vu', 'aria-hidden': 'true' });
           for (let j = LEVELS - 1; j >= 0; j--) ladder.append(h('i', { class: j < lit - 1 ? 'on' : j === lit - 1 ? 'peak' : '' }));
           return h(
             'div',
-            { class: `bar-col${i === week.todayIndex ? ' today' : ''}`, 'aria-label': `${WEEKDAYS_LONG[i]}: ${reps ? `${num(reps)} reps` : 'no training'}` },
+            { class: `bar-col${i === week.todayIndex ? ' today' : ''}${started ? ' started' : ''}`, 'aria-label': `${WEEKDAYS_LONG[i]}: ${reps ? `${num(reps)} reps` : 'no training'}` },
             h('small', null, reps ? num(reps) : ''),
             ladder,
             h('span', { 'aria-hidden': 'true' }, WEEKDAYS[i]),

@@ -81,8 +81,7 @@ function slider(label: string, min: number, max: number, step: number, value: nu
 }
 
 let showAllHistory = false;
-/** Set by Today's "?": Settings opens with How it works unfolded. */
-let openHowItWorks = false;
+
 /** A short note under the list when a typed rep count was out of range (then the usual hint returns). */
 let repsNote = '';
 // "Don't log this" can be undone from Today: re-render when the log changes behind the screen.
@@ -514,6 +513,38 @@ function sessionLine(seq: Sequence): string {
 }
 
 /** "Done today", or what was done when a workout stopped early ("Done today: 1 of 2 rounds"). */
+/** The short help: in Settings, and as a sheet over Today from its "?". */
+function howItWorks(): HTMLElement[] {
+  return [
+    h('p', null, h('b', null, 'Camera or Tap. '), 'With Camera, the phone counts your reps; set it 2–3 m away at hip height so your whole body is in the picture. With Tap, press +1 for each rep, or Done when the set is done. Choose per exercise in Edit sequence; exercises the camera counts less reliably still have +1.'),
+    h('p', null, h('b', null, 'Today. '), 'Press START on the dial to begin. Tap an exercise, in the list or on the dial, to skip it in the next workout only; tap its number to change the reps. Edit sequence turns an exercise off for good. After a partial day the crown has a notch: pull it outward to do only the rounds left.'),
+    h('p', null, h('b', null, 'During a workout. '), 'A pale frame means counting, orange means get into position, red means the camera cannot see all of you. Rest starts by itself after each round. Skip, End workout and deleting a workout can be undone for 5 seconds.'),
+    h('p', null, h('b', null, 'Progress. '), 'A day counts once a round is finished. A week counts when it reaches your training days a week; rest days never break your run of weeks.'),
+    h('p', { class: 'keys' }, h('b', null, 'Keys. '), 'Space +1, S skip, U undo, Esc pause, Enter start now.'),
+  ];
+}
+
+/** "?" on Today: the help as a sheet over the screen, closed with Close or Esc. */
+function openHelpSheet(back: HTMLElement): void {
+  const close = (): void => {
+    sheet.remove();
+    document.removeEventListener('keydown', onKey);
+    back.focus();
+  };
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.key === 'Escape') close();
+  };
+  const closeBtn = h('button', { type: 'button', class: 'btn', onclick: close }, 'Close');
+  const sheet = h(
+    'div',
+    { class: 'help-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'help-title' },
+    h('div', { class: 'help-sheet-inner' }, h('header', { class: 'topbar' }, closeBtn, h('h2', { id: 'help-title' }, 'How it works')), h('div', { class: 'help' }, ...howItWorks())),
+  );
+  document.body.append(sheet);
+  document.addEventListener('keydown', onKey);
+  closeBtn.focus();
+}
+
 /** After a partial day (some rounds finished, fewer than planned): the rounds still to do, else 0. */
 function roundsLeftToday(history: HistoryEntry[], now: number, planned: number): number {
   const todays = history.filter((e) => new Date(e.at).toDateString() === new Date(now).toDateString());
@@ -580,34 +611,14 @@ function todayHead(seq: Sequence): HTMLElement {
   const last = history[history.length - 1];
   const suggest = shouldSuggestRound(history, seq.id, seq.rounds) && settings.suggestionDismissedAt !== last?.id;
   const today = doneToday(history, now);
-  const date = new Date(now).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  const date = new Date(now).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
   // The headline is the session itself (DESIGN.md: no guilt framing); "Done today" only once it is true.
   const session = sessionLine(seq);
   return h(
     'header',
     { class: 'today-head' },
-    h(
-      'div',
-      { class: 'today-top' },
-      h('span', { class: 'today-date' }, date, h('br'), `This week: ${daysThisWeek(history, now)} of ${settings.weekGoal} days`),
-      h(
-        'button',
-        {
-          type: 'button',
-          class: 'btn help-btn',
-          'aria-label': 'How it works',
-          onclick: () => {
-            commitToast();
-            openHowItWorks = true;
-            tab = 'settings';
-            renderSetup();
-            document.querySelector('details.how')?.scrollIntoView({ block: 'start' });
-          },
-        },
-        '?',
-      ),
-    ),
-    h('h1', { id: 'today-headline', class: today ? (startedOnly(history, now) ? 'done started' : 'done') : '' }, today ? doneLine(history, now) : session),
+    h('span', { class: 'today-date' }, date, h('br'), `This week: ${daysThisWeek(history, now)} of ${settings.weekGoal} days`),
+    h('h1', { id: 'today-headline', class: today ? (startedOnly(history, now) ? 'done started' : roundsLeftToday(history, now, seq.rounds) ? 'done partial' : 'done') : '' }, today ? doneLine(history, now) : session),
     // Once something is done today, START still runs the whole session: say so (user decision).
     today
       ? h(
@@ -773,20 +784,31 @@ function renderSetup(): void {
     if (repsNote) window.setTimeout(() => ((repsNote = ''), onSetupScreen && renderSetup()), 3000);
   };
 
-  const startWorkout = (rounds = seq.rounds): void => {
+  const startWorkout = (startRound = 1): void => {
     onSetupScreen = false;
     // The workout runs without today's skips; afterwards they all come back.
-    const plan: Sequence = { ...seq, rounds, steps: seq.steps.map((st, i) => (skips.has(i) ? { ...st, enabled: false } : st)) };
-    new Workout(root, plan, settings, () => {
-      clearSkips();
-      renderSetup();
-      void runSync();
-    });
+    const plan: Sequence = { ...seq, steps: seq.steps.map((st, i) => (skips.has(i) ? { ...st, enabled: false } : st)) };
+    new Workout(
+      root,
+      plan,
+      settings,
+      () => {
+        clearSkips();
+        renderSetup();
+        void runSync();
+      },
+      startRound,
+    );
   };
 
   const onCount = shown.filter(({ i }) => !skips.has(i)).length;
   const left = roundsLeftToday(loadHistory(), Date.now(), seq.rounds);
 
+  const helpBtn = h('button', { type: 'button', class: 'btn help-btn today-help', 'aria-label': 'How it works' }, '?');
+  helpBtn.addEventListener('click', () => {
+    commitToast();
+    openHelpSheet(helpBtn);
+  });
   const train = (): (HTMLElement | null)[] => [
     todayHead(seq),
     sessionDial({
@@ -798,7 +820,8 @@ function renderSetup(): void {
       introduce: loadHistory().filter((e) => e.rounds > 0).length < 3,
       onStart: () => startWorkout(),
       roundsLeft: left || undefined,
-      onStartLeft: left ? () => startWorkout(left) : undefined,
+      // Pulling the crown continues the day: "Round 2 of 5" (user choice).
+      onStartLeft: left ? () => startWorkout(seq.rounds - left + 1) : undefined,
       onRestore: skips.size
         ? () => {
             clearSkips();
@@ -806,6 +829,7 @@ function renderSetup(): void {
           }
         : undefined,
     }),
+    helpBtn,
     h(
       'div',
       { class: 'seq-line' },
@@ -981,16 +1005,12 @@ function renderSetup(): void {
       ),
       h(
         'details',
-        { class: 'adjust how', open: openHowItWorks },
+        { class: 'adjust how' },
         h('summary', null, 'How it works'),
         h(
           'div',
           { class: 'adjust-body help' },
-          h('p', null, h('b', null, 'Camera or Tap. '), 'With Camera, the phone counts your reps; set it 2–3 m away at hip height so your whole body is in the picture. With Tap, you press +1 for each rep, or Done. Choose per exercise in Edit sequence; exercises the camera counts less reliably still have +1.'),
-          h('p', null, h('b', null, 'Today. '), 'Press START on the dial to begin. Tap an exercise, in the list or on the dial, to skip it in the next workout only; tap its number to change the reps. Edit sequence turns an exercise off for good.'),
-          h('p', null, h('b', null, 'During a workout. '), 'A red frame means the camera cannot see all of you. Rest starts by itself after each round. Skip, End workout and deleting a workout can be undone for 5 seconds.'),
-          h('p', null, h('b', null, 'Progress. '), 'A week counts when it reaches your training days a week; rest days never break your run of weeks.'),
-          h('p', { class: 'keys' }, h('b', null, 'Keys. '), 'Space +1, S skip, U undo, Esc pause, Enter start now.'),
+          ...howItWorks(),
         ),
       ),
       h(
@@ -1014,7 +1034,7 @@ function renderSetup(): void {
       'main',
       { class: `screen tab-${tab}` },
       tab === 'train' ? null : h('header', { class: 'topbar' }, h('h1', null, tab === 'progress' ? 'Progress' : 'Settings')),
-      tab === 'train' ? train() : tab === 'progress' ? progress() : ((list) => ((openHowItWorks = false), list))(settingsTab()),
+      tab === 'train' ? train() : tab === 'progress' ? progress() : settingsTab(),
     ),
     h('nav', { class: 'tabbar' }, tabButton('train', 'Today'), tabButton('progress', 'Progress'), tabButton('settings', 'Settings')),
   );

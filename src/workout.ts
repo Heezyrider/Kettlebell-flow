@@ -47,6 +47,8 @@ export class Workout {
   /** Reps done per exercise id over the whole workout; editable on the finish screen. */
   private doneBy = new Map<string, number>();
   private roundsDone = 0;
+  /** Rounds finished earlier today, before a crown pull: shown in the count, not logged again. */
+  private offset = 0;
   private recorded = false;
   private paused = false;
   private startedAt = performance.now();
@@ -74,9 +76,13 @@ export class Workout {
   private hudRound = h('div', { class: 'hud-round' });
   private hudName = h('div', { class: 'hud-name' });
   /** Offered on the counting screen when the camera has not seen you for a while. */
-  private handBtn = h('button', { type: 'button', class: 'btn link hand-offer', hidden: true, onclick: () => this.countByHand() }, 'Count by hand');
+  /** When the offer is on, the red label itself is the button ("Not in view / tap to count by hand"). */
+  private offering = false;
+  private trackLabel = '';
+  /** When the offer clock started: the first moment the warning showed (after the grace period). */
+  private offerSince: number | null = null;
   /** One line of guidance on the counting screen, first workouts only. */
-  private guide = h('p', { class: 'guide', hidden: true }, 'Frame: lume = counting, orange = get into position, red = step back. +1 always works.');
+  private guide = h('p', { class: 'guide', hidden: true }, 'Pale frame = counting, orange = get into position, red = step back into the picture. +1 always works.');
   private helpBtn = h('button', { type: 'button', class: 'btn help-btn', 'aria-label': 'How it works', onclick: () => this.openHelp() }, '?');
   private showHelp = false;
   private guided = loadHistory().filter((e) => e.rounds > 0).length < GUIDED_WORKOUTS;
@@ -111,7 +117,12 @@ export class Workout {
     sequence: Sequence,
     private settings: Settings,
     private onExit: () => void,
+    /** After a partial day the crown pull starts here ("Round 2 of 5"); earlier rounds are already logged. */
+    startRound = 1,
   ) {
+    this.round = startRound;
+    this.roundsDone = startRound - 1;
+    this.offset = startRound - 1;
     this.seq = JSON.parse(JSON.stringify(sequence)) as Sequence;
     // Exercises switched off on the setup screen are left out of this workout.
     this.seq.steps = this.seq.steps.filter((s) => s.enabled !== false);
@@ -125,7 +136,7 @@ export class Workout {
 
     this.pauseBtn = h('button', { type: 'button', class: 'btn bar-btn', onclick: () => this.setPaused(true) }, icon('pause'), h('small', null, 'Pause'));
     this.skipBtn = h('button', { type: 'button', class: 'btn bar-btn', onclick: () => this.skip() }, icon('skip'), h('small', null, 'Skip exercise'));
-    this.doneBtn = h('button', { type: 'button', class: 'btn bar-btn done', hidden: true, onclick: () => this.completeStep() }, icon('check'), h('small', null, 'Done'));
+    this.doneBtn = h('button', { type: 'button', class: 'btn bar-btn done', hidden: true, onclick: () => this.doneByHand() }, icon('check'), h('small', null, 'Done'));
     this.plusBtn = h('button', { type: 'button', class: 'btn bar-btn plus', onclick: () => this.addRep() }, '+1');
 
     this.el = h(
@@ -136,7 +147,6 @@ export class Workout {
       h('div', { class: 'counter' }, this.repGauge.el, h('div', { class: 'counter-inner' }, this.repsEl, this.targetEl)),
       this.tallyEl,
       this.guide,
-      this.handBtn,
       this.modeTag,
       this.helpBtn,
       this.debugEl,
@@ -149,6 +159,13 @@ export class Workout {
     root.append(this.el);
 
     this.interval = window.setInterval(() => this.tick(), 100);
+    this.modeTag.addEventListener('click', () => this.offering && this.countByHand());
+    this.modeTag.addEventListener('keydown', (e) => {
+      if (this.offering && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        this.countByHand();
+      }
+    });
     document.addEventListener('keydown', this.onKey);
     document.addEventListener('pointerdown', this.onActivity, true);
     document.addEventListener('keydown', this.onActivity, true);
@@ -482,6 +499,9 @@ export class Workout {
       // 0 = "never seen yet". The first 3 s stay calm while the user walks back to their spot.
       this.lostSince = 0;
       this.graceUntil = performance.now() + 3000;
+      this.stopOffer();
+      this.offerSince = null;
+      this.trackLabel = '';
       this.modeTag.textContent = 'Looking for you…';
       this.modeTag.className = 'mode-tag';
       this.guide.hidden = !this.guided;
@@ -489,13 +509,12 @@ export class Workout {
     } else {
       this.counter = null;
       this.detector = null;
-      this.modeTag.textContent = 'Tap +1 or Done';
+      this.modeTag.textContent = 'Tap +1 per rep, or Done for all';
       this.modeTag.className = 'mode-tag manual';
       this.debugEl.hidden = true;
       this.debugUpdate = null;
       this.engine.clearCanvas();
     }
-    this.handBtn.hidden = true;
     this.engine.detecting = !!this.counter;
     this.updateHud();
   }
@@ -509,10 +528,15 @@ export class Workout {
       // One alarm only: the red frame plus one large label (set in setTrack), after the grace period.
       // Nobody at all in the picture reads differently from a body that is only partly in it.
       if (t - this.lostSince >= WARN_AFTER_MS && performance.now() >= this.graceUntil) this.setTrack('lost', lm ? 'Step back' : 'Not in view');
-      if (t - this.lostSince >= OFFER_HAND_AFTER_MS && performance.now() >= this.graceUntil) this.handBtn.hidden = false;
+      if (this.track === 'lost') {
+        const now = performance.now();
+        if (this.offerSince === null) this.offerSince = now;
+        if (now - this.offerSince >= OFFER_HAND_AFTER_MS) this.offerHand();
+      }
     } else {
       this.lostSince = null;
-      this.handBtn.hidden = true;
+      this.offerSince = null;
+      this.stopOffer();
         // NaN = visible, but not in the posture this exercise is counted in.
       this.setTrack(Number.isNaN(raw) ? 'hold' : 'ok');
       if (this.counter.update(raw, t)) {
@@ -539,7 +563,9 @@ export class Workout {
   private setTrack(state: 'lost' | 'hold' | 'ok', lostLabel = 'Step back'): void {
     this.engine.skeletonColor = SKELETON[state];
     const label = state === 'ok' ? 'In position' : state === 'hold' ? 'Get into position' : lostLabel;
-    if (state === this.track && this.modeTag.textContent === label) return;
+    if (state === this.track && this.trackLabel === label) return;
+    this.trackLabel = label;
+    this.stopOffer();
     this.track = state;
     // A coloured frame round the whole screen: readable from 3 m (DESIGN.md).
     this.el.dataset.track = state;
@@ -563,6 +589,20 @@ export class Workout {
     if (!this.tallyEl.hidden) this.renderTally();
     if (this.reps >= this.step.reps) this.completeStep();
     else repBeep();
+  }
+
+  /** Done when counting by hand: with no taps it means "I did them all"; after some taps, those taps stand. */
+  private doneByHand(): void {
+    if (this.phase !== 'active' || this.paused) return;
+    if (this.reps === 0) {
+      const n = this.step.reps;
+      this.reps = n;
+      this.totalReps += n;
+      this.doneBy.set(this.step.exercise, (this.doneBy.get(this.step.exercise) ?? 0) + n);
+      this.repsEl.textContent = String(n);
+      this.repGauge.reps(n, n);
+    }
+    this.completeStep();
   }
 
   private completeStep(): void {
@@ -715,6 +755,9 @@ export class Workout {
     const stats = h('p', { class: 'ov-sub' });
     const nothing = h('p', { class: 'ov-sub nothing', role: 'status' });
     const skipRating = h('button', { type: 'button', class: 'btn big', onclick: () => this.record(mins) });
+    // With no reps, nothing will be saved: no rating, just "Correct the reps" (open) and one way out.
+    const question = h('h2', { class: 'ov-question' }, 'How hard was it?');
+    const ruler = ratingScale(DIFFICULTY_LABELS, undefined, (n) => this.record(mins, n));
     const showStats = (): void => {
       const n = this.repsDone();
       stats.textContent = `${n === 1 ? 'rep' : 'reps'} in ${mins < 1 ? 'under 1 min' : `${mins} min`}`;
@@ -722,7 +765,9 @@ export class Workout {
       const none = this.repsDone() === 0;
       nothing.textContent = none ? 'No reps counted, so this workout will not be logged. Add them under Correct the reps to keep it.' : '';
       nothing.hidden = !none;
-      skipRating.textContent = none ? "Don't log this" : 'Save without rating';
+      skipRating.textContent = none ? 'Leave' : 'Save without rating';
+      question.hidden = none;
+      ruler.hidden = none;
     };
     showStats();
     const ask = `${this.roundsDone} of ${this.seq.rounds} rounds. How hard was it?`;
@@ -747,7 +792,7 @@ export class Workout {
       this.roundsDone < 1 && this.repsDone() > 0 ? h('p', { class: 'ov-sub note' }, 'No round finished, so this will not count as a training day.') : null,
       h(
         'details',
-        { class: 'fix-reps' },
+        { class: 'fix-reps', open: this.repsDone() === 0 },
         h('summary', null, 'Correct the reps'),
         h('div', { class: 'fix-body' },
         this.exerciseTotals().map(({ exercise }) =>
@@ -770,9 +815,9 @@ export class Workout {
         ),
         ),
       ),
-      h('h2', { class: 'ov-question' }, 'How hard was it?'),
+      question,
       // One 1-6 scale with its two ends named (user choice); each number keeps its full label for screen readers.
-      ratingScale(DIFFICULTY_LABELS, undefined, (n) => this.record(mins, n)),
+      ruler,
       h(
         'div',
         { class: 'ov-buttons' },
@@ -819,9 +864,29 @@ export class Workout {
   }
 
   /** The rest of this workout counts with +1: from the counting screen's offer or the Pause switch. */
+  /** The red label becomes the way out: one tap counts the rest of this workout by hand. */
+  private offerHand(): void {
+    if (this.offering || this.phase !== 'active' || !this.counter) return;
+    this.offering = true;
+    this.modeTag.classList.add('offer');
+    this.modeTag.setAttribute('role', 'button');
+    this.modeTag.tabIndex = 0;
+    this.modeTag.append(h('small', null, 'Tap here to count by hand'));
+  }
+
+  private stopOffer(): void {
+    if (!this.offering) return;
+    this.offering = false;
+    this.modeTag.classList.remove('offer');
+    this.modeTag.removeAttribute('role');
+    this.modeTag.removeAttribute('tabindex');
+    this.modeTag.querySelector('small')?.remove();
+  }
+
   private countByHand(): void {
     this.forceManual = true;
-    this.handBtn.hidden = true;
+    this.stopOffer();
+    this.offerSince = null;
     this.guide.hidden = true;
     if (this.phase === 'active' && this.counter) {
       this.counter = null;
@@ -830,11 +895,13 @@ export class Workout {
       this.track = null;
       delete this.el.dataset.track;
       this.engine.clearCanvas();
-      this.modeTag.textContent = 'Tap +1 or Done';
+      this.modeTag.textContent = 'Tap +1 per rep, or Done for all';
       this.modeTag.className = 'mode-tag manual';
       this.debugEl.hidden = true;
       this.debugUpdate = null;
     }
+    // Done appears now, for this set too.
+    this.updateHud();
   }
 
   /** "?": pauses and opens the short help in the pause sheet. */
@@ -863,8 +930,8 @@ export class Workout {
       at: Date.now(),
       sequenceId: this.seq.id,
       sequenceName: this.seq.name,
-      rounds: this.roundsDone,
-      plannedRounds: this.seq.rounds,
+      rounds: this.roundsDone - this.offset,
+      plannedRounds: this.seq.rounds - this.offset,
       reps: this.repsDone(),
       exercises: this.exerciseTotals(),
       minutes,
@@ -1018,7 +1085,7 @@ export class Workout {
         'div',
         { class: 'help-body' },
         h('p', null, 'Put the phone 2–3 m away at hip height, so your whole body is in the picture, head to feet.'),
-        h('p', null, 'The frame shows what the camera sees: lume = counting, orange = get into position, red = step back into the picture.'),
+        h('p', null, 'The frame shows what the camera sees: a pale frame = counting, orange = get into position, red = step back into the picture.'),
         h('p', null, '+1 always works, also when the camera counts. Count by hand turns the camera off for the rest of this workout.'),
         h('p', null, 'Skip moves to the next exercise, with 5 seconds to undo.'),
       ),

@@ -1794,11 +1794,6 @@ video.cam {
   height: 1.3rem;
 }
 
-.day-list .hist-row {
-  display: block;
-  padding: 0.4rem 0;
-}
-
 /* Section headings are real h2s that keep the quiet label look. */
 h2.label {
   margin: 0;
@@ -2177,12 +2172,6 @@ h2.ov-question {
   touch-action: manipulation;
 }
 
-.rs-key b {
-  font: 700 var(--t-m) var(--font-display);
-  line-height: 1;
-  height: 1.5rem;
-}
-
 .rs-key i {
   display: block;
   width: 1.5px;
@@ -2538,7 +2527,7 @@ body:has(.toast) .screen {
 }
 
 /* Editor: its Undo bar sits under the sticky header, clear of the add row at the bottom. */
-body:has(.topbar) .toast {
+body:has(.step-list) .toast {
   top: calc(4.6rem + var(--safe-t));
   bottom: auto;
 }
@@ -2639,7 +2628,7 @@ body:has(.topbar) .toast {
 /* Pause: the settings as sub-dials, like Today's (user choice). */
 .pause-layer .edit-list {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.9rem 0.6rem;
 }
 
@@ -2718,13 +2707,6 @@ body:has(.topbar) .toast {
   font: 700 var(--t-m) var(--font-display);
 }
 
-.today-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
-}
-
 .workout > .help-btn {
   position: absolute;
   z-index: 25;
@@ -2751,15 +2733,6 @@ body:has(.topbar) .toast {
   text-align: center;
   color: var(--text);
   font-size: var(--t-xs);
-}
-
-.btn.link.hand-offer {
-  position: absolute;
-  z-index: 26;
-  left: 50%;
-  translate: -50% 0;
-  bottom: calc(112px + 5.4rem + var(--safe-b));
-  margin: 0;
 }
 
 .pause-layer details.help {
@@ -2792,6 +2765,125 @@ body:has(.topbar) .toast {
 
 .crown.notched {
   touch-action: pan-y;
+}
+
+/* After 8 s unseen the red label itself offers the way out (one red, no extra chip). */
+.mode-tag.offer {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.mode-tag small {
+  display: block;
+  margin-top: 0.15rem;
+  font: 600 var(--t-s) var(--font-text);
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* The workout "?" stays off the counting screen, where long exercise names fill the header; Pause has the help. */
+.workout[data-phase='active'] > .help-btn {
+  display: none;
+}
+
+.workout[data-phase='transition'] > .help-btn {
+  display: none;
+}
+
+/* Today's "?" sits top right, after START in the tab order. */
+.screen.tab-train {
+  position: relative;
+}
+
+.today-help {
+  position: absolute;
+  top: calc(1rem + var(--safe-t));
+  right: 1rem;
+}
+
+.help-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow-y: auto;
+  background: var(--case);
+}
+
+.help-sheet-inner {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: calc(1rem + var(--safe-t)) 1rem calc(2rem + var(--safe-b));
+}
+
+.help-sheet h2 {
+  margin: 0;
+  font: 800 var(--t-l) var(--font-display);
+}
+
+/* A partial day reads in cream; lume is for a full day. */
+.today-head h1.done.partial {
+  color: var(--text);
+}
+
+/* Started but no round finished: not a training day, so no fill and no meter glow. */
+.cal-day.started {
+  background: none;
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.bar-col.started .vu i.on {
+  background: var(--muted);
+  box-shadow: none;
+}
+
+.bar-col.started .vu i.peak {
+  background: var(--muted);
+  box-shadow: none;
+}
+
+/* Calendar day detail: the rating on its own line, as in the Log. */
+.day-list .hist-row {
+  padding: 0.4rem 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.day-list .hist-rate {
+  display: block;
+}
+
+/* Effort ruler: bigger numbers and a pressed state, so it reads as six keys (user choice). */
+.rs-key b {
+  font: 700 var(--t-m) var(--font-display);
+  line-height: 1;
+  height: 1.5rem;
+  font-size: var(--t-ml);
+}
+
+.rs-key:active {
+  background: var(--raised);
+  border-radius: var(--r-2);
+}
+
+.rs-key:active b {
+  color: var(--hand);
+}
+
+/* Two sub-dials side by side fit the 16px gutters: − / + keep a 48px-tall, 40px-wide target. */
+.pause-layer .stepper-btn {
+  min-width: 40px;
+}
+
+.help-sheet .help p {
+  margin: 0 0 1rem;
+  line-height: 1.5;
+}
+
+.help-sheet .topbar {
+  margin-bottom: 1rem;
 }
 
 @keyframes rep-flash {
@@ -2875,7 +2967,7 @@ body:has(.topbar) .toast {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-                                               screen uses: titles are centred or left, buttons run to the bottom. */
+                                                         screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -3039,10 +3131,6 @@ body:has(.topbar) .toast {
     right: 0.6rem;
   }
 
-  .workout[data-phase='finished'] .undo {
-    right: 0.6rem;
-  }
-
   .tabbar {
     left: auto;
     top: 0;
@@ -3066,11 +3154,6 @@ body:has(.topbar) .toast {
   .screen {
     max-width: none;
     padding: calc(0.8rem + var(--safe-t)) calc(140px + var(--safe-r)) calc(1rem + var(--safe-b)) calc(1.6rem + var(--safe-l));
-  }
-
-  .toast {
-    bottom: calc(1rem + var(--safe-b));
-    right: calc(128px + var(--safe-r));
   }
 
   /* Today: the dial on the left, the session and the list beside it. */
@@ -3180,11 +3263,6 @@ body:has(.topbar) .toast {
     right: 140px;
   }
 
-  .btn.link.hand-offer {
-    left: calc(50% - 66px);
-    bottom: calc(12px + 4.2rem + var(--safe-b));
-  }
-
   .guide {
     right: 140px;
     top: calc(var(--safe-t) + 5.6rem);
@@ -3197,6 +3275,25 @@ body:has(.topbar) .toast {
 
   .dial.set-gauge {
     width: 84px;
+  }
+
+  .toast {
+    bottom: calc(1rem + var(--safe-b));
+    right: calc(128px + var(--safe-r));
+    top: auto;
+  }
+
+  .today-help {
+    right: calc(140px + var(--safe-r));
+  }
+
+  /* Finish: the Undo bar under the gauge, clear of the controls on the right. */
+  .workout[data-phase='finished'] .undo {
+    top: auto;
+    bottom: calc(0.6rem + var(--safe-b));
+    left: 0.6rem;
+    right: auto;
+    max-width: 34vw;
   }
 }
 
