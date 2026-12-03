@@ -5,7 +5,7 @@
 import { h } from './dom';
 import { icon } from './icons';
 import { getExercise } from './exercises';
-import { dayOf, doneToday, type HistoryEntry, DIFFICULTY_LABELS } from './history';
+import { dayOf, type HistoryEntry, DIFFICULTY_LABELS } from './history';
 import {
   achievements,
   bestDay,
@@ -206,7 +206,8 @@ export function progressCards(
   const trend = weeklyTrend(log, now);
   cards.push(yearDial(log, days, now, streak, goal));
   // What the two sub-dials count, in words; with no run yet, last week's days instead of a bold zero.
-  const trainedDays = [...days.keys()].filter((d) => d >= dayOf(new Date(new Date(now).getFullYear(), 0, 1).getTime())).length;
+  // Same rule as the sub-dial and the week: a day counts once a round was finished (user decision).
+  const trainedDays = [...days].filter(([d, t]) => t.rounds > 0 && d >= dayOf(new Date(new Date(now).getFullYear(), 0, 1).getTime())).length;
   const lastWeekDays = daysThisWeek(log, now - 7 * 86400000);
   cards.push(
     h(
@@ -369,7 +370,8 @@ export function progressCards(
                 'li',
                 { class: 'hist-row' },
                 h('span', { class: 'hist-date' }, new Date(e.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })),
-                h('span', { class: 'hist-main' }, `${e.rounds} of ${e.plannedRounds}\u00a0rounds, ${num(e.reps)}\u00a0reps, ${e.minutes < 1 ? 'under\u00a01\u00a0min' : `${e.minutes}\u00a0min`}${e.difficulty ? `, ${e.difficulty}/6 ${DIFFICULTY_LABELS[e.difficulty - 1]}` : ''}`),
+                h('span', { class: 'hist-main' }, `${e.rounds} of ${e.plannedRounds}\u00a0rounds, ${num(e.reps)}\u00a0reps, ${e.minutes < 1 ? 'under\u00a01\u00a0min' : `${e.minutes}\u00a0min`}`),
+                e.difficulty ? h('span', { class: 'hist-rate' }, `${e.difficulty}/6 ${DIFFICULTY_LABELS[e.difficulty - 1]}`) : null,
               ),
             ),
           )
@@ -385,7 +387,7 @@ export function progressCards(
   const lastWeek = [...Array(7).keys()].reduce((a, i) => a + (days.get(weekStart(today) - 7 + i)?.reps ?? 0), 0);
   const trainedThisWeek = daysThisWeek(log, now);
   // A comparison mid-day before training would read as a drop; show it once today is done.
-  const showChange = change !== null && doneToday(log, now);
+  const showChange = change !== null && (days.get(today)?.rounds ?? 0) > 0;
   cards.push(
     h(
       'section',
@@ -424,7 +426,7 @@ export function progressCards(
             h('b', null, num(week.total)),
             ' reps. Last week by this day: ',
             h('b', null, num(week.lastWeekSoFar)),
-            showChange ? h('span', { class: (change as number) > 0 ? 'up' : 'muted' }, ` (${(change as number) > 0 ? '+' : ''}${change}%)`) : '',
+            showChange ? h('span', { class: (change as number) > 0 ? 'up' : 'muted' }, ` (${(change as number) > 0 ? '+' : '−'}${Math.abs(change as number)}%)`) : '',
           ),
       // "Last week" is already in the lead line and the comparison above: no third figure.
     ),

@@ -81,6 +81,12 @@ function slider(label: string, min: number, max: number, step: number, value: nu
 }
 
 let showAllHistory = false;
+/** A short note under the list when a typed rep count was out of range (then the usual hint returns). */
+let repsNote = '';
+// "Don't log this" can be undone from Today: re-render when the log changes behind the screen.
+window.addEventListener('kbflow-history', () => {
+  if (onSetupScreen) renderSetup();
+});
 /** The Today fold-out stays open across re-renders (skips, typed reps). */
 let adjustOpen = false;
 type Tab = 'train' | 'progress' | 'settings';
@@ -544,7 +550,9 @@ function newMarks(history: HistoryEntry[], now: number): string[] {
   // First run: everything earned so far counts as already seen.
   const first = !seen;
   const map: Record<string, number> = seen ?? {};
-  for (const a of earned) if (!(a.id in map)) map[a.id] = first ? 0 : now;
+  // Only a mark earned today is news; one that arrives with an older log (a new phone, a sync) is not.
+  const todayStr = new Date(now).toDateString();
+  for (const a of earned) if (!(a.id in map)) map[a.id] = !first && new Date(a.earnedAt as number).toDateString() === todayStr ? now : 0;
   try {
     localStorage.setItem(SEEN_MARKS, JSON.stringify(map));
   } catch {
@@ -570,7 +578,7 @@ function todayHead(seq: Sequence): HTMLElement {
     h('h1', { id: 'today-headline', class: today ? (startedOnly(history, now) ? 'done started' : 'done') : '' }, today ? doneLine(history, now) : session),
     // Once something is done today, START still runs the whole session: say so (user decision).
     today ? h('p', { class: 'muted small start-line' }, `START: ${session}`) : null,
-    ...newMarks(history, now).map((name) => h('p', { class: 'new-mark' }, h('i', { class: 'ach-mark', 'aria-hidden': 'true' }), `New mark: ${name}`)),
+    ((marks) => (marks.length ? h('p', { class: 'new-mark' }, h('i', { class: 'ach-mark', 'aria-hidden': 'true' }), `${marks.length === 1 ? 'New mark' : 'New marks'}: ${marks.join(', ')}`) : null))(newMarks(history, now)),
     suggest &&
       h(
         'div',
@@ -715,12 +723,15 @@ function renderSetup(): void {
   const setReps = (i: number, raw: string): void => {
     const v = Math.round(Number(raw));
     if (!Number.isFinite(v) || v < 1) {
+      repsNote = 'Reps: 1 to 99.';
       renderSetup();
       return;
     }
+    repsNote = v > 99 ? 'Set to 99, the most per exercise.' : '';
     seq.steps[i].reps = Math.min(99, v);
     saveSequences(sequences);
     renderSetup();
+    if (repsNote) window.setTimeout(() => ((repsNote = ''), onSetupScreen && renderSetup()), 3000);
   };
 
   const startWorkout = (): void => {
@@ -815,7 +826,7 @@ function renderSetup(): void {
         );
       }),
     ),
-    h('p', { class: 'muted small' }, 'Tap a number to change reps. Tap an exercise to skip it once.'),
+    h('p', { class: 'muted small', role: 'status' }, repsNote || 'Tap a number to change reps. Tap an exercise to skip it once.'),
     // First three workouts only (in case the first one goes unread); afterwards it lives in How it works.
     loadHistory().length < 3
       ? h('p', { class: 'tip' }, 'Prop the phone 2–3 m away at hip height, so your whole body is in the picture, head to feet. Turn the volume up.')
@@ -946,10 +957,11 @@ function renderSetup(): void {
           'div',
           { class: 'adjust-body' },
           toggle('Counting calibration (live signal and thresholds)', () => settings.debug, (v) => (settings.debug = v)),
+          h('p', { class: 'muted small' }, `Build ${__BUILD__}`),
         ),
       ),
     syncCard(),
-    h('p', { class: 'muted small' }, `Build ${__BUILD__}`),
+
   ];
 
   clear(root);

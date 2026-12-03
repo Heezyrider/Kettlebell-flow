@@ -58,6 +58,7 @@
   --t-ml: 24px;
   --t-l2: 48px;
   --t-xl: 96px;
+  --t-root: 17px;
   --phosphor: oklch(0.86 0.19 145);
   --t-far: clamp(2.4rem, 11vw, 3.6rem);
   --t-far-l: clamp(2.8rem, 13vw, 4.6rem);
@@ -92,7 +93,7 @@ html {
   background: var(--case);
   color: var(--text);
   font-family: var(--font-text);
-  font-size: 17px;
+  font-size: var(--t-root);
   overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
 }
@@ -466,7 +467,7 @@ body {
   height: 100%;
   color: var(--text);
   font-family: var(--font-text);
-  font-size: 17px;
+  font-size: var(--t-root);
   overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
   background: var(--case);
@@ -1273,15 +1274,6 @@ video.cam {
   border-color: var(--red);
 }
 
-.reps-target {
-  text-transform: uppercase;
-  white-space: nowrap;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--hand);
-  font-size: max(var(--t-l), calc(var(--dial-size) * 0.08));
-}
-
 .undo .btn {
   color: var(--hand);
   border-color: var(--hand);
@@ -1652,24 +1644,6 @@ video.cam {
   overflow: hidden;
   text-transform: none;
   letter-spacing: 0;
-}
-
-/* Dial lettering renders at 13px or more at phone size. */
-.dial-cap {
-  font-family: var(--font-text);
-  fill: var(--muted);
-  text-anchor: middle;
-  letter-spacing: 0.02em;
-  font-size: 14px;
-}
-
-.sector-num {
-  font-family: var(--font-display);
-  font-weight: 700;
-  text-anchor: middle;
-  pointer-events: none;
-  fill: var(--case);
-  font-size: 14px;
 }
 
 .yd-month {
@@ -2052,10 +2026,6 @@ h2.ov-title {
   padding-bottom: calc(5rem + var(--safe-b));
 }
 
-.workout[data-phase='finished']:has(.undo:not([hidden])) .overlay {
-  padding-bottom: calc(5rem + var(--safe-b));
-}
-
 /* Sequence editor: hairline rows, not boxes (DESIGN.md, layout). */
 /* Sequence editor: one compact line per exercise; its controls fold out underneath. */
 .step-row {
@@ -2180,7 +2150,7 @@ h2.ov-title {
 }
 
 .new-mark .ach-mark {
-  background: var(--lume);
+  background: none;
   border-color: var(--lume);
 }
 
@@ -2400,7 +2370,7 @@ input[type='range']::-moz-range-thumb {
 /* Ring names printed into the rings at twelve, faint, knocking out the ticks behind them. */
 .yd-legend {
   font: 700 7.5px var(--font-display);
-  letter-spacing: 0.2em;
+  letter-spacing: 0.04em;
   fill: var(--text);
   fill-opacity: 0.4;
   stroke: var(--case);
@@ -2495,7 +2465,6 @@ body:has(.toast) .screen {
   height: auto;
   gap: 0;
   padding: 0.6rem 0.2rem 0.2rem;
-  background: radial-gradient(120% 90% at 50% 100%, oklch(0.22 0.03 150 / 0.35), transparent 70%);
 }
 
 .bar-col {
@@ -2560,6 +2529,82 @@ body:has(.toast) .screen {
   box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.06);
 }
 
+/* "OF 5" is information, not a third orange element on the counting screen. */
+.reps-target {
+  text-transform: uppercase;
+  white-space: nowrap;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-size: max(var(--t-l), calc(var(--dial-size) * 0.08));
+  color: var(--muted);
+}
+
+/* Today's dial lettering stays at 13px or more on a 320px phone (dial units scale with the dial). */
+.sector-num {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+  fill: var(--case);
+  font-size: 17px;
+}
+
+/* Finish: a heading, and a quiet note when the workout will not count. */
+.ov-title.finish {
+  font-size: var(--t-l);
+}
+
+.ov-title.finish.done {
+  color: var(--lume);
+}
+
+.ov-sub.note {
+  color: var(--muted);
+  font-size: var(--t-xs);
+  max-width: 22rem;
+  text-align: center;
+}
+
+.btn.big.quiet.discard {
+  border-color: var(--line);
+  color: var(--muted);
+  min-height: 52px;
+}
+
+/* Finish: while the Undo bar shows at the top, the content makes room for it. */
+.workout[data-phase='finished'] .undo {
+  top: calc(0.6rem + var(--safe-t));
+  bottom: auto;
+}
+
+.workout[data-phase='finished']:has(.undo:not([hidden])) .overlay {
+  padding-bottom: calc(5rem + var(--safe-b));
+  padding-top: calc(5rem + var(--safe-t));
+}
+
+/* Editor: its Undo bar sits under the sticky header, clear of the add row at the bottom. */
+body:has(.topbar) .toast {
+  top: calc(4.6rem + var(--safe-t));
+  bottom: auto;
+}
+
+/* The suggestion's two chips get their own row under the sentence. */
+.suggest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 0.2rem;
+}
+
+/* Dial lettering renders at 13px or more at phone size. */
+/* Dial captions stay readable on a 320px phone (dial units). */
+.dial-cap {
+  font-family: var(--font-text);
+  fill: var(--muted);
+  text-anchor: middle;
+  letter-spacing: 0.02em;
+  font-size: 16px;
+}
+
 @keyframes rep-flash {
   0% {
     color: var(--flash);
@@ -2615,20 +2660,21 @@ body:has(.toast) .screen {
 
   .hud-top {
     right: 132px;
-    text-align: left;
-    padding-top: calc(0.4rem + var(--safe-t));
+    text-align: center;
+    padding-top: calc(12px + 0.3rem + var(--safe-t));
   }
 
+  /* Read from 3 m in landscape too: the far size, capped by the screen height. */
   .hud-name {
-    font-size: var(--t-ml);
+    font-size: min(var(--t-far), 12vh);
   }
 
   .mode-tag.lost {
-    font-size: var(--t-l);
+    font-size: min(var(--t-far), 11vh);
   }
 
   .ov-title.intro {
-    font-size: var(--t-l);
+    font-size: min(var(--t-far-l), 12vh);
   }
 
   .ov-title.rest {
@@ -2640,7 +2686,7 @@ body:has(.toast) .screen {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-                             screen uses: titles are centred or left, buttons run to the bottom. */
+                                     screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -2658,10 +2704,6 @@ body:has(.toast) .screen {
   }
 
   .workout[data-phase='rest']:has(.undo:not([hidden])) .overlay {
-    padding-bottom: 1rem;
-  }
-
-  .workout[data-phase='finished']:has(.undo:not([hidden])) .overlay {
     padding-bottom: 1rem;
   }
 
@@ -2773,18 +2815,24 @@ body:has(.toast) .screen {
     grid-column: 2;
   }
 
+  .workout[data-phase='finished'] .ov-inner > .ov-title.finish {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .workout[data-phase='finished'] .ov-inner > .dial.finish + .ov-sub {
+    grid-column: 1;
+    grid-row: 5;
+  }
+
   .workout[data-phase='finished'] .ov-inner > .dial.finish {
     grid-column: 1;
-    grid-row: 1 / span 9;
+    grid-row: 2 / span 3;
     width: min(64vh, 36vw);
   }
 
   .workout[data-phase='finished'] .dial.finish .ov-count {
     font-size: calc(min(64vh, 36vw) * 0.3);
-  }
-
-  .workout[data-phase='finished'] .ov-buttons {
-    flex-direction: row;
   }
 
   .workout[data-phase='finished'] .btn.big {
@@ -2890,9 +2938,61 @@ body:has(.toast) .screen {
   .pause-layer .ov-title {
     font-size: var(--t-m);
   }
+
+  .workout[data-phase='finished']:has(.undo:not([hidden])) .overlay {
+    padding-bottom: 1rem;
+    padding-top: calc(0.6rem + var(--safe-t));
+  }
+
+  .workout[data-phase='finished'] .ov-buttons {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .workout[data-phase='finished'] .ov-buttons .btn.discard {
+    flex: 1 1 100%;
+    min-height: 44px;
+  }
+
+  .workout[data-phase='finished'] .ov-buttons .btn.big {
+    flex: 1 1 0;
+    font-size: var(--t-s);
+  }
+
+  .workout[data-phase='finished'] .rs-key {
+    min-height: 52px;
+  }
+
+  .workout[data-phase='finished'] h2.ov-question {
+    margin: 0;
+  }
+
+  /* Progress in landscape: the year dial beside the sentences, like Today. */
+  .screen.tab-progress {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 2.5rem;
+    align-items: start;
+  }
+
+  .screen.tab-progress > .year-wrap {
+    grid-column: 1;
+    grid-row: 1 / span 20;
+    position: sticky;
+    top: 0.8rem;
+    margin: 0;
+  }
+
+  .screen.tab-progress > :not(.year-wrap) {
+    grid-column: 2;
+  }
 }
 
 @media (max-width: 359px) {
+  .ov-buttons .btn.big {
+    font-size: var(--t-m);
+  }
+
   /* Small phones: exercise names wrap instead of being cut; the count sits under the sequence name. */
   .step-name {
     white-space: normal;

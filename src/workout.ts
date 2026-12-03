@@ -7,12 +7,12 @@
  * The camera stays on the whole time; overlays simply cover it.
  */
 import { doneBeep, goBeep, repBeep, speak, stopSpeaking, tickBeep, unlockAudio } from './audio';
-import { clear, h, stepper, ratingScale } from './dom';
+import { clear, h, stepper, ratingScale, undoToast } from './dom';
 import { getExercise, type Detector, type ExerciseDef, type Landmark } from './exercises';
 import { createFigure } from './figure';
 import { icon } from './icons';
 import { createGauge, type Gauge } from './gauge';
-import { DIFFICULTY_LABELS, addHistory } from './history';
+import { DIFFICULTY_LABELS, addHistory, type HistoryEntry } from './history';
 import { PoseEngine, WakeLock } from './pose';
 import { RepCounter } from './repCounter';
 import { clamp, formatTime, saveSettings, uid, type Sequence, type Settings, type Step } from './storage';
@@ -704,7 +704,7 @@ export class Workout {
       const none = this.repsDone() === 0;
       nothing.textContent = none ? 'No reps counted, so this workout will not be logged. Add them under Correct the reps to keep it.' : '';
       nothing.hidden = !none;
-      skipRating.textContent = none ? 'Leave without logging' : 'Skip rating';
+      skipRating.textContent = none ? "Don't log this" : 'Save without rating';
     };
     showStats();
     const ask = `${this.roundsDone} of ${this.seq.rounds} rounds. How hard was it?`;
@@ -722,10 +722,11 @@ export class Workout {
     const button = (label: string, onclick: () => void): HTMLElement => h('button', { type: 'button', class: 'btn big hand-edge', onclick }, label);
     this.showOverlay(
       // Neutral: the numbers, not a verdict (DESIGN.md, voice).
-      h('div', { class: `ov-kicker${complete ? ' done' : ''}` }, `${this.roundsDone} of ${this.seq.rounds} rounds`),
+      h('h2', { class: `ov-title finish${complete ? ' done' : ''}` }, `${this.roundsDone} of ${this.seq.rounds} rounds`),
       h('div', { class: 'dial finish' }, roundsDial.el, repsNum),
       stats,
       nothing,
+      this.roundsDone < 1 && this.repsDone() > 0 ? h('p', { class: 'ov-sub note' }, 'No round finished, so this will not count as a training day.') : null,
       h(
         'details',
         { class: 'fix-reps' },
@@ -774,7 +775,7 @@ export class Workout {
         skipRating,
         // Ended before any round was finished: it does not count as a training day, so leaving is offered too.
         this.roundsDone < 1 && this.repsDone() > 0
-          ? h('button', { type: 'button', class: 'btn big', onclick: () => this.exit() }, 'Leave without logging')
+          ? h('button', { type: 'button', class: 'btn big quiet discard', onclick: () => this.discard(mins) }, "Don't log this")
           : null,
       ),
     );
@@ -794,20 +795,36 @@ export class Workout {
   private record(minutes: number, difficulty?: number): void {
     if (!this.recorded && this.repsDone() > 0) {
       this.recorded = true;
-      addHistory({
-        id: uid(),
-        at: Date.now(),
-        sequenceId: this.seq.id,
-        sequenceName: this.seq.name,
-        rounds: this.roundsDone,
-        plannedRounds: this.seq.rounds,
-        reps: this.repsDone(),
-        exercises: this.exerciseTotals(),
-        minutes,
-        difficulty,
-      });
+      addHistory(this.entry(minutes, difficulty));
     }
     this.exit();
+  }
+
+  /** "Don't log this": leaves without a log entry, with 5 seconds to keep it after all. */
+  private discard(minutes: number): void {
+    const entry = this.repsDone() > 0 ? this.entry(minutes) : null;
+    this.recorded = true;
+    this.exit();
+    if (entry)
+      undoToast('Workout not logged', () => {
+        addHistory(entry);
+        window.dispatchEvent(new Event('kbflow-history'));
+      });
+  }
+
+  private entry(minutes: number, difficulty?: number): HistoryEntry {
+    return {
+      id: uid(),
+      at: Date.now(),
+      sequenceId: this.seq.id,
+      sequenceName: this.seq.name,
+      rounds: this.roundsDone,
+      plannedRounds: this.seq.rounds,
+      reps: this.repsDone(),
+      exercises: this.exerciseTotals(),
+      minutes,
+      difficulty,
+    };
   }
 
   /** "End workout" on the pause screen: anything done so far is still logged and rated. */
@@ -851,7 +868,8 @@ export class Workout {
     if (paused) {
       stopSpeaking();
       this.renderPause();
-      this.pauseLayer.querySelector<HTMLElement>('.btn.primary')?.focus();
+      this.pauseLayer.querySelector<HTMLElement>('.btn.primary')?.focus({ preventScroll: true });
+      this.pauseLayer.scrollTop = 0;
       return;
     }
     clear(this.pauseLayer);
@@ -941,6 +959,7 @@ export class Workout {
             class: `btn toggle${on ? ' on' : ''}`,
             role: 'switch',
             'aria-checked': String(on),
+            'aria-label': 'Count by hand',
             onclick: () => {
               this.forceManual = !on;
               this.renderPause();

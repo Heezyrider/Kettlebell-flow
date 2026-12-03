@@ -196,7 +196,7 @@ export function renderEditor(
           'button',
           {
             type: 'button',
-            class: 'btn primary',
+            class: 'btn hand-edge',
             onclick: () => {
               seq.steps.push(makeStep(addSelect.value));
               save();
