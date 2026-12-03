@@ -426,9 +426,14 @@ function entryEditor(e: HistoryEntry): HTMLElement {
       'label',
       { class: 'field-row' },
       h('span', { class: 'label' }, 'Date'),
-      h('input', {
-        class: 'input',
+      // The date reads like everywhere else ("Tue, Dec 1"); the phone's own date picker sits on top, invisible.
+      h(
+        'span',
+        { class: 'date-pick input' },
+        new Date(e.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }),
+        h('input', {
         type: 'date',
+        'aria-label': `Date, ${new Date(e.at).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}`,
         value: dateValue(e.at),
         onchange: (ev: Event) => {
           const [y, m, d] = (ev.target as HTMLInputElement).value.split('-').map(Number);
@@ -438,6 +443,7 @@ function entryEditor(e: HistoryEntry): HTMLElement {
           changeEntry(e, { at: at.getTime() });
         },
       }),
+      ),
     ),
     h(
       'div',
