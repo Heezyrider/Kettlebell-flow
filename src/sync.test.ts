@@ -117,6 +117,56 @@ describe('SyncClient', () => {
     expect(watchLog.map((e) => e.id)).toEqual(['b']);
   });
 
+  it('keeps a deleted entry gone when a sync runs during the Undo window', async () => {
+    const backend = fakeBackend();
+    const phone = new SyncClient(EP, memoryStore(), backend.http);
+    phone.enable();
+    let log = await phone.sync([entry('a', 1000), entry('b', 2000)]);
+
+    // Delete "a": recorded at once. A sync during the 5 s Undo window must not bring it back.
+    phone.noteDeleted('a');
+    log = log.filter((e) => e.id !== 'a');
+    log = await phone.sync(log);
+    expect(log.map((e) => e.id)).toEqual(['b']);
+    // The window ends: another sync, still gone, and gone in the cloud too.
+    log = await phone.sync(log);
+    expect(log.map((e) => e.id)).toEqual(['b']);
+    const fresh = new SyncClient(EP, memoryStore(), backend.http);
+    await fresh.join(await phone.createCode());
+    expect((await fresh.sync([])).map((e) => e.id)).toEqual(['b']);
+  });
+
+  it('does not re-upload an entry whose deletion is being sent, even if the log still holds it', async () => {
+    // The reported bug: a sync brought the deleted entry back into the local log, then the
+    // deletion was sent and the same sync uploaded the entry again, undoing the deletion.
+    const backend = fakeBackend();
+    const phone = new SyncClient(EP, memoryStore(), backend.http);
+    phone.enable();
+    const log = await phone.sync([entry('a', 1000), entry('b', 2000)]);
+    phone.noteDeleted('a');
+    const after = await phone.sync(log); // log still contains "a"
+    expect(after.map((e) => e.id)).toEqual(['b']);
+    const fresh = new SyncClient(EP, memoryStore(), backend.http);
+    await fresh.join(await phone.createCode());
+    expect((await fresh.sync([])).map((e) => e.id)).toEqual(['b']);
+  });
+
+  it('puts an entry back everywhere when its delete is undone, even after the deletion went out', async () => {
+    const backend = fakeBackend();
+    const phone = new SyncClient(EP, memoryStore(), backend.http);
+    phone.enable();
+    let log = await phone.sync([entry('a', 1000), entry('b', 2000)]);
+    phone.noteDeleted('a');
+    log = await phone.sync(log.filter((e) => e.id !== 'a'));
+    // Undo: the entry is restored locally and must be uploaded again.
+    phone.cancelDeleted('a');
+    log = await phone.sync([entry('a', 1000), ...log]);
+    expect(log.map((e) => e.id)).toEqual(['a', 'b']);
+    const fresh = new SyncClient(EP, memoryStore(), backend.http);
+    await fresh.join(await phone.createCode());
+    expect((await fresh.sync([])).map((e) => e.id)).toEqual(['a', 'b']);
+  });
+
   it('propagates edits, later edit wins', async () => {
     const backend = fakeBackend();
     const phone = new SyncClient(EP, memoryStore(), backend.http);

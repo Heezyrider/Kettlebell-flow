@@ -219,6 +219,8 @@ class SyncClient(private val prefs: SharedPreferences) {
         val base = "spaces/$space"
 
         val deletions = ids("deletions")
+        // Deleted here: never uploaded again and never taken back from the cloud copy in this sync.
+        val deleted = deletions.toSet()
         for (id in deletions.toList()) {
             setDoc("$base/log/$id", JSONObject().put("id", sv(id)).put("deleted", bv(true)).put("at", iv(System.currentTimeMillis())))
             deletions -= id
@@ -227,7 +229,7 @@ class SyncClient(private val prefs: SharedPreferences) {
 
         val uploaded = ids("uploaded")
         for (e in local) {
-            if (e.id in uploaded) continue
+            if (e.id in uploaded || e.id in deleted) continue
             val f = JSONObject()
                 .put("id", sv(e.id)).put("at", iv(e.at))
                 .put("sequenceId", sv(e.sequenceId)).put("sequenceName", sv(e.sequenceName))
@@ -244,7 +246,7 @@ class SyncClient(private val prefs: SharedPreferences) {
         val byId = LinkedHashMap(local.associateBy { it.id })
         for (f in listDocs("$base/log")) {
             val id = str(f, "id") ?: continue
-            if (bool(f, "deleted")) {
+            if (bool(f, "deleted") || id in deleted) {
                 byId.remove(id)
                 uploaded -= id
                 continue

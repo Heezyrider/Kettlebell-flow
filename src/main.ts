@@ -338,19 +338,22 @@ function syncCard(): HTMLElement | null {
 
 function deleteEntry(e: HistoryEntry): void {
   removeHistory(e.id);
+  // The deletion is recorded for sync at once, so a sync during the Undo window cannot bring the entry back.
+  sync?.noteDeleted(e.id);
   editingId = null;
   renderSetup();
   // Keyboard and screen-reader users land on Undo, and back on the entry if they use it.
-  // The deletion only reaches the other devices once the Undo window has passed.
+  // Undo puts it back everywhere (re-uploaded if the deletion already went out).
   undoToast(
     `Deleted ${new Date(e.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`,
     () => {
+      sync?.cancelDeleted(e.id);
       saveHistory([...loadHistory(), e].sort((a, b) => a.at - b.at));
       renderSetup();
+      void runSync();
       document.querySelector<HTMLElement>(`.hist-row[data-id="${e.id}"] .btn.icon`)?.focus();
     },
     () => {
-      sync?.noteDeleted(e.id);
       void runSync();
     },
   );

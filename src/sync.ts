@@ -247,6 +247,14 @@ export class SyncClient {
     this.save();
   }
 
+  /** Undo of a delete: the entry stays; if the deletion already went out, the entry is uploaded again. */
+  cancelDeleted(id: string): void {
+    if (!this.state.space) return;
+    this.state.deletions = this.state.deletions.filter((x) => x !== id);
+    this.state.uploaded = this.state.uploaded.filter((x) => x !== id);
+    this.save();
+  }
+
   /** Call when an entry is edited locally, so the new version is uploaded. */
   noteEdited(id: string): void {
     if (!this.state.space) return;
@@ -263,6 +271,8 @@ export class SyncClient {
     const space = this.state.space;
     if (!space) return local;
     const base = `spaces/${space}`;
+    // Deleted here: never uploaded again, and never taken back from the cloud copy in this sync.
+    const deleted = new Set(this.state.deletions);
 
     for (const id of [...this.state.deletions]) {
       await this.setDoc(`${base}/log/${id}`, { id, deleted: true, at: this.now() });
@@ -272,7 +282,7 @@ export class SyncClient {
 
     const uploaded = new Set(this.state.uploaded);
     for (const e of local) {
-      if (uploaded.has(e.id)) continue;
+      if (uploaded.has(e.id) || deleted.has(e.id)) continue;
       // The per-exercise breakdown travels as one JSON string; documents hold flat fields only.
       const { exercises, ...flat } = e;
       await this.setDoc(`${base}/log/${e.id}`, {
@@ -290,7 +300,7 @@ export class SyncClient {
     for (const doc of await this.listDocs(`${base}/log`)) {
       const id = String(doc.id ?? '');
       if (!id) continue;
-      if (doc.deleted === true) {
+      if (doc.deleted === true || deleted.has(id)) {
         byId.delete(id);
         uploaded.delete(id);
         continue;
