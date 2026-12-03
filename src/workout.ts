@@ -868,7 +868,7 @@ export class Workout {
     if (paused) {
       stopSpeaking();
       this.renderPause();
-      this.pauseLayer.querySelector<HTMLElement>('.btn.primary')?.focus({ preventScroll: true });
+      this.pauseLayer.querySelector<HTMLElement>('.btn.resume')?.focus({ preventScroll: true });
       this.pauseLayer.scrollTop = 0;
       return;
     }
@@ -977,7 +977,7 @@ export class Workout {
         h('h2', { class: 'ov-title', id: 'pause-title' }, 'Paused'),
         h('div', { class: 'ov-kicker' }, this.whereNow()),
         h('div', { class: 'edit-list' }, ...rows),
-        h('button', { type: 'button', class: 'btn primary big', onclick: () => this.setPaused(false) }, 'Resume'),
+        h('button', { type: 'button', class: 'btn big hand-edge resume', onclick: () => this.setPaused(false) }, 'Resume'),
         h('button', { type: 'button', class: 'btn big danger', onclick: () => this.endEarly() }, 'End workout'),
       ),
     );
