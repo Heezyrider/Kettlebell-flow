@@ -1,44 +1,4 @@
-
 /* Kettlebell Flow: the Kronograaf system. Tokens and rules: DESIGN.md. One rule per selector; size and motion queries last. */
-:root {
-  /* Kronograaf tokens. The table and the rules live in DESIGN.md; the watch
-     mirrors them in Dash.kt. */
-  --case: oklch(0.16 0.008 60);
-  --deep: oklch(0.12 0.008 60);
-  --dial: oklch(0.21 0.01 60);
-  --raised: oklch(0.25 0.012 60);
-  --line: oklch(0.34 0.015 60);
-  --text: oklch(0.93 0.03 85);
-  --muted: oklch(0.7 0.03 75);
-  --hand: oklch(0.73 0.19 50);
-  --lume: oklch(0.88 0.08 95);
-  --red: oklch(0.65 0.2 28);
-  --flash: oklch(0.95 0.06 85);
-
-  --font-display: 'Tektur', 'Red Hat Mono', ui-monospace, monospace;
-  --font-text: 'Red Hat Mono', ui-monospace, Menlo, monospace;
-  --t-xs: 13px;
-  --t-s: 16px;
-  --t-m: 20px;
-  --t-l: 32px;
-  --t-xl: 96px;
-
-  --r-0: 0;
-  --r-1: 3px;
-  --r-2: 8px;
-  --r-3: 16px;
-
-  --ease: cubic-bezier(0.2, 0.9, 0.1, 1);
-  --d-press: 120ms;
-  --d-state: 180ms;
-  --d-fade: 400ms;
-
-  --safe-b: env(safe-area-inset-bottom, 0px);
-  --safe-t: env(safe-area-inset-top, 0px);
-  --safe-r: env(safe-area-inset-right, 0px);
-  --safe-l: env(safe-area-inset-left, 0px);
-  color-scheme: dark;
-}
 
 @font-face {
   font-family: 'Tektur';
@@ -76,30 +36,44 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-@keyframes pulse {
-  0% {
-    transform: scale(1.25);
-    color: var(--lume);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-@keyframes rep-flash {
-  0% {
-    color: var(--flash);
-    transform: scale(1.06);
-  }
-  100% {
-    transform: scale(1);
-  }
+/* Kettlebell Flow: the Kronograaf system. Tokens and rules: DESIGN.md. One rule per selector; size and motion queries last. */
+:root {
+  --case: oklch(0.16 0.008 60);
+  --deep: oklch(0.12 0.008 60);
+  --dial: oklch(0.21 0.01 60);
+  --raised: oklch(0.25 0.012 60);
+  --line: oklch(0.34 0.015 60);
+  --text: oklch(0.93 0.03 85);
+  --muted: oklch(0.7 0.03 75);
+  --hand: oklch(0.73 0.19 50);
+  --lume: oklch(0.88 0.08 95);
+  --red: oklch(0.65 0.2 28);
+  --flash: oklch(0.95 0.06 85);
+  --font-display: 'Tektur', 'Red Hat Mono', ui-monospace, monospace;
+  --font-text: 'Red Hat Mono', ui-monospace, Menlo, monospace;
+  --t-xs: 13px;
+  --t-s: 16px;
+  --t-m: 20px;
+  --t-l: 32px;
+  --t-xl: 96px;
+  --r-0: 0;
+  --r-1: 3px;
+  --r-2: 8px;
+  --r-3: 16px;
+  --ease: cubic-bezier(0.2, 0.9, 0.1, 1);
+  --d-press: 120ms;
+  --d-state: 180ms;
+  --d-fade: 400ms;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  color-scheme: dark;
 }
 
 /* Smoked-sapphire dial surface (DESIGN.md, X5). Dials only, never behind text blocks. */
 .sapphire {
-  background: radial-gradient(120% 60% at 50% -10%, oklch(0.95 0.03 85 / 0.1), transparent 55%),
-    radial-gradient(circle at 50% 60%, oklch(0.19 0.01 60), var(--deep) 75%);
+  background: radial-gradient(120% 60% at 50% -10%, oklch(0.95 0.03 85 / 0.1), transparent 55%), radial-gradient(circle at 50% 60%, oklch(0.19 0.01 60), var(--deep) 75%);
 }
 
 * {
@@ -107,8 +81,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-html,
-body {
+html {
   margin: 0;
   height: 100%;
   background: var(--case);
@@ -162,41 +135,16 @@ body {
   max-width: 30rem;
 }
 
-.btn.icon {
-  min-width: 48px;
-  min-height: 48px;
-  padding: 0;
-}
-
 .stepper {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
 }
 
-.stepper-btn {
-  min-width: 56px;
-  font-size: 1.6rem;
-  padding: 0;
-}
-
-.stepper-value {
-  min-width: 3.2rem;
-  text-align: center;
-  font-size: 1.5rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
 .topbar {
   display: flex;
   align-items: center;
   gap: 1rem;
-}
-
-.label b {
-  color: var(--text);
-  font-size: 1.1rem;
 }
 
 .field {
@@ -219,47 +167,17 @@ body {
   gap: 0.5rem;
 }
 
-.btn.start {
-  width: 100%;
-  max-width: 38rem;
-  min-height: 72px;
-  font-size: 1.5rem;
-}
-
 .step-list {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
 }
 
-.step-move {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
-.step-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.step-main .input {
-  width: 100%;
-  flex: none;
-}
-
-.stage,
 .cam {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-}
-
-.cam {
   object-fit: cover;
 }
 
@@ -332,12 +250,6 @@ body {
   display: none;
 }
 
-.bar-btn small {
-  font-size: var(--t-xs);
-  color: var(--muted);
-  font-weight: 600;
-}
-
 .overlay {
   position: absolute;
   inset: 0;
@@ -357,12 +269,6 @@ body {
   align-items: center;
   gap: 0.7rem;
   text-align: center;
-}
-
-.ov-kicker {
-  color: var(--muted);
-  font-size: 1.1rem;
-  font-weight: 600;
 }
 
 .ov-side {
@@ -440,11 +346,6 @@ body {
   margin: 0.3rem 0;
 }
 
-.edit-label {
-  text-align: left;
-  font-weight: 600;
-}
-
 .debug {
   position: absolute;
   left: 0.5rem;
@@ -464,8 +365,20 @@ body {
   gap: 0.4rem;
 }
 
-.dbg-head,
-.dbg-foot,
+.dbg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+}
+
+.dbg-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+}
+
 .dbg-ctl {
   display: flex;
   align-items: center;
@@ -473,21 +386,14 @@ body {
   gap: 0.3rem;
 }
 
-.dbg-value {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--lume);
-}
-
 .dbg-bar {
   position: relative;
   height: 16px;
   background: var(--raised);
-  border-radius: 8px;
+  border-radius: var(--r-2);
 }
 
-.dbg-mark,
-.dbg-dot {
+.dbg-mark {
   position: absolute;
   top: -3px;
   bottom: -3px;
@@ -504,6 +410,9 @@ body {
 }
 
 .dbg-dot {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
   width: 10px;
   margin-left: -5px;
   border-radius: 5px;
@@ -526,27 +435,8 @@ body {
   flex-basis: 100%;
 }
 
-.ov-title.small {
-  font-size: clamp(1.9rem, 8vmin, 3.5rem);
-}
-
-.btn.rate small {
-  font-size: var(--t-xs);
-  color: var(--muted);
-}
-
-.streak b {
-  font-size: 2.2rem;
-  color: var(--hand);
-}
-
 .today {
   color: var(--muted);
-  font-weight: 600;
-}
-
-.suggest p {
-  margin: 0;
   font-weight: 600;
 }
 
@@ -558,41 +448,22 @@ body {
   flex-direction: column;
 }
 
-.rate-row {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 0.35rem;
-}
-
-.btn.rate-mini {
-  padding: 0;
-  font-size: 1.2rem;
-}
-
-.btn.rate-mini.on {
-  background: var(--hand);
-  border-color: var(--hand);
-  color: var(--case);
-}
-
 .hist-edit .input[type='date'] {
   flex: none;
   width: 11rem;
-}
-
-.link-code {
-  font-size: 3rem;
-  font-weight: 900;
-  letter-spacing: 0.3rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--hand);
-  text-align: center;
 }
 
 /* ---------- Kronograaf layer (DESIGN.md) ----------
    Overrides the base rules above: hairline sections instead of boxes,
    8px pushers instead of pills, sentence-case labels, Tektur numerals. */
 body {
+  margin: 0;
+  height: 100%;
+  color: var(--text);
+  font-family: var(--font-text);
+  font-size: 17px;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
   background: var(--case);
 }
 
@@ -611,23 +482,60 @@ h1 {
   font-weight: 400;
 }
 
-.ov-kicker,
-.hud-round,
-.edit-label,
 .bar-btn small {
+  color: var(--muted);
   font-family: var(--font-text);
   font-size: var(--t-xs);
   font-weight: 600;
   letter-spacing: 0;
 }
 
-.label b,
-.stepper-value,
-.ov-count,
-.streak b,
-.link-code,
-.btn.rate b,
+.ov-kicker {
+  color: var(--muted);
+  font-family: var(--font-text);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.edit-label {
+  text-align: left;
+  font-family: var(--font-text);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.stepper-value {
+  min-width: 3.2rem;
+  text-align: center;
+  font-size: 1.5rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.label b {
+  color: var(--text);
+  font-size: 1.1rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .dbg-value {
+  font-size: 1.5rem;
+  color: var(--lume);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.link-code {
+  font-size: 3rem;
+  letter-spacing: 0.3rem;
+  color: var(--hand);
+  text-align: center;
   font-family: var(--font-display);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -665,22 +573,23 @@ h1 {
   background: var(--hand);
 }
 
-.btn.icon,
+.btn.icon {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  color: var(--text);
+  font-size: 1.4rem;
+}
+
 .stepper-btn {
+  min-width: 56px;
+  padding: 0;
   color: var(--text);
   font-size: 1.4rem;
 }
 
 .btn.icon.danger {
   color: var(--red);
-}
-
-.btn.toggle.on,
-.btn.seg.on,
-.btn.rate-mini.on {
-  background: var(--raised);
-  border-color: var(--hand);
-  color: var(--hand);
 }
 
 /* Base section: zero specificity, so .field, .add-row and friends win whatever their position. */
@@ -693,13 +602,6 @@ h1 {
   border-top: 1px solid var(--line);
   border-radius: 0;
   padding: 1.1rem 0 0.2rem;
-}
-
-.step-row,
-.edit-row,
-.suggest {
-  border-width: 1px;
-  border-radius: var(--r-2);
 }
 
 .input {
@@ -717,15 +619,6 @@ h1 {
 
 .today.done {
   color: var(--lume);
-}
-
-.hud-name,
-.ov-title {
-  font-family: var(--font-display);
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text);
 }
 
 .bar-btn {
@@ -785,20 +678,6 @@ h1 {
   margin-bottom: 0.25rem;
 }
 
-.counter-inner {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 0.12em var(--deep), 0 0 0.05em var(--deep);
-  font-family: var(--font-display);
-  font-weight: 400;
-}
-
 .reps-now.pulse {
   animation: rep-flash var(--d-state) var(--ease);
 }
@@ -811,20 +690,6 @@ h1 {
 .mode-tag.hold {
   color: var(--hand);
   border-color: var(--hand);
-}
-
-.tally {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(50% + var(--dial-size) * 0.33);
-  text-align: center;
-  font-size: clamp(1.6rem, 7vmin, 3.2rem);
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 0.2em var(--deep), 0 0 0.1em var(--deep);
-  pointer-events: none;
-  font-family: var(--font-display);
-  font-weight: 700;
 }
 
 .ov-count {
@@ -865,11 +730,6 @@ h1 {
   gap: 0.2rem;
 }
 
-.today-date {
-  color: var(--muted);
-  font-size: var(--t-s);
-}
-
 .today-head h1.done {
   color: var(--lume);
 }
@@ -887,16 +747,6 @@ h1 {
   width: 100%;
   height: 100%;
   overflow: visible;
-}
-
-.sector.off,
-.sdial.winding .sector {
-  stroke: var(--line);
-}
-
-.sector:focus-visible {
-  outline: none;
-  stroke: var(--lume);
 }
 
 .sector-hit {
@@ -989,10 +839,6 @@ h1 {
 }
 
 .ex-pick.off {
-  color: var(--muted);
-}
-
-.ex-pick.off b {
   color: var(--muted);
 }
 
@@ -1110,15 +956,6 @@ h1 {
   line-height: 1.1;
 }
 
-.cal-day small {
-  font-size: var(--t-xs);
-}
-
-.cal-day b {
-  font-family: var(--font-display);
-  font-size: var(--t-xs);
-}
-
 .cal-day.part {
   background: var(--raised);
   border-color: var(--line);
@@ -1177,12 +1014,6 @@ h1 {
   align-items: center;
   gap: 0.2rem;
   min-height: 0;
-}
-
-.bar-col small {
-  font-family: var(--font-display);
-  font-size: var(--t-xs);
-  height: 1em;
 }
 
 .bar-col span {
@@ -1259,12 +1090,6 @@ h1 {
   text-anchor: middle;
 }
 
-.trend {
-  margin: 0;
-  font-size: var(--t-s);
-  line-height: 1.5;
-}
-
 .trend b {
   font-family: var(--font-display);
   font-weight: 700;
@@ -1302,11 +1127,6 @@ h1 {
   grid-column: 1 / -1;
   color: var(--muted);
   font-size: var(--t-xs);
-}
-
-.meter,
-.meter i {
-  border-radius: 0;
 }
 
 .meter {
@@ -1414,8 +1234,14 @@ h1 {
   grid-area: form;
 }
 
-p,
 .trend {
+  margin: 0;
+  font-size: var(--t-s);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+p {
   text-wrap: pretty;
 }
 
@@ -1425,6 +1251,10 @@ video.cam {
 }
 
 .stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   background: var(--deep);
 }
 
@@ -1509,12 +1339,20 @@ video.cam {
 }
 
 /* No browser focus box on a tap; keyboard focus turns the sector cream (its number stays readable). */
-.sector:focus,
+.sector:focus {
+  outline: none;
+}
+
 .sector-hit:focus {
   outline: none;
 }
 
-.sector:focus-visible,
+.sector:focus-visible {
+  outline: none;
+  stroke: var(--text);
+  opacity: 1;
+}
+
 .sector.off:focus-visible {
   outline: none;
   stroke: var(--text);
@@ -1549,9 +1387,18 @@ video.cam {
   padding: 0;
 }
 
-.bar-col small,
-.cal-day small,
+.cal-day small {
+  font-size: var(--t-xs);
+}
+
 .cal-day b {
+  font-family: var(--font-display);
+  font-size: var(--t-xs);
+}
+
+.bar-col small {
+  font-family: var(--font-display);
+  height: 1em;
   font-size: var(--t-xs);
 }
 
@@ -1596,7 +1443,6 @@ video.cam {
   flex-direction: row;
   gap: 0;
   padding: 0;
-  /* The knob is 37px wide; the button keeps a 48px touch area. */
   min-width: 48px;
   min-height: 0;
 }
@@ -1629,18 +1475,27 @@ video.cam {
   outline-offset: 2px;
 }
 
-.ov-title:focus,
+.ov-title:focus {
+  outline: none;
+}
+
 .ov-kicker:focus {
   outline: none;
 }
 
 .hud-round {
+  font-family: var(--font-text);
+  letter-spacing: 0;
   font-weight: 600;
   font-size: var(--t-m);
   color: var(--text);
 }
 
 .hud-name {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
   font-weight: 800;
   line-height: 1.05;
   font-size: clamp(2.2rem, 10vmin, 3.6rem);
@@ -1660,11 +1515,6 @@ video.cam {
   font-weight: 600;
 }
 
-/* Rest (choice B): REST, cream time, the next exercise large, quiet buttons. */
-.ov-title.rest {
-  font-size: clamp(2.6rem, 11vw, 4rem);
-}
-
 .dial .ov-count.rest {
   font-size: calc(min(76vw, 44vh) * 0.25);
   color: var(--text);
@@ -1680,12 +1530,18 @@ video.cam {
 }
 
 /* No dead buttons on rest and finish (F17). */
-.workout[data-phase='rest'] .bar,
+.workout[data-phase='rest'] .bar {
+  display: none;
+}
+
 .workout[data-phase='finished'] .bar {
   display: none;
 }
 
-.workout[data-phase='rest'] .overlay,
+.workout[data-phase='rest'] .overlay {
+  padding-bottom: calc(1rem + var(--safe-b));
+}
+
 .workout[data-phase='finished'] .overlay {
   padding-bottom: calc(1rem + var(--safe-b));
 }
@@ -1693,45 +1549,6 @@ video.cam {
 .btn.quiet {
   background: none;
   border-color: transparent;
-}
-
-/* Rating: one 1-6 scale (choice). */
-.rate-grid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.3rem;
-  width: 100%;
-  max-width: 30rem;
-}
-
-.btn.rate {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.1rem;
-  border-radius: var(--r-2);
-  min-height: 64px;
-  padding: 0;
-}
-
-.btn.rate b {
-  line-height: 1;
-  color: var(--text);
-  font-size: 1.9rem;
-}
-
-.rate-scale {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
-  max-width: 30rem;
-  color: var(--muted);
-  font-size: var(--t-s);
-}
-
-.ov-title.small.done {
-  color: var(--lume);
 }
 
 /* Pause: opaque, hairline rows (F12, F27). */
@@ -1742,6 +1559,7 @@ video.cam {
 }
 
 .edit-row {
+  border-width: 1px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1803,11 +1621,6 @@ video.cam {
   display: none;
 }
 
-.step-row.off .step-main select {
-  color: var(--muted);
-  text-decoration: line-through;
-}
-
 .step-controls {
   display: flex;
   align-items: center;
@@ -1834,6 +1647,8 @@ video.cam {
 
 /* Capitals only for exercise names, REST and the "Then:/Next:" lines (DESIGN.md, type). */
 .ov-title {
+  font-family: var(--font-display);
+  color: var(--text);
   font-weight: 800;
   line-height: 1.05;
   text-wrap: balance;
@@ -1842,8 +1657,9 @@ video.cam {
   letter-spacing: 0;
 }
 
-.ov-title.intro,
+/* Rest (choice B): REST, cream time, the next exercise large, quiet buttons. */
 .ov-title.rest {
+  font-size: clamp(2.6rem, 11vw, 4rem);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -1904,7 +1720,6 @@ video.cam {
 .crown-knob {
   display: grid;
   place-items: center;
-  /* A real crown: narrow and tall, START read top to bottom (user choice). */
   border-radius: var(--r-1) 0.8rem 0.8rem var(--r-1);
   background: linear-gradient(90deg, transparent 0 78%, oklch(0 0 0 / 0.16) 78% 100%), oklch(0.56 0.17 45);
   font: 800 15px/1.02 var(--font-display);
@@ -2015,12 +1830,6 @@ video.cam {
   opacity: 1;
 }
 
-.step-move .icon,
-.btn.icon .icon {
-  width: 1.3rem;
-  height: 1.3rem;
-}
-
 .in-workouts {
   display: inline-flex;
   align-items: center;
@@ -2098,8 +1907,31 @@ h2.label {
   background: oklch(0.12 0.008 60 / 0.85);
 }
 
-.counter-inner,
+.counter-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-shadow: none;
+}
+
 .tally {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + var(--dial-size) * 0.33);
+  text-align: center;
+  font-size: clamp(1.6rem, 7vmin, 3.2rem);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-weight: 700;
   text-shadow: none;
 }
 
@@ -2112,8 +1944,7 @@ h2.label {
 }
 
 /* Settings: switches are quiet; On shows in lume, not the primary orange. */
-.btn.toggle.on,
-.btn.seg.on {
+.btn.toggle.on {
   background: var(--raised);
   border-color: var(--lume);
   color: var(--lume);
@@ -2122,6 +1953,8 @@ h2.label {
 /* Intro: the dial shows reps; the ring draining is the countdown (choice A). */
 /* Intro: the exercise name is the largest text; the reps numeral sits below it in size. */
 .ov-title.intro {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   font-size: clamp(2.8rem, 13vw, 4.6rem);
 }
 
@@ -2176,9 +2009,9 @@ h2.ov-title {
   color: var(--case);
 }
 
-/* Number and unit stay together ("33 min"). */
-.hist-meta,
 .today-date {
+  color: var(--muted);
+  font-size: var(--t-s);
   text-wrap: pretty;
 }
 
@@ -2252,7 +2085,10 @@ h2.ov-title {
   min-height: calc(112px - 1.2rem);
 }
 
-.workout[data-phase='rest']:has(.undo:not([hidden])) .overlay,
+.workout[data-phase='rest']:has(.undo:not([hidden])) .overlay {
+  padding-bottom: calc(5rem + var(--safe-b));
+}
+
 .workout[data-phase='finished']:has(.undo:not([hidden])) .overlay {
   padding-bottom: calc(5rem + var(--safe-b));
 }
@@ -2260,6 +2096,7 @@ h2.ov-title {
 /* Sequence editor: hairline rows, not boxes (DESIGN.md, layout). */
 /* Sequence editor: one compact line per exercise; its controls fold out underneath. */
 .step-row {
+  border-width: 1px;
   align-items: center;
   gap: 0.6rem;
   background: none;
@@ -2315,7 +2152,11 @@ h2.ov-title {
   font-size: var(--t-xs);
 }
 
-.step-row.off .step-name,
+.step-row.off .step-name {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
 .step-row.off .step-reps {
   color: var(--muted);
   text-decoration: line-through;
@@ -2348,6 +2189,7 @@ h2.ov-title {
 
 /* Today: the add-a-round suggestion is a quiet line; the crown stays the only orange call to act. */
 .suggest {
+  border-width: 1px;
   border-radius: 14px;
   flex-direction: column;
   gap: 0.6rem;
@@ -2428,14 +2270,6 @@ h2.ov-question {
   margin: 0.4rem 0 0;
 }
 
-.ov-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.4rem 1.6rem;
-  margin-top: 0.4rem;
-}
-
 .btn.hand-edge {
   border-color: var(--hand);
 }
@@ -2485,7 +2319,10 @@ h2.ov-question {
   background: var(--muted);
 }
 
-.rs-key:hover b,
+.rs-key:hover b {
+  color: var(--text);
+}
+
 .rs-key:focus-visible b {
   color: var(--text);
 }
@@ -2567,8 +2404,7 @@ input[type='range'] {
   -webkit-appearance: none;
   appearance: none;
   height: 44px;
-  background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat,
-    repeating-linear-gradient(90deg, var(--hand) 0 1.5px, transparent 1.5px calc((100% - 1.5px) / var(--ticks, 10))) center / 100% 10px no-repeat;
+  background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat, repeating-linear-gradient(90deg, var(--hand) 0 1.5px, transparent 1.5px calc((100% - 1.5px) / var(--ticks, 10))) center / 100% 10px no-repeat;
   accent-color: auto;
 }
 
@@ -2582,7 +2418,7 @@ input[type='range']::-webkit-slider-thumb {
   width: 6px;
   height: 30px;
   margin-top: 7px;
-  border-radius: 3px;
+  border-radius: var(--r-1);
   background: var(--text);
   box-shadow: 0 0 0 3px var(--case);
 }
@@ -2595,7 +2431,7 @@ input[type='range']::-moz-range-thumb {
   width: 6px;
   height: 30px;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--r-1);
   background: var(--text);
 }
 
@@ -2633,6 +2469,16 @@ input[type='range']::-moz-range-thumb {
   stroke-width: 3px;
   paint-order: stroke;
   text-anchor: middle;
+}
+
+@keyframes rep-flash {
+  0% {
+    color: var(--flash);
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
@@ -2674,12 +2520,12 @@ input[type='range']::-moz-range-thumb {
     padding-right: 1rem;
   }
 
-  .hud-top,
   .tally {
     right: 132px;
   }
 
   .hud-top {
+    right: 132px;
     text-align: left;
     padding-top: calc(0.4rem + var(--safe-t));
   }
@@ -2692,7 +2538,10 @@ input[type='range']::-moz-range-thumb {
     font-size: 1.8rem;
   }
 
-  .ov-title.intro,
+  .ov-title.intro {
+    font-size: 2.2rem;
+  }
+
   .ov-title.rest {
     font-size: 2.2rem;
   }
@@ -2702,7 +2551,7 @@ input[type='range']::-moz-range-thumb {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-               screen uses: titles are centred or left, buttons run to the bottom. */
+                   screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -2719,19 +2568,16 @@ input[type='range']::-moz-range-thumb {
     bottom: 0.6rem;
   }
 
-  .workout[data-phase='rest']:has(.undo:not([hidden])) .overlay,
+  .workout[data-phase='rest']:has(.undo:not([hidden])) .overlay {
+    padding-bottom: 1rem;
+  }
+
   .workout[data-phase='finished']:has(.undo:not([hidden])) .overlay {
     padding-bottom: 1rem;
   }
 
   .workout.workout[data-phase='intro'] .undo {
     min-height: 0;
-  }
-
-  /* Rest has its free corner at the bottom (title centred at the top). */
-  .workout[data-phase='rest'] .undo {
-    top: auto;
-    bottom: calc(0.6rem + var(--safe-b));
   }
 
   /* On the intro the bar says "Skipped …", which stands in for the kicker for those 5 s. */
@@ -2790,21 +2636,11 @@ input[type='range']::-moz-range-thumb {
     top: 3.4rem;
   }
 
-  .rate-grid {
-    grid-template-columns: repeat(6, 1fr);
-    max-width: 30rem;
-  }
-
-  .btn.rate {
-    min-height: 64px;
-  }
-
-  .btn.rate b {
-    font-size: 1.6rem;
-  }
-
   /* With the button column hidden (rest, finish) the content is centred again. */
-  .workout[data-phase='rest'] .overlay,
+  .workout[data-phase='rest'] .overlay {
+    padding-right: 1rem;
+  }
+
   .workout[data-phase='finished'] .overlay {
     padding-right: 1rem;
   }
@@ -2822,7 +2658,13 @@ input[type='range']::-moz-range-thumb {
     grid-row: 1 / span 9;
   }
 
-  .workout[data-phase='rest'] .undo,
+  /* Rest has its free corner at the bottom (title centred at the top). */
+  .workout[data-phase='rest'] .undo {
+    top: auto;
+    bottom: calc(0.6rem + var(--safe-b));
+    right: 0.6rem;
+  }
+
   .workout[data-phase='finished'] .undo {
     right: 0.6rem;
   }
@@ -2885,9 +2727,6 @@ input[type='range']::-moz-range-thumb {
 }
 
 @media (max-width: 359px) {
-  .rate-grid {
-    gap: 0.2rem;
-  }
 }
 
 @media not ((hover: hover) and (pointer: fine)) {
@@ -2901,11 +2740,18 @@ input[type='range']::-moz-range-thumb {
     animation: rep-flash-still var(--d-state) linear;
   }
 
-  .crown-knob,
-  .sector,
+  .crown-knob {
+    transition: none;
+  }
+
+  .sector {
+    transition: none;
+  }
+
   .btn {
     transition: none;
   }
+
   @keyframes rep-flash-still {
     0% {
       color: var(--flash);

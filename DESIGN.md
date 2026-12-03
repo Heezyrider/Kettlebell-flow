@@ -204,4 +204,4 @@ Space +1 · S skip (with Undo) · U undo · Esc pause/resume · Enter starts now
 
 ## Stylesheet
 
-`src/style.css` has one rule per selector; the landscape and reduced-motion queries come last. Base `.btn` and `.card` use `:where()` (zero specificity) so component rules win wherever they sit. Edit the existing rule for a selector rather than appending an override.
+`src/style.css` has one rule per selector and no selector lists (each selector is written once, even when several share values); the landscape, small-phone and reduced-motion queries come last. Rules for markup that no longer exists are deleted, not left behind. Base `.btn` and `.card` use `:where()` (zero specificity) so component rules win wherever they sit. Edit the existing rule for a selector rather than appending an override.
