@@ -734,6 +734,11 @@ h1 {
   color: var(--lume);
 }
 
+/* Started but no round finished: neutral, not the "good" colour (not a training day). */
+.today-head h1.done.started {
+  color: var(--muted);
+}
+
 .sdial {
   position: absolute;
   inset: 0;
@@ -1246,8 +1251,11 @@ p {
 }
 
 /* The camera is the sensor, not the picture: dim it so the numeral sits on near-black. */
+/* The camera is a sensor, not a picture: dimmed and drained of colour, so no room light or fake feed
+   can tint the screen green or anything else off-palette. */
 video.cam {
   opacity: 0.18;
+  filter: grayscale(1) sepia(0.12);
 }
 
 .stage {
@@ -2216,8 +2224,8 @@ h2.ov-title {
 
 /* The selected calendar day is inverted, so it never looks like an "all rounds" day. */
 .cal-day.selected {
-  outline: 2px solid var(--text);
-  outline-offset: 2px;
+  outline: 2px solid var(--lume);
+  outline-offset: 3px;
 }
 
 /* Inline text button ("Turn all back on"). */
@@ -2483,7 +2491,7 @@ input[type='range']::-moz-range-thumb {
 
 /* Today after a partial workout: what START will do. */
 .start-line {
-  margin: -0.4rem 0 0;
+  margin: 0.2rem 0 0;
 }
 
 /* The dial's centre readout names an exercise for a moment after a bezel tap. */
@@ -2617,7 +2625,7 @@ body:has(.toast) .screen {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-                     screen uses: titles are centred or left, buttons run to the bottom. */
+                       screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -2667,8 +2675,9 @@ body:has(.toast) .screen {
     font-size: 14vh;
   }
 
+  /* Clear of the 12px tracking frame. */
   .mode-tag {
-    bottom: 0.6rem;
+    bottom: calc(12px + 0.6rem);
     left: calc(50% - 66px);
   }
 
@@ -2722,6 +2731,53 @@ body:has(.toast) .screen {
 
   .workout[data-phase='rest'] .ov-inner > .dial {
     grid-row: 1 / span 9;
+    width: min(72vh, 40vw);
+  }
+
+  /* The time is the largest thing on the rest screen, Next comes second. */
+  .workout[data-phase='rest'] .dial .ov-count.rest {
+    font-size: calc(min(72vh, 40vw) * 0.25);
+  }
+
+  .workout[data-phase='rest'] .ov-next.big {
+    font-size: var(--t-l);
+  }
+
+  /* Finish in landscape: the rounds dial on the left, everything else beside it, above the fold. */
+  .workout[data-phase='finished'] .ov-inner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-auto-flow: row dense;
+    column-gap: 2rem;
+    row-gap: 0.3rem;
+    align-items: center;
+    max-width: none;
+  }
+
+  .workout[data-phase='finished'] .ov-inner > * {
+    grid-column: 2;
+  }
+
+  .workout[data-phase='finished'] .ov-inner > .dial.finish {
+    grid-column: 1;
+    grid-row: 1 / span 9;
+    width: min(64vh, 36vw);
+  }
+
+  .workout[data-phase='finished'] .dial.finish .ov-count {
+    font-size: calc(min(64vh, 36vw) * 0.3);
+  }
+
+  .workout[data-phase='finished'] .ov-buttons {
+    flex-direction: row;
+  }
+
+  .workout[data-phase='finished'] .btn.big {
+    min-height: 52px;
+  }
+
+  .workout[data-phase='finished'] .dial.finish + .ov-sub {
+    margin-top: 0;
   }
 
   /* Rest has its free corner at the bottom (title centred at the top). */
@@ -2806,6 +2862,17 @@ body:has(.toast) .screen {
 }
 
 @media (max-width: 359px) {
+  /* Small phones: exercise names wrap instead of being cut; the count sits under the sequence name. */
+  .step-name {
+    white-space: normal;
+  }
+
+  .seq-line {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+  }
+
   /* Small phones: a Pause label gets its own line above its stepper instead of wrapping to four. */
   .edit-row {
     flex-wrap: wrap;
@@ -2814,7 +2881,6 @@ body:has(.toast) .screen {
   .edit-label {
     flex: 1 1 100%;
   }
-
 }
 
 @media not ((hover: hover) and (pointer: fine)) {

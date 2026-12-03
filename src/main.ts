@@ -506,8 +506,18 @@ function sessionLine(seq: Sequence): string {
 }
 
 /** "Done today", or what was done when a workout stopped early ("Done today: 1 of 2 rounds"). */
+/** Today's workouts all ended before a round was finished: not a training day (user decision). */
+function startedOnly(history: HistoryEntry[], now: number): boolean {
+  const todays = history.filter((e) => new Date(e.at).toDateString() === new Date(now).toDateString());
+  return todays.length > 0 && todays.every((e) => e.rounds < 1);
+}
+
 function doneLine(history: HistoryEntry[], now: number): string {
   const todays = history.filter((e) => new Date(e.at).toDateString() === new Date(now).toDateString());
+  if (startedOnly(history, now)) {
+    const reps = todays.reduce((a, e) => a + e.reps, 0);
+    return `Started today: ${reps} ${reps === 1 ? 'rep' : 'reps'}`;
+  }
   const best = todays.reduce((a, e) => (e.rounds / Math.max(1, e.plannedRounds) > a.rounds / Math.max(1, a.plannedRounds) ? e : a), todays[0]);
   return !best || best.rounds >= best.plannedRounds ? 'Done today' : `Done today: ${best.rounds} of ${best.plannedRounds} rounds`;
 }
@@ -557,7 +567,7 @@ function todayHead(seq: Sequence): HTMLElement {
     'header',
     { class: 'today-head' },
     h('span', { class: 'today-date' }, date, h('br'), `This week: ${daysThisWeek(history, now)} of ${settings.weekGoal} days`),
-    h('h1', { id: 'today-headline', class: today ? 'done' : '' }, today ? doneLine(history, now) : session),
+    h('h1', { id: 'today-headline', class: today ? (startedOnly(history, now) ? 'done started' : 'done') : '' }, today ? doneLine(history, now) : session),
     // Once something is done today, START still runs the whole session: say so (user decision).
     today ? h('p', { class: 'muted small start-line' }, `START: ${session}`) : null,
     ...newMarks(history, now).map((name) => h('p', { class: 'new-mark' }, h('i', { class: 'ach-mark', 'aria-hidden': 'true' }), `New mark: ${name}`)),
@@ -776,7 +786,7 @@ function renderSetup(): void {
             type: 'text',
             inputMode: 'numeric',
             pattern: '[0-9]*',
-            maxLength: 2,
+            maxLength: 3,
             value: String(st.reps),
             'aria-label': `${ex.name} reps`,
             onfocus: (e: Event) => (e.target as HTMLInputElement).select(),

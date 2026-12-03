@@ -119,8 +119,8 @@ export function sessionDial(opts: DialOptions): HTMLElement {
   // Reps in one round, at six o'clock.
   const perRound = opts.steps.reduce((sum, st) => sum + (st.enabled ? st.reps : 0), 0);
   svg.append(
-    s('text', { x: C, y: C + 80, class: 'dial-main', 'data-dial': 'main' }, String(perRound)),
-    s('text', { x: C, y: C + 97, class: 'dial-cap', 'data-dial': 'cap' }, 'per round'),
+    s('text', { x: C, y: C + 80, class: 'dial-main', 'data-dial': 'main' }, perRound ? String(perRound) : '–'),
+    s('text', { x: C, y: C + 97, class: 'dial-cap', 'data-dial': 'cap' }, perRound ? 'per round' : 'nothing planned'),
   );
 
   // The hand rests at twelve: the start of the first exercise.

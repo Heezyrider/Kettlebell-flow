@@ -203,7 +203,7 @@ export class Workout {
       status,
       h('p', { class: 'ov-sub tip' }, 'Prop the phone 2–3 m away at hip height, so your whole body is in the picture. Turn the volume up.'),
       byHand,
-      h('button', { type: 'button', class: 'btn big quiet', onclick: () => this.exit() }, 'Back'),
+      h('button', { type: 'button', class: 'btn big', onclick: () => this.exit() }, 'Back'),
     );
     // A slow network or camera: offer to go on without it.
     window.setTimeout(() => {
@@ -235,7 +235,7 @@ export class Workout {
       h('h2', { class: 'ov-title' }, 'Camera not available'),
       h('p', { class: 'ov-sub' }, `${problem} Tap +1 for each rep, or Done to move on.`),
       h('button', { type: 'button', class: 'btn primary big', onclick: () => this.startIntro(0) }, 'Count by hand'),
-      h('button', { type: 'button', class: 'btn big quiet', onclick: () => this.exit() }, 'Back'),
+      h('button', { type: 'button', class: 'btn big', onclick: () => this.exit() }, 'Back'),
     );
   }
 
@@ -726,28 +726,6 @@ export class Workout {
       h('div', { class: 'dial finish' }, roundsDial.el, repsNum),
       stats,
       nothing,
-      h('h2', { class: 'ov-question' }, 'How hard was it?'),
-      // One 1-6 scale with its two ends named (user choice); each number keeps its full label for screen readers.
-      ratingScale(DIFFICULTY_LABELS, undefined, (n) => this.record(mins, n)),
-      h(
-        'div',
-        { class: 'ov-buttons' },
-        button(
-          early ? `Resume round ${this.round}` : this.round < this.seq.rounds ? `Start round ${this.round + 1}` : 'One more round',
-          () => {
-            this.wakeUp();
-            if (early) {
-              // Ended mid-round: carry on where it stopped instead of skipping the round.
-              this.startIntro(this.stepIdx);
-              return;
-            }
-            // Ended during rest with rounds still planned: that next round is not "one more".
-            if (this.round >= this.seq.rounds) this.seq.rounds = this.round + 1;
-            this.nextRound();
-          },
-        ),
-        skipRating,
-      ),
       h(
         'details',
         { class: 'fix-reps' },
@@ -772,6 +750,32 @@ export class Workout {
           ),
         ),
         ),
+      ),
+      h('h2', { class: 'ov-question' }, 'How hard was it?'),
+      // One 1-6 scale with its two ends named (user choice); each number keeps its full label for screen readers.
+      ratingScale(DIFFICULTY_LABELS, undefined, (n) => this.record(mins, n)),
+      h(
+        'div',
+        { class: 'ov-buttons' },
+        button(
+          early ? `Resume round ${this.round}` : this.round < this.seq.rounds ? `Start round ${this.round + 1}` : 'One more round',
+          () => {
+            this.wakeUp();
+            if (early) {
+              // Ended mid-round: carry on where it stopped instead of skipping the round.
+              this.startIntro(this.stepIdx);
+              return;
+            }
+            // Ended during rest with rounds still planned: that next round is not "one more".
+            if (this.round >= this.seq.rounds) this.seq.rounds = this.round + 1;
+            this.nextRound();
+          },
+        ),
+        skipRating,
+        // Ended before any round was finished: it does not count as a training day, so leaving is offered too.
+        this.roundsDone < 1 && this.repsDone() > 0
+          ? h('button', { type: 'button', class: 'btn big', onclick: () => this.exit() }, 'Leave without logging')
+          : null,
       ),
     );
   }
@@ -865,6 +869,18 @@ export class Workout {
       if (this.round >= this.seq.rounds) this.finish();
       else this.renderRest();
     } else if (this.phase === 'active') {
+      if (this.forceManual && this.counter) {
+        this.counter = null;
+        this.detector = null;
+        this.engine.detecting = false;
+        this.track = null;
+        delete this.el.dataset.track;
+        this.engine.clearCanvas();
+        this.modeTag.textContent = 'Tap +1 or Done';
+        this.modeTag.className = 'mode-tag manual';
+        this.debugEl.hidden = true;
+        this.debugUpdate = null;
+      }
       if (this.reps >= this.step.reps) this.completeStep();
       if (this.counter && this.detector) this.buildDebug(this.exercise, this.detector);
     }
@@ -913,6 +929,27 @@ export class Workout {
       }),
     );
     row('Rounds', stepper({ value: this.seq.rounds, min: this.round, max: 30, onChange: (v) => (this.seq.rounds = v) }));
+    // The camera failed or miscounts mid-set: switch the rest of this workout to +1 without leaving it.
+    if (this.engine.cameraReady && this.engine.modelReady) {
+      const on = this.forceManual;
+      row(
+        'Count by hand',
+        h(
+          'button',
+          {
+            type: 'button',
+            class: `btn toggle${on ? ' on' : ''}`,
+            role: 'switch',
+            'aria-checked': String(on),
+            onclick: () => {
+              this.forceManual = !on;
+              this.renderPause();
+            },
+          },
+          on ? 'On' : 'Off',
+        ),
+      );
+    }
     clear(this.pauseLayer);
     this.pauseLayer.append(
       h(

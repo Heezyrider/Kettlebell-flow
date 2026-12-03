@@ -77,7 +77,8 @@ export function weekTotals(log: HistoryEntry[]): Map<number, { reps: number; day
   for (const [day, t] of dayTotals(log)) {
     const w = weeks.get(weekStart(day)) ?? { reps: 0, days: 0 };
     w.reps += t.reps;
-    w.days += 1;
+    // A day counts towards the week only if at least one round was finished (user decision).
+    if (t.rounds > 0) w.days += 1;
     weeks.set(weekStart(day), w);
   }
   return weeks;
@@ -139,7 +140,8 @@ const mostDaysInAWeek = (log: HistoryEntry[]): number => Math.max(0, ...[...week
 
 /** Consistency is measured in weeks at the user's goal, not days in a row: rest days are part of the plan. */
 const defs = (goal: number): AchievementDef[] => [
-  { id: 'first', name: 'First workout', target: 1, value: (l) => l.length },
+  // Only workouts with a finished round count, as for the weekly goal (user decision).
+  { id: 'first', name: 'First workout', target: 1, value: (l) => l.filter((e) => e.rounds > 0).length },
   { id: 'goalweek', name: `First week with ${goal} training days`, target: goal, value: mostDaysInAWeek },
   ...[2, 4, 8, 12].map((n) => ({
     id: `weeks${n}`,
@@ -147,7 +149,7 @@ const defs = (goal: number): AchievementDef[] => [
     target: n,
     value: (l: HistoryEntry[]) => longestWeekStreak(l, goal)?.weeks ?? 0,
   })),
-  ...[10, 25, 50, 100].map((n) => ({ id: `workouts${n}`, name: `${n} workouts`, target: n, value: (l: HistoryEntry[]) => l.length })),
+  ...[10, 25, 50, 100].map((n) => ({ id: `workouts${n}`, name: `${n} workouts`, target: n, value: (l: HistoryEntry[]) => l.filter((e) => e.rounds > 0).length })),
   ...[500, 1000, 2500, 5000, 10000].map((n) => ({ id: `reps${n}`, name: `${n.toLocaleString('en')} reps in total`, target: n, value: (l: HistoryEntry[]) => sum(l, (e) => e.reps) })),
   { id: 'day300', name: '300 reps in one day', target: 300, value: (l) => bestDay(l)?.reps ?? 0 },
   { id: 'weeks26', name: `26 weeks in a row at ${goal} days`, target: 26, value: (l) => longestWeekStreak(l, goal)?.weeks ?? 0 },

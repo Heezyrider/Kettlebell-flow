@@ -97,6 +97,9 @@ describe('weekly goal', () => {
   // Wed 2 Dec 2026. Weeks start Monday: this week = 30 Nov (2 days ago) to 6 Dec.
   it('counts training days in the current week', () => {
     expect(daysThisWeek([entry(0), entry(1), entry(1), entry(5)], wed)).toBe(2);
+    // A workout ended before any round was finished is logged, but it is not a training day.
+    expect(daysThisWeek([entry(0), entry(1, 20, { rounds: 0 })], wed)).toBe(1);
+    expect(weekStreak([entry(0, 20, { rounds: 0 }), entry(1), entry(2)], wed, 3)).toBe(0);
   });
 
   it('counts weeks in a row at the goal, without punishing an unfinished week', () => {

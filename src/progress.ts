@@ -104,7 +104,7 @@ function yearDial(log: HistoryEntry[], days: Map<number, DayTotal>, now: number,
     const t = days.get(d);
     if (t) {
       yearReps += t.reps;
-      trained++;
+      if (t.rounds > 0) trained++;
       if (t.reps > best.reps) best = { day: d, reps: t.reps };
     }
   }
@@ -294,7 +294,8 @@ export function progressCards(
             type: 'button',
             class: cls,
             disabled: !t,
-            'aria-label': `${shortDate(day)}${t ? `, ${t.reps} reps` : ''}`,
+            'aria-label': `${shortDate(day)}${t ? `, ${t.reps} reps, ${t.full ? 'all rounds' : 'partial'}${day === recordDay ? ', best day' : ''}` : ''}${day === today ? ', today' : ''}`,
+            'aria-pressed': t ? String(day === state.selectedDay) : undefined,
             onclick: () => {
               state.selectedDay = state.selectedDay === day ? null : day;
               rerender();
