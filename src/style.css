@@ -55,7 +55,11 @@
   --t-s: 16px;
   --t-m: 20px;
   --t-l: 32px;
+  --t-ml: 24px;
+  --t-l2: 48px;
   --t-xl: 96px;
+  --t-far: clamp(2.4rem, 11vw, 3.6rem);
+  --t-far-l: clamp(2.8rem, 13vw, 4.6rem);
   --r-0: 0;
   --r-1: 3px;
   --r-2: 8px;
@@ -130,7 +134,7 @@ html {
 
 .btn.big {
   min-height: 68px;
-  font-size: 1.35rem;
+  font-size: var(--t-ml);
   width: 100%;
   max-width: 30rem;
 }
@@ -509,7 +513,7 @@ h1 {
 .stepper-value {
   min-width: 3.2rem;
   text-align: center;
-  font-size: 1.5rem;
+  font-size: var(--t-ml);
   font-family: var(--font-display);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -517,14 +521,14 @@ h1 {
 
 .label b {
   color: var(--text);
-  font-size: 1.1rem;
+  font-size: var(--t-m);
   font-family: var(--font-display);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .dbg-value {
-  font-size: 1.5rem;
+  font-size: var(--t-ml);
   color: var(--lume);
   font-family: var(--font-display);
   font-weight: 700;
@@ -532,7 +536,7 @@ h1 {
 }
 
 .link-code {
-  font-size: 3rem;
+  font-size: var(--t-l2);
   letter-spacing: 0.3rem;
   color: var(--hand);
   text-align: center;
@@ -578,14 +582,14 @@ h1 {
   min-height: 48px;
   padding: 0;
   color: var(--text);
-  font-size: 1.4rem;
+  font-size: var(--t-ml);
 }
 
 .stepper-btn {
   min-width: 56px;
   padding: 0;
   color: var(--text);
-  font-size: 1.4rem;
+  font-size: var(--t-ml);
 }
 
 .btn.icon.danger {
@@ -637,7 +641,7 @@ h1 {
 
 .bar-btn.plus {
   flex: 2;
-  font-size: 3rem;
+  font-size: var(--t-l2);
   font-weight: 900;
   background: var(--hand);
   border-color: var(--hand);
@@ -710,7 +714,7 @@ h1 {
 
 .ov-next {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: var(--t-m);
   font-family: var(--font-display);
   font-weight: 700;
   text-transform: uppercase;
@@ -1169,7 +1173,6 @@ h1 {
 }
 
 .ach-mark {
-  font-size: 1.3rem;
   color: var(--muted);
   flex: none;
   width: 0.55rem;
@@ -1506,7 +1509,7 @@ video.cam {
   color: var(--text);
   font-weight: 800;
   line-height: 1.05;
-  font-size: clamp(2.2rem, 10vmin, 3.6rem);
+  font-size: var(--t-far);
 }
 
 .ov-reps {
@@ -1529,7 +1532,7 @@ video.cam {
 }
 
 .ov-next.big {
-  font-size: clamp(1.6rem, 7vw, 2.4rem);
+  font-size: var(--t-l);
   color: var(--text);
 }
 
@@ -1587,7 +1590,7 @@ video.cam {
 .mode-tag.lost {
   color: var(--red);
   border-color: var(--red);
-  font-size: clamp(2.4rem, 11vw, 3.4rem);
+  font-size: var(--t-far);
 }
 
 .ov-sub.tip {
@@ -1660,14 +1663,14 @@ video.cam {
   font-weight: 800;
   line-height: 1.05;
   text-wrap: balance;
-  font-size: clamp(1.8rem, 8vmin, 4rem);
+  font-size: var(--t-l);
   text-transform: none;
   letter-spacing: 0;
 }
 
 /* Rest (choice B): REST, cream time, the next exercise large, quiet buttons. */
 .ov-title.rest {
-  font-size: clamp(2.6rem, 11vw, 4rem);
+  font-size: var(--t-far);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -1730,7 +1733,7 @@ video.cam {
   place-items: center;
   border-radius: var(--r-1) 0.8rem 0.8rem var(--r-1);
   background: linear-gradient(90deg, transparent 0 78%, oklch(0 0 0 / 0.16) 78% 100%), oklch(0.56 0.17 45);
-  font: 800 15px/1.02 var(--font-display);
+  font: 800 var(--t-s)/1.02 var(--font-display);
   letter-spacing: 0;
   text-transform: uppercase;
   writing-mode: vertical-rl;
@@ -1935,7 +1938,7 @@ h2.label {
   right: 0;
   top: calc(50% + var(--dial-size) * 0.33);
   text-align: center;
-  font-size: clamp(1.6rem, 7vmin, 3.2rem);
+  font-size: var(--t-l);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
   font-family: var(--font-display);
@@ -1956,7 +1959,7 @@ h2.label {
 .ov-title.intro {
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  font-size: clamp(2.8rem, 13vw, 4.6rem);
+  font-size: var(--t-far-l);
 }
 
 .ov-reps b {
@@ -2578,11 +2581,11 @@ body:has(.toast) .screen {
 
   .bar-btn {
     min-height: 0;
-    font-size: 1.4rem;
+    font-size: var(--t-ml);
   }
 
   .bar-btn.plus {
-    font-size: 2.4rem;
+    font-size: var(--t-l2);
   }
 
   .overlay {
@@ -2605,19 +2608,19 @@ body:has(.toast) .screen {
   }
 
   .hud-name {
-    font-size: 1.6rem;
+    font-size: var(--t-ml);
   }
 
   .mode-tag.lost {
-    font-size: 1.8rem;
+    font-size: var(--t-l);
   }
 
   .ov-title.intro {
-    font-size: 2.2rem;
+    font-size: var(--t-l);
   }
 
   .ov-title.rest {
-    font-size: 2.2rem;
+    font-size: var(--t-l);
   }
 
   .edit-row {
@@ -2625,7 +2628,7 @@ body:has(.toast) .screen {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-                       screen uses: titles are centred or left, buttons run to the bottom. */
+                         screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -2688,7 +2691,7 @@ body:has(.toast) .screen {
   }
 
   .ov-title {
-    font-size: 1.9rem;
+    font-size: var(--t-l);
   }
 
   .figure {
@@ -2702,7 +2705,7 @@ body:has(.toast) .screen {
 
   .btn.big {
     min-height: 54px;
-    font-size: 1.15rem;
+    font-size: var(--t-m);
   }
 
   .debug {
@@ -2851,9 +2854,25 @@ body:has(.toast) .screen {
     width: min(60vw, calc(100vh - 6.5rem));
   }
 
-  /* Pause fits the height: tighter rows and title, so End workout stays on screen. */
+  /* Pause in landscape: settings on the left, title and the two actions on the right, all on screen. */
   .pause-layer .ov-inner {
     gap: 0.25rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    grid-auto-flow: row dense;
+    column-gap: 2rem;
+    align-items: center;
+    max-width: none;
+    margin: 0;
+  }
+
+  .pause-layer .ov-inner > * {
+    grid-column: 2;
+  }
+
+  .pause-layer .ov-inner > .edit-list {
+    grid-column: 1;
+    grid-row: 1 / span 6;
   }
 
   .pause-layer .ov-title {

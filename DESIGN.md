@@ -49,10 +49,14 @@ References, and what to take from each:
 - Scale (phone), with deliberate jumps:
   - `--t-xs` 13px: fine print only
   - `--t-s` 16px: body, labels
-  - `--t-m` 20px: exercise names in lists
-  - `--t-l` 32px: screen titles, sub-dial values
+  - `--t-m` 20px: exercise names in lists, buttons in landscape
+  - `--t-ml` 24px: big buttons, stepper values, icon buttons
+  - `--t-l` 32px: screen titles, "NEXT:", sub-dial values
+  - `--t-l2` 48px: the +1 label, the link code
   - `--t-xl` 96px: the dial's main numeral
-  - counting numeral: `clamp(160px, 45vw, 320px)`
+  - `--t-far` `clamp(2.4rem, 11vw, 3.6rem)`: read from 3 m on workout screens (exercise name in the header, REST, the red "Not in view")
+  - `--t-far-l` `clamp(2.8rem, 13vw, 4.6rem)`: the intro's exercise name, the largest word on any screen
+  - Every font size in `style.css` is one of these tokens, with two deliberate exceptions: numerals inside a gauge scale with their gauge (`calc(dial width × ratio)`), and dial lettering inside SVGs is in dial units (a 300-unit viewBox), not screen pixels.
 - Tektur in uppercase for exercise names on the workout screens, REST, the "THEN: / NEXT:" lines (user choice) and dial lettering (+0.04em tracking). Everything else is sentence case, including titles and questions ("Getting ready", "Paused", "How hard was it?"). No tracked-out grey capital labels. In lists (Today, the editor, Pause) exercise names stay in Red Hat Mono sentence case: lists are for reading, the workout screens for distance.
 - Dial lettering renders at 13px or more on a phone (14 viewBox units on a 300-unit dial).
 - Weight extremes: Tektur 400 for big numerals, 800–900 for short names. Red Hat Mono 400 for body, 600 for buttons.

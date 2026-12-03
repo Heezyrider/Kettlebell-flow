@@ -19,3 +19,30 @@ Copied MediaPipe WASM runtime to public/mediapipe-wasm
 12:23:08 PM [vite] (client) hmr update /src/style.css
 12:23:20 PM [vite] (client) [console.warn] W1203 12:23:20.664000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
 12:23:35 PM [vite] (client) [console.warn] W1203 12:23:35.504000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:26:00 PM [vite] (client) hmr update /src/style.css
+12:26:10 PM [vite] (client) hmr update /src/style.css
+12:26:20 PM [vite] (client) [console.warn] W1202 12:00:00.000000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:26:41 PM [vite] (client) [console.warn] W1202 12:00:00.000000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:27:02 PM [vite] (client) [console.warn] W1202 12:00:00.000000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:27:23 PM [vite] (client) [console.warn] W1202 12:00:00.000000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:27:35 PM [vite] (client) hmr update /src/style.css
+12:27:44 PM [vite] (client) [console.warn] W1202 12:00:00.000000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:28:04 PM [vite] (client) [console.warn] W1202 12:00:00.000000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:28:25 PM [vite] (client) [console.warn] W1202 12:00:00.000000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:28:45 PM [vite] (client) [console.warn] W1202 12:00:00.000000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:28:58 PM [vite] (client) hmr update /src/style.css
+12:29:13 PM [vite] (client) hmr update /src/style.css
+12:29:20 PM [vite] (client) [console.warn] W1203 12:29:20.711000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:30:03 PM [vite] (client) [console.warn] W1203 12:30:03.694000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:30:20 PM [vite] (client) [console.warn] W1203 12:30:20.481999 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:30:36 PM [vite] (client) [console.warn] W1203 12:30:36.551000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:30:47 PM [vite] (client) [console.warn] W1203 12:30:47.388000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:30:57 PM [vite] (client) [console.warn] W1203 12:30:57.272999 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:31:24 PM [vite] (client) [console.warn] W1203 12:31:24.420000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:31:34 PM [vite] (client) [console.warn] W1203 12:31:34.449999 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:31:38 PM [vite] (client) [console.warn] W1203 12:31:38.819000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:31:43 PM [vite] (client) [console.warn] W1203 12:31:43.240999 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:32:04 PM [vite] (client) hmr update /src/style.css
+12:32:11 PM [vite] (client) [console.warn] W1203 12:32:11.884000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:33:03 PM [vite] (client) [console.warn] W1203 12:33:03.472000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+12:33:24 PM [vite] (client) hmr update /src/style.css
