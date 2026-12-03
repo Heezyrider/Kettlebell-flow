@@ -779,6 +779,8 @@ h1 {
   stroke: var(--hand);
   stroke-width: 3;
   stroke-linecap: round;
+  transform-origin: 150px 150px;
+  transition: transform 320ms var(--ease);
 }
 
 .dial-pin {
@@ -2766,6 +2768,32 @@ body:has(.topbar) .toast {
   border-top: 1px solid var(--line);
 }
 
+/* After a partial day the crown has a notch: a lume groove near its outer edge (user choice). Pulled out,
+   the groove lights, like a watch crown in its second position. */
+.crown.notched .crown-knob {
+  position: relative;
+}
+
+.crown.notched .crown-knob::after {
+  content: '';
+  position: absolute;
+  right: 5px;
+  top: 18%;
+  bottom: 18%;
+  width: 2px;
+  border-radius: 1px;
+  background: oklch(0.88 0.08 95 / 0.55);
+}
+
+.crown.notched.out .crown-knob::after {
+  background: var(--lume);
+  box-shadow: 0 0 6px var(--lume);
+}
+
+.crown.notched {
+  touch-action: pan-y;
+}
+
 @keyframes rep-flash {
   0% {
     color: var(--flash);
@@ -2847,7 +2875,7 @@ body:has(.topbar) .toast {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-                                             screen uses: titles are centred or left, buttons run to the bottom. */
+                                               screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;

@@ -514,6 +514,13 @@ function sessionLine(seq: Sequence): string {
 }
 
 /** "Done today", or what was done when a workout stopped early ("Done today: 1 of 2 rounds"). */
+/** After a partial day (some rounds finished, fewer than planned): the rounds still to do, else 0. */
+function roundsLeftToday(history: HistoryEntry[], now: number, planned: number): number {
+  const todays = history.filter((e) => new Date(e.at).toDateString() === new Date(now).toDateString());
+  const best = Math.max(0, ...todays.map((e) => e.rounds));
+  return best > 0 && best < planned ? planned - best : 0;
+}
+
 /** Today's workouts all ended before a round was finished: not a training day (user decision). */
 function startedOnly(history: HistoryEntry[], now: number): boolean {
   const todays = history.filter((e) => new Date(e.at).toDateString() === new Date(now).toDateString());
@@ -535,7 +542,10 @@ function refreshHeadline(seq: Sequence): void {
   const el = document.getElementById('today-headline');
   if (el && !el.classList.contains('done')) el.textContent = sessionLine(seq);
   const start = document.querySelector('.start-line');
-  if (start) start.textContent = `START: ${sessionLine(seq)}`;
+  if (start) {
+    const n = roundsLeftToday(loadHistory(), Date.now(), seq.rounds);
+    start.textContent = `START: ${sessionLine(seq)}${n ? `. Pull the crown out for the ${n} ${n === 1 ? 'round' : 'rounds'} left.` : ''}`;
+  }
 }
 
 const SEEN_MARKS = 'kbflow.seenMarks.v1';
@@ -599,7 +609,14 @@ function todayHead(seq: Sequence): HTMLElement {
     ),
     h('h1', { id: 'today-headline', class: today ? (startedOnly(history, now) ? 'done started' : 'done') : '' }, today ? doneLine(history, now) : session),
     // Once something is done today, START still runs the whole session: say so (user decision).
-    today ? h('p', { class: 'muted small start-line' }, `START: ${session}`) : null,
+    today
+      ? h(
+          'p',
+          { class: 'muted small start-line', id: 'start-line' },
+          `START: ${session}`,
+          ((n) => (n ? `. Pull the crown out for the ${n} ${n === 1 ? 'round' : 'rounds'} left.` : ''))(roundsLeftToday(history, now, seq.rounds)),
+        )
+      : null,
     ((marks) => (marks.length ? h('p', { class: 'new-mark' }, h('i', { class: 'ach-mark', 'aria-hidden': 'true' }), `${marks.length === 1 ? 'New mark' : 'New marks'}: ${marks.join(', ')}`) : null))(newMarks(history, now)),
     suggest &&
       h(
@@ -756,10 +773,10 @@ function renderSetup(): void {
     if (repsNote) window.setTimeout(() => ((repsNote = ''), onSetupScreen && renderSetup()), 3000);
   };
 
-  const startWorkout = (): void => {
+  const startWorkout = (rounds = seq.rounds): void => {
     onSetupScreen = false;
     // The workout runs without today's skips; afterwards they all come back.
-    const plan: Sequence = { ...seq, steps: seq.steps.map((st, i) => (skips.has(i) ? { ...st, enabled: false } : st)) };
+    const plan: Sequence = { ...seq, rounds, steps: seq.steps.map((st, i) => (skips.has(i) ? { ...st, enabled: false } : st)) };
     new Workout(root, plan, settings, () => {
       clearSkips();
       renderSetup();
@@ -768,6 +785,7 @@ function renderSetup(): void {
   };
 
   const onCount = shown.filter(({ i }) => !skips.has(i)).length;
+  const left = roundsLeftToday(loadHistory(), Date.now(), seq.rounds);
 
   const train = (): (HTMLElement | null)[] => [
     todayHead(seq),
@@ -776,7 +794,11 @@ function renderSetup(): void {
       rounds: seq.rounds,
       rest: formatTime(seq.restSec),
       onToggle: (i, viaKeyboard) => toggleStep(i, 'dial', viaKeyboard),
-      onStart: startWorkout,
+      // The first workouts name each exercise during the wind-up (user choice); afterwards it is quick.
+      introduce: loadHistory().filter((e) => e.rounds > 0).length < 3,
+      onStart: () => startWorkout(),
+      roundsLeft: left || undefined,
+      onStartLeft: left ? () => startWorkout(left) : undefined,
       onRestore: skips.size
         ? () => {
             clearSkips();

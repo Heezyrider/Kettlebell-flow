@@ -25,6 +25,11 @@ export interface DialOptions {
   /** `viaKeyboard`: refocus the sector after the re-render (never after a tap: no focus box on touch). */
   onToggle: (index: number, viaKeyboard: boolean) => void;
   onStart: () => void;
+  /** After a partial day: rounds still to do. The crown shows a notch; pulling it out runs just these (user choice). */
+  roundsLeft?: number;
+  onStartLeft?: () => void;
+  /** First workouts: the wind-up names each exercise as its sector lights, so the bezel teaches itself. */
+  introduce?: boolean;
   /** Brings back every exercise skipped for the next workout (offered when nothing is left to start). */
   onRestore?: () => void;
 }
@@ -125,7 +130,8 @@ export function sessionDial(opts: DialOptions): HTMLElement {
 
   // The hand rests at twelve: the start of the first exercise.
   const [hx, hy] = at(126, 0);
-  svg.append(s('line', { x1: C, y1: C, x2: hx, y2: hy, class: 'dial-hand' }), s('circle', { cx: C, cy: C, r: 5, class: 'dial-pin' }));
+  const hand = s('line', { x1: C, y1: C, x2: hx, y2: hy, class: 'dial-hand' });
+  svg.append(hand, s('circle', { cx: C, cy: C, r: 5, class: 'dial-pin' }));
 
   const dial = h('div', { class: 'sdial sapphire' });
   dial.append(svg);
@@ -133,12 +139,19 @@ export function sessionDial(opts: DialOptions): HTMLElement {
   const anyOn = opts.steps.some((st) => st.enabled);
   const crown = h(
     'button',
-    { type: 'button', class: 'crown', disabled: !anyOn, 'aria-label': 'Start workout', 'aria-describedby': anyOn ? undefined : 'crown-why' },
+    {
+      type: 'button',
+      class: `crown${opts.roundsLeft ? ' notched' : ''}`,
+      disabled: !anyOn,
+      'aria-label': 'Start workout',
+      'aria-describedby': anyOn ? (opts.roundsLeft ? 'start-line' : undefined) : 'crown-why',
+    },
     h('span', { class: 'crown-knob', 'aria-hidden': 'true' }, 'Start'),
   );
+  const knob = crown.firstElementChild as HTMLElement;
 
   let started = false;
-  crown.addEventListener('click', () => {
+  const start = (then: () => void): void => {
     if (started) return;
     started = true;
     // The wind-up delays the workout by half a second, so audio and speech are
@@ -147,7 +160,7 @@ export function sessionDial(opts: DialOptions): HTMLElement {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     beep(220, 40, 0.35);
     if (reduced) {
-      opts.onStart();
+      then();
       return;
     }
     // Crown press (DESIGN.md, M4): crown in and out, then the bezel lights
@@ -155,15 +168,75 @@ export function sessionDial(opts: DialOptions): HTMLElement {
     crown.classList.add('pressed');
     setTimeout(() => crown.classList.remove('pressed'), 120);
     dial.classList.add('winding');
-    const lit = sectors.map((el, i) => [el, nums[i]] as const).filter((_, i) => opts.steps[i].enabled);
-    lit.forEach((pair, k) =>
+    const on = opts.steps.map((st, i) => ({ st, i })).filter(({ st }) => st.enabled);
+    // Normally 40 ms a sector; while introducing, slow enough to read each name in the centre.
+    const step = opts.introduce ? 520 : 40;
+    const main = svg.querySelector<SVGTextElement>('[data-dial="main"]');
+    const cap = svg.querySelector<SVGTextElement>('[data-dial="cap"]');
+    on.forEach(({ st, i }, k) =>
       setTimeout(() => {
-        for (const el of pair) el.classList.add('lit');
+        sectors[i].classList.add('lit');
+        nums[i].classList.add('lit');
         beep(520 + k * 45, 22, 0.18);
-      }, 160 + k * 40),
+        if (opts.introduce && main && cap) {
+          // The hand sweeps to the sector being named, like setting a watch.
+          hand.style.transform = `rotate(${(((i + 0.5) / n) * 360).toFixed(1)}deg)`;
+          main.textContent = st.name;
+          main.classList.add('flash');
+          main.style.fontSize = `${Math.min(22, Math.floor(150 / (st.name.length * 0.66)))}px`;
+          cap.textContent = `${st.reps} reps`;
+          cap.classList.add('flash');
+        }
+      }, 160 + k * step),
     );
-    setTimeout(opts.onStart, 160 + lit.length * 40 + 220);
+    setTimeout(then, 160 + on.length * step + (opts.introduce ? 400 : 220));
+  };
+  let pulled = false;
+  crown.addEventListener('click', () => {
+    if (pulled) return;
+    start(opts.onStart);
   });
+
+  // After a partial day: pull the crown outward (a short swipe right) to run only the rounds left,
+  // like pulling a watch crown to its second position. A press still runs the whole session.
+  if (opts.roundsLeft && opts.onStartLeft) {
+    const left = opts.onStartLeft;
+    let x0: number | null = null;
+    crown.addEventListener('pointerdown', (e) => {
+      x0 = e.clientX;
+      pulled = false;
+      crown.setPointerCapture(e.pointerId);
+    });
+    crown.addEventListener('pointermove', (e) => {
+      if (x0 === null) return;
+      const dx = Math.max(0, Math.min(22, e.clientX - x0));
+      knob.style.transition = 'none';
+      knob.style.transform = `translateX(${dx}px)`;
+      pulled = dx >= 16;
+      crown.classList.toggle('out', pulled);
+    });
+    const release = (): void => {
+      if (x0 === null) return;
+      x0 = null;
+      knob.style.transition = '';
+      knob.style.transform = '';
+      crown.classList.remove('out');
+      if (pulled) start(left);
+    };
+    crown.addEventListener('pointerup', release);
+    crown.addEventListener('pointercancel', () => {
+      x0 = null;
+      pulled = false;
+      knob.style.transform = '';
+    });
+    // Keyboard: arrow right pulls the crown.
+    crown.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        start(left);
+      }
+    });
+  }
 
   // The crown comes first in the DOM so it is the first tab stop; CSS places it on the dial's edge.
   return h(
