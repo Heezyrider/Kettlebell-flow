@@ -8,8 +8,19 @@
 
 Copied MediaPipe WASM runtime to public/mediapipe-wasm
 
-  VITE v8.3.8  ready in 1254 ms
+  VITE v8.3.8  ready in 151 ms
 
   ➜  Local:   http://localhost:5173/
   ➜  Network: use --host to expose
-5:11:00 PM [vite] (client) hmr update /src/style.css
+9:27:48 AM [vite] (client) [console.warn] W1203 09:27:48.278000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+9:27:58 AM [vite] (client) [console.warn] W1203 09:27:58.425999 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+9:28:02 AM [vite] (client) [console.warn] W1203 09:28:02.816999 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+9:28:26 AM [vite] (client) hmr update /src/style.css
+9:28:33 AM [vite] (client) [console.warn] W1203 09:28:33.819000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+9:28:45 AM [vite] (client) [console.warn] W1203 09:28:45.028999 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+9:28:49 AM [vite] (client) [console.warn] W1203 09:28:49.462000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+9:29:17 AM [vite] (client) page reload src/main.ts
+9:29:23 AM [vite] (client) [console.warn] W1203 09:29:23.678000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+9:29:37 AM [vite] (client) [console.warn] W1203 09:29:36.999000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+9:29:46 AM [vite] (client) [console.warn] W1203 09:29:46.774000 2210688 gl_context.cc:1136] OpenGL error checking is disabled
+9:29:56 AM [vite] (client) [console.warn] W1203 09:29:56.427000 2210688 gl_context.cc:1136] OpenGL error checking is disabled

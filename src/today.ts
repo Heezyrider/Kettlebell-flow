@@ -192,11 +192,16 @@ export function flashDial(name: string, skipped: boolean): void {
   const before = [main.textContent, cap.textContent];
   main.textContent = name;
   main.classList.add('flash');
-  cap.textContent = skipped ? 'skipped next time' : 'back in';
+  cap.classList.add('flash');
+  // Fit long names ("Alternating halos") inside the minute track: about 150 units of width at that height.
+  main.style.fontSize = `${Math.min(22, Math.floor(150 / (name.length * 0.66)))}px`;
+  cap.textContent = skipped ? 'skipped once' : 'back in';
   window.setTimeout(() => {
     if (!main.isConnected) return;
     [main.textContent, cap.textContent] = before;
     main.classList.remove('flash');
+    cap.classList.remove('flash');
+    main.style.fontSize = '';
   }, 1800);
 }
 

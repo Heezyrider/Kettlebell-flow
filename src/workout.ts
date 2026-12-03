@@ -671,7 +671,7 @@ export class Workout {
         ),
         h('button', { type: 'button', class: 'btn big hand-edge', onclick: () => this.nextRound() }, 'Start now'),
       ),
-      h('button', { type: 'button', class: 'btn big danger quiet', onclick: () => this.finishWithUndo() }, 'End workout'),
+      h('button', { type: 'button', class: 'btn big danger', onclick: () => this.finishWithUndo() }, 'End workout'),
     );
     this.timerEl = timer;
     this.timerGauge = restDial;
@@ -922,7 +922,7 @@ export class Workout {
         h('div', { class: 'ov-kicker' }, this.whereNow()),
         h('div', { class: 'edit-list' }, ...rows),
         h('button', { type: 'button', class: 'btn primary big', onclick: () => this.setPaused(false) }, 'Resume'),
-        h('button', { type: 'button', class: 'btn big danger quiet', onclick: () => this.endEarly() }, 'End workout'),
+        h('button', { type: 'button', class: 'btn big danger', onclick: () => this.endEarly() }, 'End workout'),
       ),
     );
   }

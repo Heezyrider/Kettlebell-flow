@@ -895,7 +895,7 @@ h1 {
   margin: 0;
   color: var(--muted);
   line-height: 1.45;
-  font-size: var(--t-s);
+  font-size: var(--t-xs);
 }
 
 .tabbar {
@@ -1085,7 +1085,7 @@ h1 {
 
 .yd-total {
   font-family: var(--font-display);
-  font-size: 40px;
+  font-size: 36px;
   fill: var(--text);
   text-anchor: middle;
 }
@@ -1943,13 +1943,6 @@ h2.label {
   filter: none;
 }
 
-/* Settings: switches are quiet; On shows in lume, not the primary orange. */
-.btn.toggle.on {
-  background: var(--raised);
-  border-color: var(--lume);
-  color: var(--lume);
-}
-
 /* Intro: the dial shows reps; the ring draining is the countdown (choice A). */
 /* Intro: the exercise name is the largest text; the reps numeral sits below it in size. */
 .ov-title.intro {
@@ -2203,6 +2196,7 @@ h2.ov-title {
 
 .btn.link.quiet-link {
   color: var(--muted);
+  border-color: var(--line);
 }
 
 /* A mark earned today: announced once on Today, engraved, never a badge. */
@@ -2220,36 +2214,29 @@ h2.ov-title {
   border-color: var(--lume);
 }
 
-/* The dial's centre readout names an exercise for a moment after a bezel tap. */
-.dial-main.flash {
-  font-size: 22px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
 /* The selected calendar day is inverted, so it never looks like an "all rounds" day. */
 .cal-day.selected {
-  outline-offset: 1px;
-  outline: none;
-  background: var(--text);
-  border-color: var(--text);
-  color: var(--case);
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
 }
 
 /* Inline text button ("Turn all back on"). */
 /* Text links keep a 48px-high touch area without changing the line. */
+/* Small actions inside a line (Add a round, Turn all back on): cream label, thin orange edge (user choice),
+   so the crown stays the only filled orange. */
 .btn.link {
-  display: inline;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--hand);
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  padding-block: 0.85rem;
-  margin-block: -0.85rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 0.9rem;
+  margin: 0.4rem 0.4rem 0 0;
+  border: 1px solid var(--hand);
+  border-radius: var(--r-2);
+  background: linear-gradient(oklch(1 0 0 / 0.05), transparent 60%);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.08);
+  color: var(--text);
+  font: 600 var(--t-s) var(--font-text);
+  text-decoration: none;
 }
 
 /* Finish: the instrument again (rounds on the arc, reps in the middle); the rating is the one act. */
@@ -2471,16 +2458,6 @@ input[type='range']::-moz-range-thumb {
   text-anchor: middle;
 }
 
-@keyframes rep-flash {
-  0% {
-    color: var(--flash);
-    transform: scale(1.06);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
 /* Log edit: the date shown in the app's format, the native picker invisible on top of it. */
 .date-pick {
   position: relative;
@@ -2502,6 +2479,72 @@ input[type='range']::-moz-range-thumb {
 .date-pick:focus-within {
   outline: 2px solid var(--text);
   outline-offset: 2px;
+}
+
+/* Today after a partial workout: what START will do. */
+.start-line {
+  margin: -0.4rem 0 0;
+}
+
+/* The dial's centre readout names an exercise for a moment after a bezel tap. */
+/* The dial's flash names an exercise without the minute ticks running through it. */
+.dial-main.flash {
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  paint-order: stroke;
+  stroke: oklch(0.19 0.01 60);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+
+.dial-cap.flash {
+  paint-order: stroke;
+  stroke: oklch(0.19 0.01 60);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+
+/* Calendar: days of the neighbouring months, faint, so each week's total adds up on screen. */
+.cal-day.other {
+  opacity: 0.4;
+  background: none;
+  border-color: transparent;
+  pointer-events: none;
+}
+
+.cal-key.today {
+  border-color: transparent;
+  box-shadow: inset 0 -3px 0 var(--hand);
+}
+
+/* A setup-screen Undo bar never covers the last controls: the page gets room to scroll them clear. */
+body:has(.toast) .screen {
+  padding-bottom: calc(5.5rem + 84px + var(--safe-b));
+}
+
+/* Finish: the two buttons stack, so neither label wraps. */
+.workout[data-phase='finished'] .ov-buttons {
+  flex-direction: column;
+}
+
+/* Settings: switches are quiet; On shows in lume, not the primary orange. */
+/* A switch: the knob moves to the right when on. */
+.btn.toggle.on {
+  background: var(--raised);
+  border-color: var(--lume);
+  color: var(--lume);
+  flex-direction: row-reverse;
+}
+
+@keyframes rep-flash {
+  0% {
+    color: var(--flash);
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
@@ -2574,7 +2617,7 @@ input[type='range']::-moz-range-thumb {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-                   screen uses: titles are centred or left, buttons run to the bottom. */
+                     screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -2747,9 +2790,31 @@ input[type='range']::-moz-range-thumb {
     margin: 0;
     translate: 0 0;
   }
+
+  .year-wrap {
+    width: min(60vw, calc(100vh - 6.5rem));
+  }
+
+  /* Pause fits the height: tighter rows and title, so End workout stays on screen. */
+  .pause-layer .ov-inner {
+    gap: 0.25rem;
+  }
+
+  .pause-layer .ov-title {
+    font-size: var(--t-m);
+  }
 }
 
 @media (max-width: 359px) {
+  /* Small phones: a Pause label gets its own line above its stepper instead of wrapping to four. */
+  .edit-row {
+    flex-wrap: wrap;
+  }
+
+  .edit-label {
+    flex: 1 1 100%;
+  }
+
 }
 
 @media not ((hover: hover) and (pointer: fine)) {

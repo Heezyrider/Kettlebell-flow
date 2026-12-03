@@ -5,7 +5,7 @@
 import { h } from './dom';
 import { icon } from './icons';
 import { getExercise } from './exercises';
-import { dayOf, doneToday, type HistoryEntry } from './history';
+import { dayOf, doneToday, type HistoryEntry, DIFFICULTY_LABELS } from './history';
 import {
   achievements,
   bestDay,
@@ -167,8 +167,8 @@ function yearDial(log: HistoryEntry[], days: Map<number, DayTotal>, now: number,
   sub(C - 54, String(trained), 'days');
   sub(C + 54, String(streak), streak === 1 ? 'week' : 'weeks');
   svg.append(
-    sv('text', { x: C, y: C + 66, class: 'yd-total' }, num(yearReps)),
-    sv('text', { x: C, y: C + 82, class: 'dial-cap' }, `reps in ${year}`),
+    sv('text', { x: C, y: C + 58, class: 'yd-total' }, num(yearReps)),
+    sv('text', { x: C, y: C + 74, class: 'dial-cap' }, `reps in ${year}`),
   );
   // The hand stops short of the day ticks, so today's and this week's marks stay visible.
   const [hx, hy] = at(104, angle(today));
@@ -277,7 +277,10 @@ export function progressCards(
   for (let slot = 0; slot < Math.ceil((lead + length) / 7) * 7; slot++) {
     const date = slot - lead + 1;
     if (date < 1 || date > length) {
-      cells.push(h('span', { class: 'cal-day blank' }));
+      // A neighbouring month's day: shown faintly with its reps, so the week total adds up to what is on screen.
+      const day = firstDay + date - 1;
+      const t = days.get(day);
+      cells.push(h('span', { class: 'cal-day other', 'aria-hidden': 'true' }, h('small', null, dayDate(day).getUTCDate()), t ? h('b', null, num(t.reps)) : null));
     } else {
       const day = firstDay + date - 1;
       const t = days.get(day);
@@ -353,6 +356,7 @@ export function progressCards(
         h('span', null, h('i', { class: 'cal-key part' }), 'partial'),
         h('span', null, h('i', { class: 'cal-key full' }), 'all rounds'),
         h('span', null, h('i', { class: 'cal-key best' }), 'best day'),
+        h('span', null, h('i', { class: 'cal-key today' }), 'today'),
       ),
       selected.length
         ? h(
@@ -363,7 +367,7 @@ export function progressCards(
                 'li',
                 { class: 'hist-row' },
                 h('span', { class: 'hist-date' }, new Date(e.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })),
-                h('span', { class: 'hist-main' }, `${e.rounds} of ${e.plannedRounds}\u00a0rounds, ${num(e.reps)}\u00a0reps, ${e.minutes < 1 ? 'under\u00a01\u00a0min' : `${e.minutes}\u00a0min`}${e.difficulty ? `, effort ${e.difficulty}/6` : ''}`),
+                h('span', { class: 'hist-main' }, `${e.rounds} of ${e.plannedRounds}\u00a0rounds, ${num(e.reps)}\u00a0reps, ${e.minutes < 1 ? 'under\u00a01\u00a0min' : `${e.minutes}\u00a0min`}${e.difficulty ? `, ${e.difficulty}/6 ${DIFFICULTY_LABELS[e.difficulty - 1]}` : ''}`),
               ),
             ),
           )

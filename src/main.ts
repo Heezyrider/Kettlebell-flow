@@ -516,6 +516,8 @@ function doneLine(history: HistoryEntry[], now: number): string {
 function refreshHeadline(seq: Sequence): void {
   const el = document.getElementById('today-headline');
   if (el && !el.classList.contains('done')) el.textContent = sessionLine(seq);
+  const start = document.querySelector('.start-line');
+  if (start) start.textContent = `START: ${sessionLine(seq)}`;
 }
 
 const SEEN_MARKS = 'kbflow.seenMarks.v1';
@@ -556,6 +558,8 @@ function todayHead(seq: Sequence): HTMLElement {
     { class: 'today-head' },
     h('span', { class: 'today-date' }, date, h('br'), `This week: ${daysThisWeek(history, now)} of ${settings.weekGoal} days`),
     h('h1', { id: 'today-headline', class: today ? 'done' : '' }, today ? doneLine(history, now) : session),
+    // Once something is done today, START still runs the whole session: say so (user decision).
+    today ? h('p', { class: 'muted small start-line' }, `START: ${session}`) : null,
     ...newMarks(history, now).map((name) => h('p', { class: 'new-mark' }, h('i', { class: 'ach-mark', 'aria-hidden': 'true' }), `New mark: ${name}`)),
     suggest &&
       h(
@@ -578,7 +582,6 @@ function todayHead(seq: Sequence): HTMLElement {
             },
             'Add a round',
           ),
-          ' · ',
           h(
             'button',
             {
@@ -803,6 +806,10 @@ function renderSetup(): void {
       }),
     ),
     h('p', { class: 'muted small' }, 'Tap a number to change reps. Tap an exercise to skip it once.'),
+    // First three workouts only (in case the first one goes unread); afterwards it lives in How it works.
+    loadHistory().length < 3
+      ? h('p', { class: 'tip' }, 'Prop the phone 2–3 m away at hip height, so your whole body is in the picture, head to feet. Turn the volume up.')
+      : null,
     h(
       'details',
       { class: 'adjust', open: adjustOpen, ontoggle: (e: Event) => (adjustOpen = (e.target as HTMLDetailsElement).open) },
@@ -878,7 +885,6 @@ function renderSetup(): void {
         ),
       ),
     ),
-    h('p', { class: 'tip' }, 'Prop the phone 2–3 m away at hip height, so your whole body is in the picture, head to feet. Turn the volume up.'),
   ];
 
   const progress = (): (HTMLElement | null)[] => [...progressCards(loadHistory(), Date.now(), progressState, renderSetup, settings.weekGoal), logCard()];
