@@ -81,6 +81,8 @@ function slider(label: string, min: number, max: number, step: number, value: nu
 }
 
 let showAllHistory = false;
+/** Set by Today's "?": Settings opens with How it works unfolded. */
+let openHowItWorks = false;
 /** A short note under the list when a typed rep count was out of range (then the usual hint returns). */
 let repsNote = '';
 // "Don't log this" can be undone from Today: re-render when the log changes behind the screen.
@@ -574,7 +576,27 @@ function todayHead(seq: Sequence): HTMLElement {
   return h(
     'header',
     { class: 'today-head' },
-    h('span', { class: 'today-date' }, date, h('br'), `This week: ${daysThisWeek(history, now)} of ${settings.weekGoal} days`),
+    h(
+      'div',
+      { class: 'today-top' },
+      h('span', { class: 'today-date' }, date, h('br'), `This week: ${daysThisWeek(history, now)} of ${settings.weekGoal} days`),
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn help-btn',
+          'aria-label': 'How it works',
+          onclick: () => {
+            commitToast();
+            openHowItWorks = true;
+            tab = 'settings';
+            renderSetup();
+            document.querySelector('details.how')?.scrollIntoView({ block: 'start' });
+          },
+        },
+        '?',
+      ),
+    ),
     h('h1', { id: 'today-headline', class: today ? (startedOnly(history, now) ? 'done started' : 'done') : '' }, today ? doneLine(history, now) : session),
     // Once something is done today, START still runs the whole session: say so (user decision).
     today ? h('p', { class: 'muted small start-line' }, `START: ${session}`) : null,
@@ -937,7 +959,7 @@ function renderSetup(): void {
       ),
       h(
         'details',
-        { class: 'adjust' },
+        { class: 'adjust how', open: openHowItWorks },
         h('summary', null, 'How it works'),
         h(
           'div',
@@ -970,7 +992,7 @@ function renderSetup(): void {
       'main',
       { class: `screen tab-${tab}` },
       tab === 'train' ? null : h('header', { class: 'topbar' }, h('h1', null, tab === 'progress' ? 'Progress' : 'Settings')),
-      tab === 'train' ? train() : tab === 'progress' ? progress() : settingsTab(),
+      tab === 'train' ? train() : tab === 'progress' ? progress() : ((list) => ((openHowItWorks = false), list))(settingsTab()),
     ),
     h('nav', { class: 'tabbar' }, tabButton('train', 'Today'), tabButton('progress', 'Progress'), tabButton('settings', 'Settings')),
   );

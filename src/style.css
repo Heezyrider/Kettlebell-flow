@@ -58,6 +58,7 @@
   --t-ml: 24px;
   --t-l2: 48px;
   --t-xl: 96px;
+  --hand-muted: oklch(0.62 0.12 50);
   --t-root: 17px;
   --phosphor: oklch(0.86 0.19 145);
   --t-far: clamp(2.4rem, 11vw, 3.6rem);
@@ -512,15 +513,6 @@ h1 {
   letter-spacing: 0;
 }
 
-.stepper-value {
-  min-width: 3.2rem;
-  text-align: center;
-  font-size: var(--t-ml);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
 .label b {
   color: var(--text);
   font-size: var(--t-m);
@@ -582,13 +574,6 @@ h1 {
 .btn.icon {
   min-width: 48px;
   min-height: 48px;
-  padding: 0;
-  color: var(--text);
-  font-size: var(--t-ml);
-}
-
-.stepper-btn {
-  min-width: 56px;
   padding: 0;
   color: var(--text);
   font-size: var(--t-ml);
@@ -1982,29 +1967,6 @@ h2.ov-title {
   color: var(--case);
 }
 
-.btn.toggle {
-  min-width: 5.5rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  border-radius: 999px;
-}
-
-.btn.toggle::before {
-  content: '';
-  width: 0.9rem;
-  height: 0.9rem;
-  border-radius: 50%;
-  border: 1.5px solid currentColor;
-  flex: none;
-}
-
-.btn.toggle.on::before {
-  background: var(--lume);
-  border-color: var(--lume);
-}
-
 /* Workout Undo: one place per orientation. Portrait: just above the button bar (or the bottom edge
    when the bar is hidden). While it shows, the tracking label moves up and overlays keep room for it. */
 .workout:not([data-phase='rest']):not([data-phase='finished']) .undo {
@@ -2449,15 +2411,6 @@ body:has(.toast) .screen {
   flex-direction: column;
 }
 
-/* Settings: switches are quiet; On shows in lume, not the primary orange. */
-/* A switch: the knob moves to the right when on. */
-.btn.toggle.on {
-  background: var(--raised);
-  border-color: var(--lume);
-  color: var(--lume);
-  flex-direction: row-reverse;
-}
-
 /* This week: a level meter per day (user choice, after old Saab gauges). */
 .bars {
   display: grid;
@@ -2605,6 +2558,214 @@ body:has(.topbar) .toast {
   font-size: 16px;
 }
 
+/* Switches: a track with a sliding knob. On is muted orange, off greyish beige (user choice).
+   The button keeps a 48px touch area; the track is drawn inside it. */
+.btn.toggle {
+  position: relative;
+  width: 64px;
+  min-width: 64px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0;
+  color: transparent;
+}
+
+.btn.toggle::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 8px;
+  width: 58px;
+  height: 32px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--deep);
+}
+
+.btn.toggle::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 9px;
+  top: 13px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform var(--d-press) var(--ease);
+}
+
+.btn.toggle.on::before {
+  transform: translateX(26px);
+  background: var(--hand-muted);
+}
+
+.btn.toggle.on::after {
+  border-color: var(--hand-muted);
+  background: oklch(0.62 0.12 50 / 0.14);
+}
+
+/* Steppers: plain − / + (no boxes, no circles: user), the value as a dial numeral. */
+.stepper-btn {
+  padding: 0;
+  min-width: 48px;
+  min-height: 48px;
+  background: none;
+  border-color: transparent;
+  color: var(--muted);
+  font-size: var(--t-ml);
+}
+
+.stepper-value {
+  text-align: center;
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  font-size: var(--t-l);
+  min-width: 2.6ch;
+}
+
+/* Settings labels in cream, so the rows never look disabled. */
+.field-row > .label {
+  color: var(--text);
+}
+
+/* Pause: the settings as sub-dials, like Today's (user choice). */
+.pause-layer .edit-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem 0.6rem;
+}
+
+.pause-layer .edit-row {
+  flex-direction: column;
+  align-items: center;
+  border: 0;
+  padding: 0;
+  gap: 0.35rem;
+}
+
+.pause-layer .edit-row:last-child {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 0.4rem;
+}
+
+.pause-layer .edit-label {
+  order: 2;
+  color: var(--muted);
+  font-size: var(--t-xs);
+  text-align: center;
+}
+
+.pause-layer .edit-row:last-child .edit-label {
+  order: 0;
+  color: var(--text);
+  font-size: var(--t-s);
+}
+
+.pause-layer .stepper {
+  order: 1;
+  gap: 0;
+}
+
+.pause-layer .stepper-value {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-size: var(--t-l);
+  background: radial-gradient(circle at 50% 60%, oklch(0.19 0.01 60), var(--deep) 75%);
+}
+
+/* Pause: where you are in the set. */
+.dial.set-gauge {
+  width: 110px;
+}
+
+.dial.set-gauge .ov-count {
+  font-size: var(--t-ml);
+  color: var(--text);
+}
+
+.help-body p {
+  margin: 0 0 0.6rem;
+  color: var(--muted);
+  font-size: var(--t-s);
+  line-height: 1.45;
+  text-align: left;
+}
+
+/* "?": help on Today and during a workout. */
+.btn.help-btn {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  border-color: var(--line);
+  background: none;
+  color: var(--muted);
+  font: 700 var(--t-m) var(--font-display);
+}
+
+.today-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.workout > .help-btn {
+  position: absolute;
+  z-index: 25;
+  top: calc(0.4rem + var(--safe-t));
+  right: 0.6rem;
+}
+
+.workout[data-phase='loading'] > .help-btn {
+  display: none;
+}
+
+.workout[data-phase='finished'] > .help-btn {
+  display: none;
+}
+
+/* Counting: guidance in the first workouts, and the offer to count by hand when the camera has lost you. */
+.guide {
+  position: absolute;
+  left: 1rem;
+  right: 1rem;
+  top: calc(var(--safe-t) + 7.2rem);
+  margin: 0;
+  z-index: 6;
+  text-align: center;
+  color: var(--text);
+  font-size: var(--t-xs);
+}
+
+.btn.link.hand-offer {
+  position: absolute;
+  z-index: 26;
+  left: 50%;
+  translate: -50% 0;
+  bottom: calc(112px + 5.4rem + var(--safe-b));
+  margin: 0;
+}
+
+.pause-layer details.help {
+  width: 100%;
+  max-width: 30rem;
+  border-top: 1px solid var(--line);
+}
+
 @keyframes rep-flash {
   0% {
     color: var(--flash);
@@ -2686,7 +2847,7 @@ body:has(.topbar) .toast {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-                                     screen uses: titles are centred or left, buttons run to the bottom. */
+                                             screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -2986,9 +3147,55 @@ body:has(.topbar) .toast {
   .screen.tab-progress > :not(.year-wrap) {
     grid-column: 2;
   }
+
+  .workout > .help-btn {
+    right: 140px;
+  }
+
+  .btn.link.hand-offer {
+    left: calc(50% - 66px);
+    bottom: calc(12px + 4.2rem + var(--safe-b));
+  }
+
+  .guide {
+    right: 140px;
+    top: calc(var(--safe-t) + 5.6rem);
+  }
+
+  .pause-layer .stepper-value {
+    width: 64px;
+    height: 64px;
+  }
+
+  .dial.set-gauge {
+    width: 84px;
+  }
 }
 
 @media (max-width: 359px) {
+  /* Small phones: smaller sub-dials and narrower − / +, so two fit side by side and Pause fits. */
+  .pause-layer .stepper-value {
+    width: 56px;
+    height: 56px;
+    font-size: var(--t-ml);
+  }
+
+  .pause-layer .stepper-btn {
+    min-width: 36px;
+  }
+
+  .pause-layer .edit-row {
+    flex-wrap: nowrap;
+  }
+
+  .pause-layer .edit-label {
+    flex: none;
+  }
+
+  .dial.set-gauge {
+    width: 80px;
+  }
+
   .ov-buttons .btn.big {
     font-size: var(--t-m);
   }
