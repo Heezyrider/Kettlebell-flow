@@ -3047,7 +3047,7 @@ html {
 }
 
 .rs-state.is-paused {
-  color: var(--muted);
+  color: var(--text);
 }
 
 .rs-state.is-resume {
@@ -3065,8 +3065,17 @@ html {
   translate: 0 0;
 }
 
-.icon-play path {
-  fill: currentColor;
+/* The one-time dial hint, under the row just skipped; it scrolls clear of the tab bar. */
+.dial-hint {
+  padding: 0.5rem 0 0.7rem;
+  color: var(--text);
+  font-size: var(--t-s);
+  scroll-margin-bottom: 6rem;
+}
+
+/* Pause has no heading on screen: its content starts at the top instead of floating in the middle. */
+.pause-layer .ov-inner {
+  margin: 0 auto auto;
 }
 
 @keyframes rep-flash {
@@ -3155,7 +3164,7 @@ html {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-                                                                         screen uses: titles are centred or left, buttons run to the bottom. */
+                                                                           screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -3296,20 +3305,22 @@ html {
   .workout[data-phase='finished'] .ov-inner > .dial.finish + .ov-sub {
     grid-column: 1;
     grid-row: 2 / span 3;
-    align-self: center;
+    align-self: start;
     z-index: 1;
-    translate: 0 calc(min(64vh, 36vw) * 0.24);
+    translate: 0 calc(min(64vh, 36vw) * 0.66);
     font-size: var(--t-xs);
     justify-self: center;
-    max-width: 6.5rem;
+    max-width: 6rem;
     text-wrap: balance;
     line-height: 1.25;
   }
 
+  /* The gauge is pinned to the top of its rows: an open "Correct the reps" never pushes it under the Undo bar. */
   .workout[data-phase='finished'] .ov-inner > .dial.finish {
     grid-column: 1;
     grid-row: 2 / span 3;
     width: min(64vh, 36vw);
+    align-self: start;
   }
 
   .workout[data-phase='finished'] .dial.finish .ov-count {
@@ -3426,7 +3437,7 @@ html {
   }
 
   .workout[data-phase='finished']:has(.undo:not([hidden])) .ov-inner > .dial.finish + .ov-sub {
-    translate: 0 calc(min(56vh, 36vw) * 0.24);
+    translate: 0 calc(min(56vh, 36vw) * 0.66);
   }
 
   .workout[data-phase='finished'] .ov-buttons {
@@ -3536,8 +3547,19 @@ html {
 }
 
 @media (max-width: 359px) {
-  .workout[data-phase='rest'] .ov-buttons {
-    flex-direction: column;
+  /* +30 s and Start now side by side, each on one line. */
+  .workout[data-phase='rest'] .ov-buttons .btn.big {
+    padding-inline: 0.4rem;
+    white-space: nowrap;
+  }
+
+  /* End workout stays the quiet one: no larger than +30 s and Start now. */
+  .workout[data-phase='rest'] .btn.end {
+    font-size: var(--t-m);
+  }
+
+  .help-sheet h2 {
+    font-size: var(--t-ml);
   }
 
   /* Small phones: smaller sub-dials and narrower − / +, so two fit side by side and Pause fits. */
@@ -3595,6 +3617,14 @@ html {
   }
 }
 
+/* Short phones: a slightly smaller dial with less air, so the sequence list starts above the fold. */
+@media (max-height: 700px) and (orientation: portrait) {
+  .dial-wrap {
+    margin: 0.4rem auto 0.2rem;
+    width: min(66vw, 19rem);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reps-now.pulse {
     animation: rep-flash-still var(--d-state) linear;
@@ -3620,20 +3650,5 @@ html {
     0% {
       color: var(--flash);
     }
-  }
-}
-
-/* Short phones: on rest the Undo bar takes the top, left of the "?", so it never covers End workout. */
-@media (max-height: 700px) and (orientation: portrait) {
-  /* Short phones: a slightly smaller dial with less air, so the sequence list starts above the fold. */
-  .dial-wrap {
-    margin: 0.4rem auto 0.2rem;
-    width: min(66vw, 19rem);
-  }
-
-  .workout[data-phase='rest'] .undo {
-    top: calc(0.4rem + var(--safe-t));
-    bottom: auto;
-    right: 4rem;
   }
 }

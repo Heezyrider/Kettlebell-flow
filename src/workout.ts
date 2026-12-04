@@ -1115,14 +1115,19 @@ export class Workout {
     // "‖ Paused" on the button first, then after 3 s it turns into "▶ Resume" (user choice).
     const resume = h(
       'button',
-      { type: 'button', class: 'btn big hand-edge resume', 'aria-label': 'Resume', onclick: () => this.setPaused(false) },
+      // The spoken name carries the visible word too ("Paused, resume"), so voice control can say what it sees.
+      { type: 'button', class: 'btn big hand-edge resume', 'aria-label': 'Paused, resume', onclick: () => this.setPaused(false) },
       h('span', { class: 'rs-state is-paused', 'aria-hidden': 'true' }, icon('pause'), 'Paused'),
       h('span', { class: 'rs-state is-resume', 'aria-hidden': 'true' }, icon('play'), 'Resume'),
     );
     window.clearTimeout(this.resumeSwap);
     const left = 3000 - (performance.now() - this.pausedAt);
-    if (left <= 0) resume.classList.add('swapped');
-    else this.resumeSwap = window.setTimeout(() => resume.classList.add('swapped'), left);
+    const swap = (): void => {
+      resume.classList.add('swapped');
+      resume.setAttribute('aria-label', 'Resume');
+    };
+    if (left <= 0) swap();
+    else this.resumeSwap = window.setTimeout(swap, left);
     clear(this.pauseLayer);
     this.pauseLayer.append(
       h(

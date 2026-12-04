@@ -792,22 +792,40 @@ function renderSetup(): void {
     else skips.add(i);
     saveSkips(seq.id, skips);
     // The bezel skip is hidden after the first workouts (user choice); the first skip from the list
-    // points to it once, in the hint line under the list (user choice).
+    // points to it once, right under the tapped row (user choice). It retires only once it was on screen.
     let hinted = true;
     try {
       hinted = localStorage.getItem(DIAL_HINT) !== null;
-      if (from === 'dial' || skips.has(i)) localStorage.setItem(DIAL_HINT, '1');
+      if (from === 'dial') localStorage.setItem(DIAL_HINT, '1');
     } catch {
       /* no storage: no hint */
     }
-    if (!hinted && from === 'list' && skips.has(i)) {
-      repsNote = 'You can also tap the dial to skip.';
-      window.setTimeout(() => ((repsNote = ''), onSetupScreen && renderSetup()), 5000);
-    }
     renderSetup();
+    if (!hinted && from === 'list' && skips.has(i)) showDialHint(i);
     if (from === 'dial') flashDial(getExercise(seq.steps[i].exercise).name, skips.has(i));
     // Keep keyboard focus on what was just toggled; after a tap, focus nothing (no focus box on touch).
     if (viaKeyboard) document.querySelector<HTMLElement | SVGElement>(from === 'list' ? `.ex-pick[data-step="${i}"]` : `.sector[data-step="${i}"]`)?.focus();
+  };
+
+  /** "You can also tap the dial to skip." under the row just skipped; seen = retired for good. */
+  const showDialHint = (i: number): void => {
+    const item = document.querySelector(`.ex-pick[data-step="${i}"]`)?.closest('li');
+    if (!item) return;
+    const hint = h('li', { class: 'dial-hint', role: 'status' }, 'You can also tap the dial to skip.');
+    item.after(hint);
+    // Bring it up clear of the tab bar; it counts as seen only once it is above the bar.
+    hint.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const seen = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      seen.disconnect();
+      try {
+        localStorage.setItem(DIAL_HINT, '1');
+      } catch {
+        /* no storage */
+      }
+      window.setTimeout(() => hint.remove(), 5000);
+    }, { rootMargin: '0px 0px -88px 0px', threshold: 1 });
+    seen.observe(hint);
   };
 
   /** Reps typed straight into the Today list are saved to the sequence, so they stay for next time. */
@@ -822,7 +840,14 @@ function renderSetup(): void {
     seq.steps[i].reps = Math.min(99, v);
     saveSequences(sequences);
     renderSetup();
-    if (repsNote) window.setTimeout(() => ((repsNote = ''), onSetupScreen && renderSetup()), 3000);
+    // Clear only this note: a newer one keeps its own 3 s.
+    const note = repsNote;
+    if (note)
+      window.setTimeout(() => {
+        if (repsNote !== note) return;
+        repsNote = '';
+        if (onSetupScreen) renderSetup();
+      }, 3000);
   };
 
   const startWorkout = (startRound = 1): void => {
