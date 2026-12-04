@@ -123,7 +123,9 @@ function yearDial(log: HistoryEntry[], days: Map<number, DayTotal>, now: number,
   for (let monday = weekStart(first); monday < first + length; monday += 7) {
     const w = weeks.get(monday);
     if (!w || monday > today) continue;
-    svg.append(line(96, 96 + (w.reps / top) * 16, angle(Math.max(first, monday) + 3), 'yd-week'));
+    // The last four weeks read first; older weeks fade back (user choice).
+    const old = monday < weekStart(today) - 21;
+    svg.append(line(96, 96 + (w.reps / top) * 16, angle(Math.max(first, monday) + 3), `yd-week${old ? ' old' : ''}`));
   }
 
   // Month initials outside the bezel.
@@ -160,9 +162,9 @@ function yearDial(log: HistoryEntry[], days: Map<number, DayTotal>, now: number,
   // Sub-dials and the year's total.
   const sub = (cx: number, value: string, caption: string): void => {
     svg.append(
-      sv('circle', { cx, cy: C, r: 32, class: 'subdial' }),
-      sv('text', { x: cx, y: C + 3, class: 'subdial-val' }, value),
-      sv('text', { x: cx, y: C + 18, class: 'dial-cap' }, caption),
+      sv('circle', { cx, cy: C, r: 35, class: 'subdial' }),
+      sv('text', { x: cx, y: C + 2, class: 'subdial-val' }, value),
+      sv('text', { x: cx, y: C + 18, class: 'subdial-cap' }, caption),
     );
   };
   sub(C - 54, String(trained), 'days');

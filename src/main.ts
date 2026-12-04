@@ -518,12 +518,34 @@ function sessionLine(seq: Sequence): string {
 /** "Done today", or what was done when a workout stopped early ("Done today: 1 of 2 rounds"). */
 /** The short help: in Settings, and as a sheet over Today from its "?". */
 function howItWorks(): HTMLElement[] {
+  // Short lines under a heading per subject, so the help can be scanned, not read.
+  const sec = (title: string, lines: string[], cls = 'help-sec'): HTMLElement =>
+    h('section', { class: cls }, h('h3', null, title), h('ul', null, ...lines.map((l) => h('li', null, l))));
   return [
-    h('p', null, h('b', null, 'Camera or Tap. '), 'With Camera, the phone counts your reps; set it 2–3\u00a0m away at hip height so your whole body is in the picture. With Tap, press +1 for each rep, or Done when the set is done. Choose per exercise in Edit sequence; exercises the camera counts less reliably still have +1.'),
-    h('p', null, h('b', null, 'Today. '), 'Press START on the dial to begin. Tap an exercise, in the list or on the dial, to skip it in the next workout only; tap its number to change the reps. Edit sequence turns an exercise off for good. After a partial day the crown has a notch: pull it outward to do only the rounds left.'),
-    h('p', null, h('b', null, 'During a workout. '), 'A pale frame means counting, orange means get into position, red means the camera cannot see all of you. Rest starts by itself after each round. Skip, End workout and deleting a workout can be undone for 5 seconds.'),
-    h('p', null, h('b', null, 'Progress. '), 'A day counts once a round is finished. A week counts when it reaches your training days a week; rest days never break your run of weeks. The year dial has a tick per day (raised = trained, orange = best day), an inner ring of weekly reps, and the run of weeks at your goal; the level meter shows this week, one column per day.'),
-    h('p', { class: 'keys' }, h('b', null, 'Keys. '), 'Space +1, S skip, U undo, Esc pause, Enter start now.'),
+    sec('Camera or Tap', [
+      'Camera: the phone counts your reps.',
+      'Set it 2–3\u00a0m away at hip height, your whole body in the picture.',
+      'Tap: press +1 for each rep, or Done when the set is done.',
+      'Choose per exercise in Edit sequence. +1 always works.',
+    ]),
+    sec('Today', [
+      'Press START on the dial to begin.',
+      'Tap an exercise, in the list or on the dial, to skip it in the next workout only.',
+      'Tap a number to change the reps. Edit sequence turns an exercise off for good.',
+      'After a partial day the crown has a notch: pull it outward to do only the rounds left.',
+    ]),
+    sec('During a workout', [
+      'Pale frame: counting. Orange: get into position. Red: the camera cannot see all of you.',
+      'Rest starts by itself after each round.',
+      'Skip, End workout and deleting a workout can be undone for 5 seconds.',
+    ]),
+    sec('Progress', [
+      'A day counts once a round is finished.',
+      'A week counts when it reaches your training days a week; rest days never break your run.',
+      'Year dial: a tick per day (raised = trained, orange = best day), an inner ring of weekly reps.',
+      '"wk run": weeks in a row at your goal. The level meter shows this week, a column per day.',
+    ]),
+    sec('Keys', ['Space +1 · S skip · U undo · Esc pause · Enter start now'], 'help-sec keys'),
   ];
 }
 

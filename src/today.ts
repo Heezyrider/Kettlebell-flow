@@ -77,9 +77,9 @@ export function sessionDial(opts: DialOptions): HTMLElement {
     const a1 = ((i + 1) / n) * TAU - gap / 2;
     const label = `${step.name}, ${step.reps} reps, ${step.enabled ? 'in the next workout' : 'skipped in the next workout'}`;
     const toggle = (viaKeyboard = false): void => opts.onToggle(step.index, viaKeyboard);
-    const hit = s('path', { d: arc(132, a0, a1), class: 'sector-hit' });
+    const hit = s('path', { d: arc(131, a0, a1), class: 'sector-hit' });
     const sector = s('path', {
-      d: arc(132, a0, a1),
+      d: arc(131, a0, a1),
       class: `sector${step.enabled ? '' : ' off'}`,
       // One tab stop for the whole bezel; arrow keys move between sectors.
       tabindex: i === 0 ? 0 : -1,
@@ -103,8 +103,17 @@ export function sessionDial(opts: DialOptions): HTMLElement {
       }
     });
     // Reps printed on the bezel itself, like a tachymeter scale.
-    const [tx, ty] = at(132, (a0 + a1) / 2);
-    const num = s('text', { x: tx.toFixed(1), y: (ty + 4.3).toFixed(1), class: `sector-num${step.enabled ? '' : ' off'}` }, String(step.reps));
+    // Centred on the band and turned along it, upright on both halves of the dial.
+    const mid = (a0 + a1) / 2;
+    const [tx, ty] = at(131, mid);
+    let deg = (mid * 180) / Math.PI;
+    if (deg > 90 && deg < 270) deg += 180;
+    const num = s('text', {
+      x: tx.toFixed(1),
+      y: ty.toFixed(1),
+      transform: `rotate(${deg.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)})`,
+      class: `sector-num${step.enabled ? '' : ' off'}`,
+    }, String(step.reps));
     svg.append(hit, sector, num);
     sectors.push(sector);
     nums.push(num);
@@ -113,9 +122,9 @@ export function sessionDial(opts: DialOptions): HTMLElement {
   // Sub-dials at nine and three o'clock.
   const subdial = (cx: number, value: string, caption: string, key: string): void => {
     svg.append(
-      s('circle', { cx, cy: C, r: 33, class: 'subdial' }),
-      s('text', { x: cx, y: C + 3, class: 'subdial-val', 'data-subdial': key }, value),
-      s('text', { x: cx, y: C + 18, class: 'dial-cap' }, caption),
+      s('circle', { cx, cy: C, r: 36, class: 'subdial' }),
+      s('text', { x: cx, y: C + 2, class: 'subdial-val', 'data-subdial': key }, value),
+      s('text', { x: cx, y: C + 18, class: 'subdial-cap' }, caption),
     );
   };
   subdial(C - 58, String(opts.rounds), opts.rounds === 1 ? 'round' : 'rounds', 'rounds');

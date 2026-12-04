@@ -1007,20 +1007,21 @@ export class Workout {
     this.updateHud();
   }
 
-  /** "Rows, round 2 of 5, 3 of 5 reps": what the pause sheet is pausing. */
+  /** "Rows · round 2 of 5": what the pause sheet is pausing (the gauge above it shows the reps). */
   private whereNow(): string {
     if (this.phase === 'rest') return `Rest before round ${this.round + 1} of ${this.seq.rounds}`;
-    const reps = this.phase === 'active' || this.phase === 'transition' ? `, ${this.reps} of ${this.step.reps} reps` : '';
-    return `${this.exercise.name}, round ${this.round} of ${this.seq.rounds}${reps}`;
+    return `${this.exercise.name} · round ${this.round} of ${this.seq.rounds}`;
   }
 
   private renderPause(): void {
     const s = this.settings;
+    // Two groups: the reps of now and next first, then the workout's settings in a hairline row.
     const rows: HTMLElement[] = [];
-    const row = (label: string, control: HTMLElement): void => {
+    const setRows: HTMLElement[] = [];
+    const row = (label: string, control: HTMLElement, into = rows, spoken = label, cls = 'edit-row'): void => {
       // Name the stepper buttons after their row for screen readers ("Rounds: decrease").
-      control.querySelectorAll('.stepper-btn').forEach((b) => b.setAttribute('aria-label', `${label}: ${b.getAttribute('aria-label')}`));
-      rows.push(h('div', { class: 'edit-row' }, h('span', { class: 'edit-label' }, label), control));
+      control.querySelectorAll('.stepper-btn').forEach((b) => b.setAttribute('aria-label', `${spoken}: ${b.getAttribute('aria-label')}`));
+      into.push(h('div', { class: cls }, h('span', { class: 'edit-label' }, label), control));
     };
 
     if (this.phase === 'active') {
@@ -1036,7 +1037,7 @@ export class Workout {
       row(`Next: ${getExercise(up.exercise).name}`, stepper({ value: up.reps, min: 1, max: 99, onChange: (v) => (up.reps = v) }));
     }
     row(
-      'Countdown before each exercise, seconds',
+      'Countdown, s',
       stepper({
         value: s.delaySec,
         min: 3,
@@ -1046,8 +1047,10 @@ export class Workout {
           saveSettings(s);
         },
       }),
+      setRows,
+      'Countdown before each exercise, seconds',
     );
-    row('Rounds', stepper({ value: this.seq.rounds, min: this.round, max: 30, onChange: (v) => (this.seq.rounds = v) }));
+    row('Rounds', stepper({ value: this.seq.rounds, min: this.round, max: 30, onChange: (v) => (this.seq.rounds = v) }), setRows);
     // The camera failed or miscounts mid-set: switch the rest of this workout to +1 without leaving it.
     if (this.engine.cameraReady && this.engine.modelReady) {
       const on = this.forceManual;
@@ -1068,6 +1071,9 @@ export class Workout {
           },
           on ? 'On' : 'Off',
         ),
+        setRows,
+        'Count by hand',
+        'edit-row switch-row',
       );
     }
     // Where you are in the set, as a small gauge (only while an exercise is being counted).
@@ -1075,7 +1081,7 @@ export class Workout {
     if (this.phase === 'active') {
       const g = createGauge();
       g.reps(this.reps, this.step.reps);
-      setGauge = h('div', { class: 'dial set-gauge', 'aria-hidden': 'true' }, g.el, h('div', { class: 'ov-count' }, `${this.reps}/${this.step.reps}`));
+      setGauge = h('div', { class: 'dial set-gauge', 'aria-hidden': 'true' }, g.el, h('div', { class: 'ov-count' }, String(this.reps), h('span', { class: 'ov-of' }, `of ${this.step.reps}`)));
     }
     const help = h(
       'details',
@@ -1099,7 +1105,7 @@ export class Workout {
         h('h2', { class: 'ov-title', id: 'pause-title' }, 'Paused'),
         setGauge,
         h('div', { class: 'ov-kicker' }, this.whereNow()),
-        h('div', { class: 'edit-list' }, ...rows),
+        h('div', { class: 'pause-settings' }, rows.length ? h('div', { class: 'edit-list reps-dials' }, ...rows) : null, h('div', { class: 'edit-list set-dials' }, ...setRows)),
         h('button', { type: 'button', class: 'btn big hand-edge resume', onclick: () => this.setPaused(false) }, 'Resume'),
         h('button', { type: 'button', class: 'btn big end', onclick: () => this.endEarly() }, 'End workout'),
         help,

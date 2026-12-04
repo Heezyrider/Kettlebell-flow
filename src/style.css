@@ -959,7 +959,7 @@ h1 {
 }
 
 .cal-sum.has {
-  background: var(--deep);
+  border: 1px solid var(--line);
   color: var(--text);
 }
 
@@ -1033,8 +1033,25 @@ h1 {
   stroke-width: 0.9;
 }
 
+/* Days without training stay faint, so this year's trained days read first (user choice). */
+.yd-day:not(.on) {
+  opacity: 0.55;
+}
+
 .yd-day.future {
+  opacity: 0.3;
+}
+
+.yd-week.old {
   opacity: 0.45;
+}
+
+/* Sub-dial captions sit inside their ring, clear of the hairline. */
+.subdial-cap {
+  font-family: var(--font-text);
+  fill: var(--muted);
+  text-anchor: middle;
+  font-size: 14px;
 }
 
 .yd-day.on {
@@ -1260,7 +1277,7 @@ video.cam {
    dims them all, then lights them one by one. */
 .sector {
   fill: none;
-  stroke-width: 14;
+  stroke-width: 18;
   cursor: pointer;
   transition: stroke var(--d-press) var(--ease);
   stroke: var(--hand);
@@ -1801,7 +1818,7 @@ h2.label {
   padding: calc(0.6rem + var(--safe-t)) 1rem 1.6rem;
   pointer-events: none;
   text-align: center;
-  background: oklch(0.12 0.008 60 / 0.6);
+  background: var(--deep);
   text-shadow: none;
 }
 
@@ -2061,6 +2078,7 @@ h2.ov-title {
   z-index: 5;
   background: var(--case);
   padding-block: 0.4rem;
+  box-shadow: 0 1px 0 var(--line);
 }
 
 /* Today: the add-a-round suggestion is a quiet line; the crown stays the only orange call to act. */
@@ -2445,9 +2463,10 @@ body:has(.toast) .screen {
   font-family: var(--font-display);
   font-weight: 700;
   text-anchor: middle;
+  dominant-baseline: central;
   pointer-events: none;
   fill: var(--case);
-  font-size: 17px;
+  font-size: 15px;
 }
 
 /* Finish: a heading, and a quiet note when the workout will not count. */
@@ -2597,7 +2616,7 @@ body:has(.step-list) .toast {
   gap: 0.35rem;
 }
 
-.pause-layer .edit-row:last-child {
+.pause-layer .edit-row.switch-row {
   grid-column: 1 / -1;
   flex-direction: row;
   justify-content: space-between;
@@ -2605,7 +2624,7 @@ body:has(.step-list) .toast {
   padding-top: 0.4rem;
 }
 
-.pause-layer .edit-row:last-child .edit-label {
+.pause-layer .switch-row .edit-label {
   order: 0;
   color: var(--text);
   font-size: var(--t-s);
@@ -2817,9 +2836,41 @@ body:has(.step-list) .toast {
   color: var(--hand);
 }
 
-/* Two sub-dials side by side fit the 16px gutters: − / + keep a 48px-tall, 40px-wide target. */
+/* − / + keep a full 48px target; they reach over the edge of the dial (it is not a control) so two sub-dials fit side by side. */
 .pause-layer .stepper-btn {
-  min-width: 40px;
+  min-width: 48px;
+  position: relative;
+  z-index: 1;
+}
+
+.pause-layer .stepper-btn:first-child {
+  margin-right: -10px;
+}
+
+.pause-layer .stepper-btn:last-child {
+  margin-left: -10px;
+}
+
+/* The workout's settings: smaller sub-dials in a hairline row under the reps of now and next. */
+.pause-layer .set-dials {
+  border-top: 1px solid var(--line);
+  padding-top: 0.6rem;
+  margin-top: 0.6rem;
+}
+
+.pause-layer .set-dials .stepper-value {
+  width: 64px;
+  height: 64px;
+  font-size: var(--t-ml);
+}
+
+.dial.set-gauge .ov-of {
+  display: block;
+  color: var(--muted);
+  font-family: var(--font-text);
+  font-size: var(--t-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
 .help-sheet .help p {
@@ -2862,6 +2913,7 @@ select.input {
 
 /* Pause: each sub-dial's name above it, so − / + belong to the dial under its name. */
 .pause-layer .edit-label {
+  white-space: nowrap;
   color: var(--muted);
   font-size: var(--t-xs);
   text-align: center;
@@ -2934,6 +2986,31 @@ html {
   padding-top: calc(3.6rem + var(--safe-t));
 }
 
+/* How it works: a heading per subject and short hairline lines, so it scans. */
+.help-sec {
+  margin: 0 0 1.4rem;
+}
+
+.help-sec h3 {
+  margin: 0 0 0.3rem;
+  font: 700 var(--t-m) var(--font-display);
+  color: var(--text);
+}
+
+.help-sec ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help-sec li {
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--t-s);
+  line-height: 1.45;
+}
+
 @keyframes rep-flash {
   0% {
     color: var(--flash);
@@ -2954,6 +3031,11 @@ html {
     left: calc(50% - 66px);
     top: 56%;
     transform: translate(-50%, -50%);
+  }
+
+  /* The buttons sit outside the frame; the frame closes fully round the camera picture (user choice). */
+  .workout::before {
+    right: 132px;
   }
 
   .bar {
@@ -2999,7 +3081,7 @@ html {
   }
 
   .mode-tag.lost {
-    font-size: min(var(--t-far), 9vh);
+    font-size: min(var(--t-far), 8vh);
   }
 
   .ov-title.intro {
@@ -3015,7 +3097,7 @@ html {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-                                                             screen uses: titles are centred or left, buttons run to the bottom. */
+                                                                   screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -3061,10 +3143,13 @@ html {
     font-size: 14vh;
   }
 
-  /* Clear of the 12px tracking frame. */
+  /* Clear of the 12px tracking frame, in the free bottom-right corner of the picture: the gauge keeps its whole arc. */
   .mode-tag {
     bottom: calc(12px + 0.6rem);
-    left: calc(50% - 66px);
+    left: auto;
+    right: calc(132px + 12px + 0.6rem);
+    transform: none;
+    max-width: calc(50% - 66px - 1.5rem);
   }
 
   /* Overlays start at the top and scroll, instead of centring and clipping their first lines. */
@@ -3149,9 +3234,14 @@ html {
     grid-row: 1;
   }
 
+  /* The caption sits inside the gauge, under the numeral, like "OF 5" when counting: the Undo bar below never covers it. */
   .workout[data-phase='finished'] .ov-inner > .dial.finish + .ov-sub {
     grid-column: 1;
-    grid-row: 5;
+    grid-row: 2 / span 3;
+    align-self: center;
+    z-index: 1;
+    translate: 0 calc(min(64vh, 36vw) * 0.2);
+    font-size: var(--t-xs);
   }
 
   .workout[data-phase='finished'] .ov-inner > .dial.finish {
@@ -3250,7 +3340,7 @@ html {
     grid-column: 2;
   }
 
-  .pause-layer .ov-inner > .edit-list {
+  .pause-layer .ov-inner > .pause-settings {
     grid-column: 1;
     grid-row: 1 / span 6;
   }
@@ -3372,8 +3462,9 @@ html {
     font-size: var(--t-ml);
   }
 
-  .pause-layer .stepper-btn {
-    min-width: 36px;
+  .pause-layer .set-dials .stepper-value {
+    width: 52px;
+    height: 52px;
   }
 
   .pause-layer .edit-row {
