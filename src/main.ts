@@ -543,6 +543,7 @@ function howItWorks(): HTMLElement[] {
       'A day counts once a round is finished.',
       'A week counts when it reaches your training days a week; rest days never break your run.',
       'Year dial: a tick per day (raised = trained, orange = best day), an inner ring of weekly reps.',
+      'Pale green ticks: this week. Faint: days without training and older weeks. Small rings: marks you earned.',
       '"wk run": weeks in a row at your goal. The level meter shows this week, a column per day.',
     ]),
     sec('Keys', ['Space +1 · S skip · U undo · Esc pause · Enter start now'], 'help-sec keys'),

@@ -312,6 +312,8 @@ export class Workout {
     clear(this.overlay);
     this.overlay.append(h('div', { class: 'ov-inner' }, ...content));
     this.overlay.hidden = false;
+    // Each screen opens at its top: the overlay is reused, so the last screen's scroll would carry over.
+    this.overlay.scrollTop = 0;
     // Move focus to the new screen's title so keyboard and screen-reader users keep their place.
     const title = this.overlay.querySelector<HTMLElement>('.ov-title, .ov-kicker');
     if (title) {
@@ -491,19 +493,22 @@ export class Workout {
         settleMs: 400,
       });
       this.track = null;
+      delete this.el.dataset.track;
       this.engine.skeletonColor = SKELETON.hold;
       if (det.directions) {
         this.tally = { [det.directions.hi]: 0, [det.directions.lo]: 0 };
         this.renderTally();
       }
-      // 0 = "never seen yet". The first 3 s stay calm while the user walks back to their spot.
+      // 0 = "never seen yet". The first 3 s are silent, no label and no frame, while the user
+      // walks back to their spot (user decision); the first tracking state then shows itself.
       this.lostSince = 0;
       this.graceUntil = performance.now() + 3000;
       this.stopOffer();
       this.offerSince = null;
       this.trackLabel = '';
-      this.modeTag.textContent = 'Looking for you…';
+      this.modeTag.textContent = '';
       this.modeTag.className = 'mode-tag';
+      this.modeTag.hidden = true;
       this.guide.hidden = !this.guided;
       this.buildDebug(ex, det);
     } else {
@@ -511,6 +516,7 @@ export class Workout {
       this.detector = null;
       this.modeTag.textContent = 'Tap +1 per rep, or Done for all';
       this.modeTag.className = 'mode-tag manual';
+      this.modeTag.hidden = false;
       this.debugEl.hidden = true;
       this.debugUpdate = null;
       this.engine.clearCanvas();
@@ -571,6 +577,7 @@ export class Workout {
     this.el.dataset.track = state;
     this.modeTag.textContent = label;
     this.modeTag.className = `mode-tag ${state}`;
+    this.modeTag.hidden = false;
   }
 
   /** One rep, from the camera or from the +1 button. */
@@ -898,6 +905,7 @@ export class Workout {
       this.engine.clearCanvas();
       this.modeTag.textContent = 'Tap +1 per rep, or Done for all';
       this.modeTag.className = 'mode-tag manual';
+      this.modeTag.hidden = false;
       this.debugEl.hidden = true;
       this.debugUpdate = null;
     }
@@ -1007,10 +1015,12 @@ export class Workout {
     this.updateHud();
   }
 
-  /** "Rows · round 2 of 5": what the pause sheet is pausing (the gauge above it shows the reps). */
+  /** "Round 2 of 5" (or "Rows, round 2 of 5" when no Now row names it): what the pause sheet is pausing. */
   private whereNow(): string {
     if (this.phase === 'rest') return `Rest before round ${this.round + 1} of ${this.seq.rounds}`;
-    return `${this.exercise.name} · round ${this.round} of ${this.seq.rounds}`;
+    // While counting, "Now: Rows" names the exercise just below; elsewhere the line names it.
+    if (this.phase === 'active') return `Round ${this.round} of ${this.seq.rounds}`;
+    return `${this.exercise.name}, round ${this.round} of ${this.seq.rounds}`;
   }
 
   private renderPause(): void {

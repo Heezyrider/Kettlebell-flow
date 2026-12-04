@@ -62,6 +62,8 @@ export function createGauge(): Gauge {
       track.setAttribute('stroke-dasharray', `${SWEEP} ${360 - SWEEP}`);
       lit.setAttribute('stroke-dasharray', `${SWEEP * f} ${360 - SWEEP * f}`);
       point(SWEEP * f);
+      // On a full ring the marker would sit on the arc's end and read as a double tick.
+      marker.style.visibility = f >= 0.995 ? 'hidden' : '';
     },
   };
 }

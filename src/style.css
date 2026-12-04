@@ -959,14 +959,14 @@ h1 {
 }
 
 .cal-sum.has {
-  border: 1px solid var(--line);
+  border: 1px dashed var(--line);
   color: var(--text);
 }
 
 .cal-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem 1rem;
+  gap: 0.3rem 0.7rem;
   color: var(--muted);
   font-size: var(--t-xs);
 }
@@ -2078,6 +2078,10 @@ h2.ov-title {
   z-index: 5;
   background: var(--case);
   padding-block: 0.4rem;
+}
+
+/* Progress scrolls under its sticky title: a hairline marks the edge (Settings and the editor have their own first rule). */
+.screen.tab-progress > .topbar {
   box-shadow: 0 1px 0 var(--line);
 }
 
@@ -2868,7 +2872,7 @@ body:has(.step-list) .toast {
 .dial.set-gauge .ov-of {
   display: block;
   color: var(--muted);
-  font-family: var(--font-text);
+  font-family: var(--font-display);
   font-size: var(--t-xs);
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -3098,7 +3102,7 @@ html {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-                                                                   screen uses: titles are centred or left, buttons run to the bottom. */
+                                                                     screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -3355,6 +3359,19 @@ html {
     padding-top: calc(0.6rem + var(--safe-t));
   }
 
+  /* While the Undo bar shows under it, the gauge steps down so the bar never touches the arc. */
+  .workout[data-phase='finished']:has(.undo:not([hidden])) .ov-inner > .dial.finish {
+    width: min(50vh, 36vw);
+  }
+
+  .workout[data-phase='finished']:has(.undo:not([hidden])) .dial.finish .ov-count {
+    font-size: calc(min(50vh, 36vw) * 0.3);
+  }
+
+  .workout[data-phase='finished']:has(.undo:not([hidden])) .ov-inner > .dial.finish + .ov-sub {
+    translate: 0 calc(min(50vh, 36vw) * 0.2);
+  }
+
   .workout[data-phase='finished'] .ov-buttons {
     flex-direction: row;
     flex-wrap: wrap;
@@ -3408,8 +3425,15 @@ html {
     height: 64px;
   }
 
+  /* Landscape keeps the step: Now / Next larger than Countdown / Rounds. */
+  .pause-layer .set-dials .stepper-value {
+    width: 50px;
+    height: 50px;
+  }
+
   .dial.set-gauge {
     width: 84px;
+    justify-self: center;
   }
 
   .toast {
@@ -3423,8 +3447,8 @@ html {
     position: fixed;
     top: auto;
     right: auto;
-    bottom: calc(0.8rem + var(--safe-b));
-    left: calc(0.8rem + var(--safe-l));
+    bottom: calc(0.4rem + var(--safe-b));
+    left: calc(0.3rem + var(--safe-l));
   }
 
   .screen.tab-train > .today-head {
