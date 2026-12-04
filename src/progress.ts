@@ -409,13 +409,17 @@ export function progressCards(
         : h(
         'div',
         { class: 'bars' },
-        // A level meter per day (user choice, after old Saab gauges): phosphor-green segments, the top one orange.
+        // A level meter per day (user choice, after old Saab gauges): phosphor-green segments; the best day's top one is orange.
         week.bars.map((reps, i) => {
           const lit = reps ? Math.max(1, Math.round((reps / top) * LEVELS)) : 0;
+          // Orange means "best": only the week's best counted day gets the orange top segment (user choice).
+          const counted = (j: number): boolean => (days.get(weekStart(today) + j)?.rounds ?? 0) > 0;
+          const weekBest = Math.max(0, ...week.bars.map((r, j) => (counted(j) ? r : 0)));
+          const best = reps > 0 && counted(i) && reps === weekBest;
           // A day with no finished round is not a training day: its segments stay unlit grey.
           const started = reps > 0 && (days.get(weekStart(today) + i)?.rounds ?? 0) === 0;
           const ladder = h('div', { class: 'vu', 'aria-hidden': 'true' });
-          for (let j = LEVELS - 1; j >= 0; j--) ladder.append(h('i', { class: j < lit - 1 ? 'on' : j === lit - 1 ? 'peak' : '' }));
+          for (let j = LEVELS - 1; j >= 0; j--) ladder.append(h('i', { class: j < lit - 1 ? 'on' : j === lit - 1 ? (best ? 'peak' : 'on') : '' }));
           return h(
             'div',
             { class: `bar-col${i === week.todayIndex ? ' today' : ''}${started ? ' started' : ''}`, 'aria-label': `${WEEKDAYS_LONG[i]}: ${reps ? `${num(reps)} reps` : 'no training'}` },

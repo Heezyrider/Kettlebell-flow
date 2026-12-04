@@ -88,6 +88,12 @@ describe('weeklyTrend', () => {
     expect(weeklyTrend(log, wed)).toEqual({ recent: 120, previous: 100, change: 20 });
   });
 
+  it('has no change when the log starts partway through the earlier weeks', () => {
+    // Six weeks of history: the earlier window is only half there.
+    const log = [1, 2, 3, 4, 5, 6].map((w) => entry(2 + 7 * w - 3, 120));
+    expect(weeklyTrend(log, wed).change).toBeNull();
+  });
+
   it('has no change when the earlier weeks are empty', () => {
     expect(weeklyTrend([entry(5, 80)], wed)).toEqual({ recent: 20, previous: 0, change: null });
   });

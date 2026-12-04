@@ -194,7 +194,11 @@ export function weeklyTrend(log: HistoryEntry[], now: number, span = 4): { recen
   for (let w = span + 1; w <= 2 * span; w++) previous += weekReps(thisMonday - 7 * w);
   recent = Math.round(recent / span);
   previous = Math.round(previous / span);
-  return { recent, previous, change: previous > 0 ? Math.round(((recent - previous) / previous) * 100) : null };
+  // Compare only when the log reaches back over the whole earlier window: a log that starts partway
+  // through it would read as a big rise that is only missing history.
+  const firstDay = Math.min(...days.keys());
+  const covered = days.size > 0 && firstDay <= thisMonday - 7 * 2 * span + 6;
+  return { recent, previous, change: covered && previous > 0 ? Math.round(((recent - previous) / previous) * 100) : null };
 }
 
 export interface PlanShape {

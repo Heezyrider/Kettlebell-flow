@@ -794,12 +794,14 @@ export class Workout {
     const showStats = (): void => {
       const n = this.repsDone();
       stats.textContent = `${n === 1 ? 'rep' : 'reps'} in ${mins < 1 ? 'under 1 min' : `${mins} min`}`;
+      // With nothing counted there is no result to caption: the 0 stands alone.
+      stats.hidden = n === 0;
       // A workout with no reps is not logged; say so instead of dropping it silently.
       const none = this.repsDone() === 0;
       nothing.textContent = none
         ? skipped
-          ? `Every exercise in round ${this.round} was skipped, so nothing will be logged. Restart the round, or add the reps under Correct the reps.`
-          : 'No reps counted, so this workout will not be logged. Add them under Correct the reps to keep it.'
+          ? 'Every exercise was skipped, so nothing is logged. Restart, or add reps below.'
+          : 'No reps counted, so nothing is logged. Add reps below to keep it.'
         : '';
       nothing.hidden = !none;
       skipRating.textContent = none ? 'Leave' : 'Save without rating';
@@ -810,7 +812,9 @@ export class Workout {
     // With no reps there is no rating to ask for: say the numbers only.
     const ask = skipped
       ? `Round ${this.round} skipped.`
-      : `${this.roundsCounted} of ${this.seq.rounds} rounds.${this.repsDone() > 0 ? ' How hard was it?' : ''}`;
+      : this.repsDone() > 0
+        ? `${this.roundsCounted} of ${this.seq.rounds} rounds. How hard was it?`
+        : 'Nothing counted, not logged.';
     if (announce) speak(ask);
     // Ended with an Undo on screen: ask only once the Undo window has passed.
     else window.setTimeout(() => this.phase === 'finished' && !this.recorded && speak(ask), 5000);

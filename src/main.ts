@@ -880,6 +880,11 @@ function renderSetup(): void {
       () => {
         clearSkips();
         renderSetup();
+        // Back from a workout: Today opens at its top, with the result headline in view. Leaving the
+        // workout steps back in the browser history, which would otherwise restore the old scroll position.
+        history.scrollRestoration = 'manual';
+        window.scrollTo(0, 0);
+        window.setTimeout(() => window.scrollTo(0, 0), 60);
         void runSync();
       },
       startRound,
