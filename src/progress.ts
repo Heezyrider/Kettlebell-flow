@@ -345,7 +345,10 @@ export function progressCards(
         'div',
         { class: 'field-row' },
         h('h2', { class: 'label' }, 'Calendar'),
-        todayTotal ? h('span', { class: 'today done' }, `Today: ${num(todayTotal.reps)} reps`) : null,
+        // Lume only for a full day; a partial day is cream, a day that does not count is muted (DESIGN.md).
+        todayTotal
+          ? h('span', { class: `today${todayTotal.full ? ' done' : todayTotal.rounds > 0 ? ' part' : ' started'}` }, `Today: ${num(todayTotal.reps)} reps`)
+          : null,
       ),
       h(
         'div',

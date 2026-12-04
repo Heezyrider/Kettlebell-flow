@@ -129,6 +129,16 @@ export function formatTime(sec: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+/** A duration for the voice: "2 minutes 30 seconds", never "2:30", which a voice reads as a time of day. */
+export function spokenDuration(sec: number): string {
+  const s = Math.max(0, Math.round(sec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  const min = m ? `${m} ${m === 1 ? 'minute' : 'minutes'}` : '';
+  const secs = r ? `${r} ${r === 1 ? 'second' : 'seconds'}` : '';
+  return [min, secs].filter(Boolean).join(' ') || '0 seconds';
+}
+
 /*
  * Two kinds of "off" for an exercise (DESIGN.md, Today):
  *  - step.enabled === false: turned off in the sequence editor; stays off in every workout.

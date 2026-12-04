@@ -601,6 +601,11 @@ h1 {
   color: var(--lume);
 }
 
+/* A partial day reads in cream; lume is for a full day, muted for a day that does not count. */
+.today.part {
+  color: var(--text);
+}
+
 .bar-btn {
   flex: 1;
   min-height: 92px;
@@ -3089,7 +3094,6 @@ html {
   grid-template-areas: 'date edit' 'main edit' 'rate edit' 'form form';
   gap: 0.1rem 0.8rem;
   align-items: center;
-  scroll-margin-top: 4.6rem;
 }
 
 /* Nothing will be logged: the heading steps back to muted. */
@@ -3100,6 +3104,11 @@ html {
 /* The finish screen starts at the top too: opening "Correct the reps" never makes the heading jump. */
 .workout[data-phase='finished'] .ov-inner {
   margin: 0 auto auto;
+}
+
+/* Pause's settings use the full column, so they share one edge with Resume and End workout. */
+.pause-settings {
+  align-self: stretch;
 }
 
 /* Pause has no heading on screen: its content starts at the top instead of floating in the middle. */
@@ -3193,7 +3202,7 @@ html {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-             screen uses: titles are centred or left, buttons run to the bottom. */
+               screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -3328,7 +3337,7 @@ html {
   }
 
   /* The left column (heading, gauge, caption) is laid out on its own, pinned to the top: whatever opens
-             on the right ("Correct the reps", the rating) never moves it. */
+               on the right ("Correct the reps", the rating) never moves it. */
   .workout[data-phase='finished'] .ov-inner > .ov-title.finish {
     grid-column: 1;
     grid-row: auto;
@@ -3476,20 +3485,6 @@ html {
     padding-top: calc(0.6rem + var(--safe-t));
   }
 
-  /* While the Undo bar shows under it, the gauge steps down so the bar never touches the arc. */
-  .workout[data-phase='finished']:has(.undo:not([hidden])) .ov-inner > .dial.finish {
-    width: min(56vh, 36vw);
-    left: calc((min(64vh, 36vw) - min(56vh, 36vw)) / 2);
-  }
-
-  .workout[data-phase='finished']:has(.undo:not([hidden])) .dial.finish .ov-count {
-    font-size: calc(min(56vh, 36vw) * 0.3);
-  }
-
-  .workout[data-phase='finished']:has(.undo:not([hidden])) .ov-inner > .dial.finish + .ov-sub {
-    top: calc(3.4rem + min(56vh, 36vw) * 0.66);
-  }
-
   .workout[data-phase='finished'] .ov-buttons {
     flex-direction: row;
     flex-wrap: wrap;
@@ -3511,6 +3506,14 @@ html {
 
   .workout[data-phase='finished'] h2.ov-question {
     margin: 0;
+    text-align: left;
+  }
+
+  /* Landscape Today: the sequence name with its count right under it, no gap. */
+  .seq-line {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
   }
 
   /* Progress in landscape: the year dial beside the sentences, like Today. */

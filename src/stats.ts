@@ -226,7 +226,10 @@ export function estimateMinutes(plan: PlanShape, log: HistoryEntry[]): number {
       const work = e.minutes * 60 - plan.restSec * (e.rounds - 1) - plan.delaySec * exercises * e.rounds;
       return Math.min(10, Math.max(1.5, work / e.reps));
     });
-  const secPerRep = rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : DEFAULT_SEC_PER_REP;
+  // Weighted by reps: a tiny partial workout (2 reps in a minute) must not swing the estimate.
+  const recent = log.filter((e) => e.reps > 0 && e.minutes > 0 && e.rounds > 0).slice(-5);
+  const repsSum = recent.reduce((a, e) => a + e.reps, 0);
+  const secPerRep = rates.length ? rates.reduce((a, r, i) => a + r * recent[i].reps, 0) / repsSum : DEFAULT_SEC_PER_REP;
   const sec = plan.repsPerRound * plan.rounds * secPerRep + plan.restSec * Math.max(0, plan.rounds - 1) + plan.delaySec * plan.exercises * plan.rounds;
   return Math.max(1, Math.round(sec / 60));
 }

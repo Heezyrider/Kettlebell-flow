@@ -15,7 +15,7 @@ import { createGauge, type Gauge } from './gauge';
 import { DIFFICULTY_LABELS, addHistory, loadHistory, type HistoryEntry } from './history';
 import { PoseEngine, WakeLock } from './pose';
 import { RepCounter } from './repCounter';
-import { clamp, formatTime, saveSettings, uid, type Sequence, type Settings, type Step } from './storage';
+import { clamp, formatTime, saveSettings, uid, type Sequence, type Settings, type Step, spokenDuration } from './storage';
 
 type Phase = 'loading' | 'intro' | 'active' | 'transition' | 'rest' | 'finished';
 
@@ -51,6 +51,8 @@ export class Workout {
   private roundsCounted = 0;
   /** Reps at the start of the current round, to tell whether anything was done in it. */
   private roundStartReps = 0;
+  /** The round just ended had every exercise skipped: no rest, no next round, the finish screen instead. */
+  private skippedRound = false;
   /** Rounds finished earlier today, before a crown pull: shown in the count, not logged again. */
   private offset = 0;
   private recorded = false;
@@ -647,6 +649,7 @@ export class Workout {
       this.round = u.round;
       this.roundsDone = u.roundsDone;
       this.roundsCounted = u.roundsCounted;
+      this.skippedRound = false;
       this.startIntro(u.idx);
     });
   }
@@ -698,18 +701,27 @@ export class Workout {
   /* ---------- between rounds ---------- */
 
   private roundDone(): void {
-    this.roundsDone = this.round;
-    if (this.totalReps > this.roundStartReps) this.roundsCounted++;
     this.counter = null;
     this.engine.detecting = false;
     this.engine.clearCanvas();
     this.debugEl.hidden = true;
+    // Every exercise skipped: the round was not done, so there is nothing to rest from and no reason to go
+    // on to the next one. The finish screen offers to restart it, to enter the reps by hand, or to stop (user decision).
+    if (this.totalReps === this.roundStartReps) {
+      this.roundsDone = this.round - 1;
+      this.stepIdx = 0;
+      this.skippedRound = true;
+      this.finish();
+      return;
+    }
+    this.roundsDone = this.round;
+    this.roundsCounted++;
     if (this.round >= this.seq.rounds) {
       this.finish();
       return;
     }
     // Rest starts by itself: the phone is across the room (DESIGN.md, Keep).
-    speak(`Round ${this.round} complete. Rest ${formatTime(this.seq.restSec)}.`);
+    speak(`Round ${this.round} complete. Rest ${spokenDuration(this.seq.restSec)}.`);
     this.startRest();
   }
 
@@ -771,6 +783,8 @@ export class Workout {
     const complete = this.roundsCounted >= this.seq.rounds;
     // Ended in the middle of a round (not during rest): offer to resume it.
     const early = this.roundsDone < this.round;
+    // Every exercise in this round was skipped: offer to restart it from its first exercise.
+    const skipped = this.skippedRound;
     const stats = h('p', { class: 'ov-sub' });
     const nothing = h('p', { class: 'ov-sub nothing', role: 'status' });
     const skipRating = h('button', { type: 'button', class: 'btn big', onclick: () => this.record(mins) });
@@ -782,7 +796,11 @@ export class Workout {
       stats.textContent = `${n === 1 ? 'rep' : 'reps'} in ${mins < 1 ? 'under 1 min' : `${mins} min`}`;
       // A workout with no reps is not logged; say so instead of dropping it silently.
       const none = this.repsDone() === 0;
-      nothing.textContent = none ? 'No reps counted, so this workout will not be logged. Add them under Correct the reps to keep it.' : '';
+      nothing.textContent = none
+        ? skipped
+          ? `Every exercise in round ${this.round} was skipped, so nothing will be logged. Restart the round, or add the reps under Correct the reps.`
+          : 'No reps counted, so this workout will not be logged. Add them under Correct the reps to keep it.'
+        : '';
       nothing.hidden = !none;
       skipRating.textContent = none ? 'Leave' : 'Save without rating';
       question.hidden = none;
@@ -790,7 +808,9 @@ export class Workout {
     };
     showStats();
     // With no reps there is no rating to ask for: say the numbers only.
-    const ask = `${this.roundsCounted} of ${this.seq.rounds} rounds.${this.repsDone() > 0 ? ' How hard was it?' : ''}`;
+    const ask = skipped
+      ? `Round ${this.round} skipped.`
+      : `${this.roundsCounted} of ${this.seq.rounds} rounds.${this.repsDone() > 0 ? ' How hard was it?' : ''}`;
     if (announce) speak(ask);
     // Ended with an Undo on screen: ask only once the Undo window has passed.
     else window.setTimeout(() => this.phase === 'finished' && !this.recorded && speak(ask), 5000);
@@ -807,9 +827,10 @@ export class Workout {
       'div',
       { class: 'ov-buttons' },
       button(
-        early ? `Resume round ${this.round}` : this.round < this.seq.rounds ? `Start round ${this.round + 1}` : 'One more round',
+        skipped ? `Restart round\u00a0${this.round}` : early ? `Resume round\u00a0${this.round}` : this.round < this.seq.rounds ? `Start round\u00a0${this.round + 1}` : 'One more round',
         () => {
           this.wakeUp();
+          this.skippedRound = false;
           if (early) {
             // Ended mid-round: carry on where it stopped instead of skipping the round.
             this.startIntro(this.stepIdx);
@@ -831,7 +852,7 @@ export class Workout {
     const placeButtons = (): void => {
       const none = this.repsDone() === 0;
       const fold = this.overlay.querySelector('.fix-reps');
-      if (none && fold) fold.before(buttons);
+      if ((none || skipped) && fold) fold.before(buttons);
       else ruler.after(buttons);
       this.overlay.querySelector('.ov-title.finish')?.classList.toggle('nothing', none);
     };
@@ -841,10 +862,12 @@ export class Workout {
       h('div', { class: 'dial finish' }, roundsDial.el, repsNum),
       stats,
       nothing,
+      // With no reps at all, the "nothing" line already says it; this note is for a skipped round after counted ones.
+      skipped && this.repsDone() > 0 ? h('p', { class: 'ov-sub note' }, `Every exercise in round ${this.round} was skipped, so it does not count.`) : null,
       this.roundsCounted < 1 && this.repsDone() > 0 ? h('p', { class: 'ov-sub note' }, 'No round finished, so this will not count as a training day.') : null,
       h(
         'details',
-        { class: 'fix-reps', open: this.repsDone() === 0 },
+        { class: 'fix-reps', open: this.repsDone() === 0 || skipped },
         h('summary', null, 'Correct the reps'),
         h('div', { class: 'fix-body' },
         this.exerciseTotals().map(({ exercise }) =>
