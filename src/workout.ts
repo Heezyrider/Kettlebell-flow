@@ -47,6 +47,10 @@ export class Workout {
   /** Reps done per exercise id over the whole workout; editable on the finish screen. */
   private doneBy = new Map<string, number>();
   private roundsDone = 0;
+  /** Rounds that count: a round where every exercise was skipped is not a round done (user decision). */
+  private roundsCounted = 0;
+  /** Reps at the start of the current round, to tell whether anything was done in it. */
+  private roundStartReps = 0;
   /** Rounds finished earlier today, before a crown pull: shown in the count, not logged again. */
   private offset = 0;
   private recorded = false;
@@ -125,6 +129,7 @@ export class Workout {
   ) {
     this.round = startRound;
     this.roundsDone = startRound - 1;
+    this.roundsCounted = startRound - 1;
     this.offset = startRound - 1;
     this.seq = JSON.parse(JSON.stringify(sequence)) as Sequence;
     // Exercises switched off on the setup screen are left out of this workout.
@@ -626,7 +631,7 @@ export class Workout {
 
   private skip(): void {
     if (this.phase !== 'active' && this.phase !== 'intro') return;
-    const undo = { round: this.round, roundsDone: this.roundsDone, idx: this.stepIdx, reps: this.reps, exercise: this.step.exercise, name: this.exercise.name };
+    const undo = { round: this.round, roundsDone: this.roundsDone, roundsCounted: this.roundsCounted, idx: this.stepIdx, reps: this.reps, exercise: this.step.exercise, name: this.exercise.name };
     this.clearTimer();
     this.advance();
     // Skipping the very last exercise ends the workout: Undo brings it back as well.
@@ -634,13 +639,14 @@ export class Workout {
   }
 
   /** Brings a skipped exercise back, from the start, with its partial reps taken off the log. */
-  private offerUndo(u: { round: number; roundsDone: number; idx: number; reps: number; exercise: string; name: string }): void {
+  private offerUndo(u: { round: number; roundsDone: number; roundsCounted: number; idx: number; reps: number; exercise: string; name: string }): void {
     this.showUndo(`Skipped ${u.name}`, () => {
       this.clearTimer();
       this.doneBy.set(u.exercise, Math.max(0, (this.doneBy.get(u.exercise) ?? 0) - u.reps));
       this.totalReps -= u.reps;
       this.round = u.round;
       this.roundsDone = u.roundsDone;
+      this.roundsCounted = u.roundsCounted;
       this.startIntro(u.idx);
     });
   }
@@ -693,6 +699,7 @@ export class Workout {
 
   private roundDone(): void {
     this.roundsDone = this.round;
+    if (this.totalReps > this.roundStartReps) this.roundsCounted++;
     this.counter = null;
     this.engine.detecting = false;
     this.engine.clearCanvas();
@@ -751,6 +758,7 @@ export class Workout {
     if (this.phase !== 'rest' && this.phase !== 'finished') return;
     this.clearTimer();
     this.round++;
+    this.roundStartReps = this.totalReps;
     this.startIntro(0);
   }
 
@@ -760,7 +768,7 @@ export class Workout {
     this.engine.detecting = false;
     this.updateHud();
     const mins = Math.round((performance.now() - this.startedAt) / 60000);
-    const complete = this.roundsDone >= this.seq.rounds;
+    const complete = this.roundsCounted >= this.seq.rounds;
     // Ended in the middle of a round (not during rest): offer to resume it.
     const early = this.roundsDone < this.round;
     const stats = h('p', { class: 'ov-sub' });
@@ -782,13 +790,13 @@ export class Workout {
     };
     showStats();
     // With no reps there is no rating to ask for: say the numbers only.
-    const ask = `${this.roundsDone} of ${this.seq.rounds} rounds.${this.repsDone() > 0 ? ' How hard was it?' : ''}`;
+    const ask = `${this.roundsCounted} of ${this.seq.rounds} rounds.${this.repsDone() > 0 ? ' How hard was it?' : ''}`;
     if (announce) speak(ask);
     // Ended with an Undo on screen: ask only once the Undo window has passed.
     else window.setTimeout(() => this.phase === 'finished' && !this.recorded && speak(ask), 5000);
     // The instrument again: one block per planned round, lit for the rounds done; the numeral is the reps.
     const roundsDial = createGauge();
-    roundsDial.reps(this.roundsDone, this.seq.rounds);
+    roundsDial.reps(this.roundsCounted, this.seq.rounds);
     const repsNum = h('div', { class: 'ov-count' });
     const syncNum = (): void => {
       repsNum.textContent = String(this.repsDone());
@@ -814,19 +822,26 @@ export class Workout {
       ),
       skipRating,
       // Ended before any round was finished: it does not count as a training day, so leaving is offered too.
-      this.roundsDone < 1 && this.repsDone() > 0
+      this.roundsCounted < 1 && this.repsDone() > 0
         ? h('button', { type: 'button', class: 'btn big quiet discard', onclick: () => this.discard(mins) }, "Don't log this")
         : null,
     );
+    // With no reps there is nothing to rate or log: the ways out come first, above the open fold-out, and the
+    // heading is muted. Once reps are added, the usual order returns (correct, rate, then the buttons).
+    const placeButtons = (): void => {
+      const none = this.repsDone() === 0;
+      const fold = this.overlay.querySelector('.fix-reps');
+      if (none && fold) fold.before(buttons);
+      else ruler.after(buttons);
+      this.overlay.querySelector('.ov-title.finish')?.classList.toggle('nothing', none);
+    };
     this.showOverlay(
       // Neutral: the numbers, not a verdict (DESIGN.md, voice).
-      h('h2', { class: `ov-title finish${complete ? ' done' : ''}` }, `${this.roundsDone} of ${this.seq.rounds} rounds`),
+      h('h2', { class: `ov-title finish${complete ? ' done' : ''}` }, `${this.roundsCounted} of ${this.seq.rounds} rounds`),
       h('div', { class: 'dial finish' }, roundsDial.el, repsNum),
       stats,
       nothing,
-      this.roundsDone < 1 && this.repsDone() > 0 ? h('p', { class: 'ov-sub note' }, 'No round finished, so this will not count as a training day.') : null,
-      // With no reps there is nothing to rate: the ways out come first, above the open fold-out.
-      this.repsDone() === 0 ? buttons : null,
+      this.roundsCounted < 1 && this.repsDone() > 0 ? h('p', { class: 'ov-sub note' }, 'No round finished, so this will not count as a training day.') : null,
       h(
         'details',
         { class: 'fix-reps', open: this.repsDone() === 0 },
@@ -846,6 +861,7 @@ export class Workout {
                 this.doneBy.set(exercise, v);
                 showStats();
                 syncNum();
+                placeButtons();
               },
             }),
           ),
@@ -855,8 +871,9 @@ export class Workout {
       question,
       // One 1-6 scale with its two ends named (user choice); each number keeps its full label for screen readers.
       ruler,
-      this.repsDone() > 0 ? buttons : null,
+      buttons,
     );
+    placeButtons();
   }
 
   /** Reps per exercise in sequence order (each exercise once), as counted or corrected. */
@@ -957,7 +974,7 @@ export class Workout {
       at: Date.now(),
       sequenceId: this.seq.id,
       sequenceName: this.seq.name,
-      rounds: this.roundsDone - this.offset,
+      rounds: this.roundsCounted - this.offset,
       plannedRounds: this.seq.rounds - this.offset,
       reps: this.repsDone(),
       exercises: this.exerciseTotals(),
@@ -968,10 +985,7 @@ export class Workout {
 
   /** "End workout" on the pause screen: anything done so far is still logged and rated. */
   private endEarly(): void {
-    if (this.totalReps === 0) {
-      this.exit();
-      return;
-    }
+    // Even with nothing done yet it ends on the finish screen with a 5 s Undo, never a silent exit.
     this.paused = false;
     this.pauseLayer.hidden = true;
     this.pauseBtn.disabled = false;

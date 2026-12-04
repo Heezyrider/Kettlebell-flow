@@ -96,7 +96,8 @@ window.addEventListener('kbflow-open-entry', (e) => {
   editingId = id;
   renderSetup();
   const row = document.querySelector<HTMLElement>(`.hist-row[data-id="${id}"]`);
-  row?.scrollIntoView({ block: 'center' });
+  // The entry's own top (date, summary) lands just under the sticky title.
+  row?.scrollIntoView({ block: 'start' });
   row?.querySelector<HTMLElement>('.btn.icon')?.focus({ preventScroll: true });
 });
 /** The Today fold-out stays open across re-renders (skips, typed reps). */
@@ -400,10 +401,11 @@ function entryEditor(e: HistoryEntry): HTMLElement {
     { class: 'hist-edit' },
     h('span', { class: 'label' }, 'How hard was it?'),
     ratingScale(DIFFICULTY_LABELS, e.difficulty, (n) => changeEntry(e, { difficulty: n })),
+    // Same row as the reps below it, so the steppers stand in one column.
     h(
       'div',
-      { class: 'field-row' },
-      h('span', { class: 'label' }, 'Rounds done'),
+      { class: 'edit-row' },
+      h('span', { class: 'edit-label' }, 'Rounds done'),
       stepper({ value: e.rounds, min: 0, max: 30, label: 'Rounds done', onChange: (v) => changeEntry(e, { rounds: v, plannedRounds: Math.max(e.plannedRounds, v) }) }),
     ),
     e.exercises?.length
@@ -922,20 +924,6 @@ function renderSetup(): void {
       { class: 'seq-line' },
       h('b', { title: seq.name }, seq.name),
       h('span', null, `${onCount} of ${shown.length} exercises${offForGood ? `, ${offForGood} turned off in the sequence` : ''}`),
-      skips.size > 0 && onCount > 0
-        ? h(
-            'button',
-            {
-              type: 'button',
-              class: 'btn link',
-              onclick: () => {
-                clearSkips();
-                renderSetup();
-              },
-            },
-            'Turn all back on',
-          )
-        : null,
     ),
     h(
       'ul',
@@ -981,6 +969,21 @@ function renderSetup(): void {
         );
       }),
     ),
+    // Under the list, so the rows never move under the finger when the first skip makes it appear (user choice).
+    skips.size > 0 && onCount > 0
+      ? h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn link',
+            onclick: () => {
+              clearSkips();
+              renderSetup();
+            },
+          },
+          'Turn all back on',
+        )
+      : null,
     h('p', { class: 'muted small list-hint', role: 'status' }, repsNote || 'Tap a number to change reps. Tap an exercise to skip it once.'),
     h(
       'details',
