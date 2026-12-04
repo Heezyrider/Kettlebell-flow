@@ -37,7 +37,8 @@ export function createGauge(): Gauge {
   ticks.setAttribute('stroke-dasharray', `${Array(54).fill('0.5 4.5').join(' ')} 0.5 89.5`);
   const marker = document.createElementNS(NS, 'line');
   marker.setAttribute('x1', '90');
-  marker.setAttribute('x2', '99');
+  // Inner end inside the scale, outer end within the band: it never sticks out past the arc.
+  marker.setAttribute('x2', '98');
   marker.setAttribute('y1', '50');
   marker.setAttribute('y2', '50');
   marker.setAttribute('class', 'g-marker');

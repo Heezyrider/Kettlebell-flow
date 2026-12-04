@@ -781,7 +781,8 @@ export class Workout {
       ruler.hidden = none;
     };
     showStats();
-    const ask = `${this.roundsDone} of ${this.seq.rounds} rounds. How hard was it?`;
+    // With no reps there is no rating to ask for: say the numbers only.
+    const ask = `${this.roundsDone} of ${this.seq.rounds} rounds.${this.repsDone() > 0 ? ' How hard was it?' : ''}`;
     if (announce) speak(ask);
     // Ended with an Undo on screen: ask only once the Undo window has passed.
     else window.setTimeout(() => this.phase === 'finished' && !this.recorded && speak(ask), 5000);
@@ -794,6 +795,29 @@ export class Workout {
     };
     syncNum();
     const button = (label: string, onclick: () => void): HTMLElement => h('button', { type: 'button', class: 'btn big hand-edge', onclick }, label);
+    const buttons = h(
+      'div',
+      { class: 'ov-buttons' },
+      button(
+        early ? `Resume round ${this.round}` : this.round < this.seq.rounds ? `Start round ${this.round + 1}` : 'One more round',
+        () => {
+          this.wakeUp();
+          if (early) {
+            // Ended mid-round: carry on where it stopped instead of skipping the round.
+            this.startIntro(this.stepIdx);
+            return;
+          }
+          // Ended during rest with rounds still planned: that next round is not "one more".
+          if (this.round >= this.seq.rounds) this.seq.rounds = this.round + 1;
+          this.nextRound();
+        },
+      ),
+      skipRating,
+      // Ended before any round was finished: it does not count as a training day, so leaving is offered too.
+      this.roundsDone < 1 && this.repsDone() > 0
+        ? h('button', { type: 'button', class: 'btn big quiet discard', onclick: () => this.discard(mins) }, "Don't log this")
+        : null,
+    );
     this.showOverlay(
       // Neutral: the numbers, not a verdict (DESIGN.md, voice).
       h('h2', { class: `ov-title finish${complete ? ' done' : ''}` }, `${this.roundsDone} of ${this.seq.rounds} rounds`),
@@ -801,6 +825,8 @@ export class Workout {
       stats,
       nothing,
       this.roundsDone < 1 && this.repsDone() > 0 ? h('p', { class: 'ov-sub note' }, 'No round finished, so this will not count as a training day.') : null,
+      // With no reps there is nothing to rate: the ways out come first, above the open fold-out.
+      this.repsDone() === 0 ? buttons : null,
       h(
         'details',
         { class: 'fix-reps', open: this.repsDone() === 0 },
@@ -829,29 +855,7 @@ export class Workout {
       question,
       // One 1-6 scale with its two ends named (user choice); each number keeps its full label for screen readers.
       ruler,
-      h(
-        'div',
-        { class: 'ov-buttons' },
-        button(
-          early ? `Resume round ${this.round}` : this.round < this.seq.rounds ? `Start round ${this.round + 1}` : 'One more round',
-          () => {
-            this.wakeUp();
-            if (early) {
-              // Ended mid-round: carry on where it stopped instead of skipping the round.
-              this.startIntro(this.stepIdx);
-              return;
-            }
-            // Ended during rest with rounds still planned: that next round is not "one more".
-            if (this.round >= this.seq.rounds) this.seq.rounds = this.round + 1;
-            this.nextRound();
-          },
-        ),
-        skipRating,
-        // Ended before any round was finished: it does not count as a training day, so leaving is offered too.
-        this.roundsDone < 1 && this.repsDone() > 0
-          ? h('button', { type: 'button', class: 'btn big quiet discard', onclick: () => this.discard(mins) }, "Don't log this")
-          : null,
-      ),
+      this.repsDone() > 0 ? buttons : null,
     );
   }
 
@@ -865,13 +869,24 @@ export class Workout {
     return [...this.doneBy.values()].reduce((a, b) => a + b, 0);
   }
 
-  /** Writes the workout to the log (once) and leaves. */
+  /** Writes the workout to the log (once) and leaves, with 5 s to open the entry and change it (user choice). */
   private record(minutes: number, difficulty?: number): void {
+    let saved: HistoryEntry | null = null;
     if (!this.recorded && this.repsDone() > 0) {
       this.recorded = true;
-      addHistory(this.entry(minutes, difficulty));
+      saved = this.entry(minutes, difficulty);
+      addHistory(saved);
     }
     this.exit();
+    if (saved) {
+      const id = saved.id;
+      undoToast(
+        difficulty ? `Saved, rated ${difficulty}` : 'Saved',
+        () => window.dispatchEvent(new CustomEvent('kbflow-open-entry', { detail: id })),
+        () => {},
+        'Change',
+      );
+    }
   }
 
   /** The rest of this workout counts with +1: from the counting screen's offer or the Pause switch. */
@@ -1052,7 +1067,7 @@ export class Workout {
       row(`Next: ${getExercise(up.exercise).name}`, stepper({ value: up.reps, min: 1, max: 99, onChange: (v) => (up.reps = v) }));
     }
     row(
-      'Countdown, s',
+      'Countdown',
       stepper({
         value: s.delaySec,
         min: 3,
@@ -1064,6 +1079,7 @@ export class Workout {
       }),
       setRows,
       'Countdown before each exercise, seconds',
+      'edit-row countdown-row',
     );
     row('Rounds', stepper({ value: this.seq.rounds, min: this.round, max: 30, onChange: (v) => (this.seq.rounds = v) }), setRows);
     // The camera failed or miscounts mid-set: switch the rest of this workout to +1 without leaving it.

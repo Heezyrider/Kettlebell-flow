@@ -84,9 +84,20 @@ let showAllHistory = false;
 
 /** A short note under the list when a typed rep count was out of range (then the usual hint returns). */
 let repsNote = '';
+let repsNoteToken = 0;
 // "Don't log this" can be undone from Today: re-render when the log changes behind the screen.
 window.addEventListener('kbflow-history', () => {
   if (onSetupScreen) renderSetup();
+});
+// "Saved, rated 4 · Change" after a workout: open that entry in the log, where rating and reps can be changed.
+window.addEventListener('kbflow-open-entry', (e) => {
+  const id = (e as CustomEvent<string>).detail;
+  tab = 'progress';
+  editingId = id;
+  renderSetup();
+  const row = document.querySelector<HTMLElement>(`.hist-row[data-id="${id}"]`);
+  row?.scrollIntoView({ block: 'center' });
+  row?.querySelector<HTMLElement>('.btn.icon')?.focus({ preventScroll: true });
 });
 /** The Today fold-out stays open across re-renders (skips, typed reps). */
 let adjustOpen = false;
@@ -811,8 +822,11 @@ function renderSetup(): void {
   const showDialHint = (i: number): void => {
     const item = document.querySelector(`.ex-pick[data-step="${i}"]`)?.closest('li');
     if (!item) return;
-    const hint = h('li', { class: 'dial-hint', role: 'status' }, 'You can also tap the dial to skip.');
+    const hint = h('li', { class: 'dial-hint' }, h('span', { role: 'status' }, 'You can also tap the dial to skip.'));
     item.after(hint);
+    // One instruction at a time: the standing line under the list steps aside while the hint shows.
+    const standing = document.querySelector<HTMLElement>('.list-hint');
+    if (standing) standing.hidden = true;
     // Bring it up clear of the tab bar; it counts as seen only once it is above the bar.
     hint.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     const seen = new IntersectionObserver((entries) => {
@@ -823,7 +837,10 @@ function renderSetup(): void {
       } catch {
         /* no storage */
       }
-      window.setTimeout(() => hint.remove(), 5000);
+      window.setTimeout(() => {
+        hint.remove();
+        if (standing) standing.hidden = false;
+      }, 5000);
     }, { rootMargin: '0px 0px -88px 0px', threshold: 1 });
     seen.observe(hint);
   };
@@ -840,11 +857,11 @@ function renderSetup(): void {
     seq.steps[i].reps = Math.min(99, v);
     saveSequences(sequences);
     renderSetup();
-    // Clear only this note: a newer one keeps its own 3 s.
-    const note = repsNote;
-    if (note)
+    // Clear only this note: a newer one, even with the same words, keeps its own 3 s.
+    const token = ++repsNoteToken;
+    if (repsNote)
       window.setTimeout(() => {
-        if (repsNote !== note) return;
+        if (token !== repsNoteToken) return;
         repsNote = '';
         if (onSetupScreen) renderSetup();
       }, 3000);
@@ -964,7 +981,7 @@ function renderSetup(): void {
         );
       }),
     ),
-    h('p', { class: 'muted small', role: 'status' }, repsNote || 'Tap a number to change reps. Tap an exercise to skip it once.'),
+    h('p', { class: 'muted small list-hint', role: 'status' }, repsNote || 'Tap a number to change reps. Tap an exercise to skip it once.'),
     h(
       'details',
       { class: 'adjust', open: adjustOpen, ontoggle: (e: Event) => (adjustOpen = (e.target as HTMLDetailsElement).open) },

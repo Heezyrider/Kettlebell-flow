@@ -98,10 +98,11 @@ export function commitToast(): void {
   done?.();
 }
 
-export function undoToast(text: string, undo: () => void, done: () => void = () => {}): void {
+/** A 5 s bar with one way back; `action` names it ("Undo", or "Change" where going back means editing). */
+export function undoToast(text: string, undo: () => void, done: () => void = () => {}, action = 'Undo'): void {
   commitToast();
   pendingDone = done;
-  const undoBtn = h('button', { type: 'button', class: 'btn' }, 'Undo');
+  const undoBtn = h('button', { type: 'button', class: 'btn' }, action);
   const bar = h('div', { class: 'toast undo', role: 'status' }, h('span', null, text), undoBtn);
   undoBtn.addEventListener('click', () => {
     clearTimeout(toastTimer);

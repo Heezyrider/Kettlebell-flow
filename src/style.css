@@ -1983,7 +1983,7 @@ h2.ov-title {
 }
 
 .workout[data-phase='rest']:has(.undo:not([hidden])) .overlay {
-  padding-bottom: calc(5rem + var(--safe-b));
+  padding-bottom: calc(5.5rem + var(--safe-b));
 }
 
 /* Sequence editor: hairline rows, not boxes (DESIGN.md, layout). */
@@ -2458,7 +2458,7 @@ body:has(.toast) .screen {
   text-transform: uppercase;
   white-space: nowrap;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   font-size: max(var(--t-l), calc(var(--dial-size) * 0.08));
   color: var(--muted);
 }
@@ -2648,7 +2648,7 @@ body:has(.step-list) .toast {
   display: grid;
   place-items: center;
   font-size: var(--t-l);
-  background: radial-gradient(circle at 50% 60%, oklch(0.19 0.01 60), var(--deep) 75%);
+  background: var(--dial);
 }
 
 /* Pause: where you are in the set. */
@@ -2875,7 +2875,7 @@ body:has(.step-list) .toast {
   font-family: var(--font-display);
   font-size: var(--t-xs);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
 }
 
 .help-sheet .help p {
@@ -3067,10 +3067,27 @@ html {
 
 /* The one-time dial hint, under the row just skipped; it scrolls clear of the tab bar. */
 .dial-hint {
+  text-wrap: balance;
   padding: 0.5rem 0 0.7rem;
   color: var(--text);
   font-size: var(--t-s);
   scroll-margin-bottom: 6rem;
+}
+
+/* The countdown dial carries its unit small, like a watch's sub-dial ("5 s"). */
+.countdown-row .stepper-value::after {
+  content: 's';
+  font-family: var(--font-text);
+  font-size: 0.45em;
+  color: var(--muted);
+  margin-left: 0.1em;
+  margin-top: 0.6em;
+}
+
+.countdown-row .stepper-value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Pause has no heading on screen: its content starts at the top instead of floating in the middle. */
@@ -3164,7 +3181,7 @@ html {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-                                                                           screen uses: titles are centred or left, buttons run to the bottom. */
+           screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -3290,27 +3307,36 @@ html {
     row-gap: 0.3rem;
     align-items: center;
     max-width: none;
+    position: relative;
+    min-height: calc(3.4rem + min(64vh, 36vw));
   }
 
   .workout[data-phase='finished'] .ov-inner > * {
     grid-column: 2;
   }
 
+  /* The left column (heading, gauge, caption) is laid out on its own, pinned to the top: whatever opens
+           on the right ("Correct the reps", the rating) never moves it. */
   .workout[data-phase='finished'] .ov-inner > .ov-title.finish {
     grid-column: 1;
-    grid-row: 1;
+    grid-row: auto;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: min(64vh, 36vw);
+    margin: 0;
   }
 
   /* The caption sits inside the gauge, under the numeral, like "OF 5" when counting: the Undo bar below never covers it. */
   .workout[data-phase='finished'] .ov-inner > .dial.finish + .ov-sub {
     grid-column: 1;
-    grid-row: 2 / span 3;
-    align-self: start;
+    grid-row: auto;
+    position: absolute;
+    top: calc(3.4rem + min(64vh, 36vw) * 0.66);
+    left: calc(min(64vh, 36vw) / 2 - 3rem);
     z-index: 1;
-    translate: 0 calc(min(64vh, 36vw) * 0.66);
     font-size: var(--t-xs);
-    justify-self: center;
-    max-width: 6rem;
+    width: 6rem;
     text-wrap: balance;
     line-height: 1.25;
   }
@@ -3318,9 +3344,11 @@ html {
   /* The gauge is pinned to the top of its rows: an open "Correct the reps" never pushes it under the Undo bar. */
   .workout[data-phase='finished'] .ov-inner > .dial.finish {
     grid-column: 1;
-    grid-row: 2 / span 3;
+    grid-row: auto;
+    position: absolute;
+    top: 3.4rem;
+    left: 0;
     width: min(64vh, 36vw);
-    align-self: start;
   }
 
   .workout[data-phase='finished'] .dial.finish .ov-count {
@@ -3404,7 +3432,7 @@ html {
     grid-template-columns: minmax(0, 1fr) 15rem;
     grid-auto-flow: row dense;
     column-gap: 2rem;
-    align-items: center;
+    align-items: start;
     max-width: none;
     margin: 0;
   }
@@ -3430,6 +3458,7 @@ html {
   /* While the Undo bar shows under it, the gauge steps down so the bar never touches the arc. */
   .workout[data-phase='finished']:has(.undo:not([hidden])) .ov-inner > .dial.finish {
     width: min(56vh, 36vw);
+    left: calc((min(64vh, 36vw) - min(56vh, 36vw)) / 2);
   }
 
   .workout[data-phase='finished']:has(.undo:not([hidden])) .dial.finish .ov-count {
@@ -3437,7 +3466,7 @@ html {
   }
 
   .workout[data-phase='finished']:has(.undo:not([hidden])) .ov-inner > .dial.finish + .ov-sub {
-    translate: 0 calc(min(56vh, 36vw) * 0.66);
+    top: calc(3.4rem + min(56vh, 36vw) * 0.66);
   }
 
   .workout[data-phase='finished'] .ov-buttons {
@@ -3547,6 +3576,11 @@ html {
 }
 
 @media (max-width: 359px) {
+  /* The Undo bar sits lower, with air between it and End workout. */
+  .workout[data-phase='rest'] .undo {
+    bottom: calc(0.3rem + var(--safe-b));
+  }
+
   /* +30 s and Start now side by side, each on one line. */
   .workout[data-phase='rest'] .ov-buttons .btn.big {
     padding-inline: 0.4rem;
