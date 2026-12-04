@@ -170,9 +170,11 @@ export function sessionDial(opts: DialOptions): HTMLElement {
     dial.classList.add('winding');
     const on = opts.steps.map((st, i) => ({ st, i })).filter(({ st }) => st.enabled);
     // Normally 40 ms a sector; while introducing, slow enough to read each name in the centre.
-    const step = opts.introduce ? 520 : 40;
+    const step = opts.introduce ? 420 : 40;
     const main = svg.querySelector<SVGTextElement>('[data-dial="main"]');
     const cap = svg.querySelector<SVGTextElement>('[data-dial="cap"]');
+    // The name is drawn above the hand while it sweeps.
+    if (opts.introduce && main && cap) svg.append(main, cap);
     on.forEach(({ st, i }, k) =>
       setTimeout(() => {
         sectors[i].classList.add('lit');

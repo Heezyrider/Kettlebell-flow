@@ -232,7 +232,7 @@ export class Workout {
     this.showOverlay(
       h('h2', { class: 'ov-title' }, 'Getting ready'),
       status,
-      h('p', { class: 'ov-sub tip' }, 'Prop the phone 2–3 m away at hip height, so your whole body is in the picture. Turn the volume up.'),
+      h('p', { class: 'ov-sub tip' }, 'Prop the phone 2–3\u00a0m away at hip height, so your whole body is in the picture. Turn the volume up.'),
       byHand,
       h('button', { type: 'button', class: 'btn big', onclick: () => this.exit() }, 'Back'),
     );
@@ -582,6 +582,7 @@ export class Workout {
     this.engine.flashUntil = performance.now() + 350;
     this.doneBy.set(this.step.exercise, (this.doneBy.get(this.step.exercise) ?? 0) + 1);
     this.repsEl.textContent = String(this.reps);
+    if (!this.counter) this.modeTag.textContent = `Done keeps ${this.reps}`;
     this.repGauge.reps(this.reps, this.step.reps);
     this.repsEl.classList.remove('pulse');
     void this.repsEl.offsetWidth; // restart the CSS animation
@@ -729,7 +730,7 @@ export class Workout {
         ),
         h('button', { type: 'button', class: 'btn big hand-edge', onclick: () => this.nextRound() }, 'Start now'),
       ),
-      h('button', { type: 'button', class: 'btn big danger', onclick: () => this.finishWithUndo() }, 'End workout'),
+      h('button', { type: 'button', class: 'btn big end', onclick: () => this.finishWithUndo() }, 'End workout'),
     );
     this.timerEl = timer;
     this.timerGauge = restDial;
@@ -1035,12 +1036,11 @@ export class Workout {
       row(`Next: ${getExercise(up.exercise).name}`, stepper({ value: up.reps, min: 1, max: 99, onChange: (v) => (up.reps = v) }));
     }
     row(
-      'Countdown before each exercise',
+      'Countdown before each exercise, seconds',
       stepper({
         value: s.delaySec,
         min: 3,
         max: 10,
-        format: (v) => `${v} s`,
         onChange: (v) => {
           s.delaySec = v;
           saveSettings(s);
@@ -1084,7 +1084,7 @@ export class Workout {
       h(
         'div',
         { class: 'help-body' },
-        h('p', null, 'Put the phone 2–3 m away at hip height, so your whole body is in the picture, head to feet.'),
+        h('p', null, 'Put the phone 2–3\u00a0m away at hip height, so your whole body is in the picture, head to feet.'),
         h('p', null, 'The frame shows what the camera sees: a pale frame = counting, orange = get into position, red = step back into the picture.'),
         h('p', null, '+1 always works, also when the camera counts. Count by hand turns the camera off for the rest of this workout.'),
         h('p', null, 'Skip moves to the next exercise, with 5 seconds to undo.'),
@@ -1101,7 +1101,7 @@ export class Workout {
         h('div', { class: 'ov-kicker' }, this.whereNow()),
         h('div', { class: 'edit-list' }, ...rows),
         h('button', { type: 'button', class: 'btn big hand-edge resume', onclick: () => this.setPaused(false) }, 'Resume'),
-        h('button', { type: 'button', class: 'btn big danger', onclick: () => this.endEarly() }, 'End workout'),
+        h('button', { type: 'button', class: 'btn big end', onclick: () => this.endEarly() }, 'End workout'),
         help,
       ),
     );

@@ -85,7 +85,30 @@ export function renderEditor(
       );
       const onBtn = h('label', { class: 'in-workouts' }, h('span', null, 'In workouts'), onSwitch);
       // One compact line per exercise (reps, name, how it counts); the controls fold out under it.
-      const repsEl = h('b', { class: 'step-reps' }, String(step.reps));
+      // Reps are typed straight into the row, as on Today (1-99).
+      const repsEl = h('input', {
+        class: 'step-reps ex-reps',
+        type: 'text',
+        inputMode: 'numeric',
+        pattern: '[0-9]*',
+        maxLength: 3,
+        value: String(step.reps),
+        'aria-label': `${ex.name} reps`,
+        onclick: (ev: Event) => ev.preventDefault(),
+        onkeydown: (ev: KeyboardEvent) => {
+          ev.stopPropagation();
+          if (ev.key === 'Enter') (ev.target as HTMLInputElement).blur();
+        },
+        onfocus: (ev: Event) => (ev.target as HTMLInputElement).select(),
+        onchange: (ev: Event) => {
+          const v = Math.round(Number((ev.target as HTMLInputElement).value));
+          if (Number.isFinite(v) && v >= 1) {
+            step.reps = Math.min(99, v);
+            save();
+          }
+          renderSteps();
+        },
+      });
       const row = h(
         'details',
         {
@@ -114,7 +137,7 @@ export function renderEditor(
               label: `${ex.name} reps`,
               onChange: (v) => {
                 step.reps = v;
-                repsEl.textContent = String(v);
+                repsEl.value = String(v);
                 save();
               },
             }),

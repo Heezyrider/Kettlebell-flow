@@ -88,17 +88,6 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-html {
-  margin: 0;
-  height: 100%;
-  background: var(--case);
-  color: var(--text);
-  font-family: var(--font-text);
-  font-size: var(--t-root);
-  overscroll-behavior: none;
-  -webkit-text-size-adjust: 100%;
-}
-
 #app {
   min-height: 100%;
 }
@@ -1677,12 +1666,6 @@ video.cam {
   outline-offset: -3px;
 }
 
-/* Calendar: today, selected and the legend keys are all different marks. */
-.cal-day.today {
-  border-color: transparent;
-  box-shadow: inset 0 -3px 0 var(--hand);
-}
-
 /* The setup screens' Undo bar sits above the tab bar. */
 .toast {
   position: fixed;
@@ -1798,7 +1781,8 @@ video.cam {
 h2.label {
   margin: 0;
   font-size: var(--t-s);
-  font-weight: 400;
+  font-weight: 600;
+  color: var(--text);
   font-family: var(--font-text);
 }
 
@@ -1959,9 +1943,9 @@ h2.ov-title {
 }
 
 .btn.seg.on {
-  background: var(--text);
-  border-color: var(--text);
-  color: var(--case);
+  background: oklch(0.62 0.12 50 / 0.14);
+  border-color: var(--hand-muted);
+  color: var(--text);
 }
 
 /* Workout Undo: one place per orientation. Portrait: just above the button bar (or the bottom edge
@@ -2387,11 +2371,6 @@ input[type='range']::-moz-range-thumb {
   pointer-events: none;
 }
 
-.cal-key.today {
-  border-color: transparent;
-  box-shadow: inset 0 -3px 0 var(--hand);
-}
-
 /* A setup-screen Undo bar never covers the last controls: the page gets room to scroll them clear. */
 body:has(.toast) .screen {
   padding-bottom: calc(5.5rem + 84px + var(--safe-b));
@@ -2449,28 +2428,6 @@ body:has(.toast) .screen {
   padding: 0;
   color: var(--phosphor);
   text-shadow: 0 0 6px var(--phosphor);
-}
-
-/* Inline text button ("Turn all back on"). */
-/* Text links keep a 48px-high touch area without changing the line. */
-/* Small actions inside a line (Add a round, Turn all back on): cream label, thin orange edge (user choice),
-   so the crown stays the only filled orange. */
-/* In-line chips: dark granite, low-key, with a red-orange edge (user choice). */
-.btn.link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 48px;
-  padding: 0 0.9rem;
-  margin: 0.4rem 0.4rem 0 0;
-  border: 1px solid var(--hand);
-  border-radius: var(--r-2);
-  color: var(--text);
-  font: 600 var(--t-s) var(--font-text);
-  text-decoration: none;
-  border-color: oklch(0.66 0.2 36);
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0.9 0 0 0 0 0.86 0 0 0 0 0.8 0 0 0 1.4 -0.95'/%3E%3C/filter%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.08' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.5 -0.1'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23d)'/%3E%3Crect width='140' height='140' filter='url(%23g)' opacity='0.55'/%3E%3C/svg%3E"), var(--dial);
-  background-size: 140px;
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.06);
 }
 
 /* "OF 5" is information, not a third orange element on the counting screen. */
@@ -2648,13 +2605,6 @@ body:has(.step-list) .toast {
   padding-top: 0.4rem;
 }
 
-.pause-layer .edit-label {
-  order: 2;
-  color: var(--muted);
-  font-size: var(--t-xs);
-  text-align: center;
-}
-
 .pause-layer .edit-row:last-child .edit-label {
   order: 0;
   color: var(--text);
@@ -2756,11 +2706,6 @@ body:has(.step-list) .toast {
   width: 2px;
   border-radius: 1px;
   background: oklch(0.88 0.08 95 / 0.55);
-}
-
-.crown.notched.out .crown-knob::after {
-  background: var(--lume);
-  box-shadow: 0 0 6px var(--lume);
 }
 
 .crown.notched {
@@ -2886,6 +2831,109 @@ body:has(.step-list) .toast {
   margin-bottom: 1rem;
 }
 
+/* Setup controls in the instrument's language: selects are hairline rows with a value and a chevron. */
+select.input {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23ab9f8d' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E") no-repeat right 0.6rem center / 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 0 2.2rem 0 0;
+  color: var(--text);
+}
+
+/* End workout is an action with an Undo, not a fault: cream with a grey edge (user choice). */
+.btn.big.end {
+  color: var(--text);
+  border-color: var(--line);
+}
+
+/* Finish: the rating is the one obvious act; the buttons under it are normal height (user choice). */
+.workout[data-phase='finished'] .rs-key b {
+  color: var(--text);
+  font-size: var(--t-l);
+}
+
+.workout[data-phase='finished'] .ov-buttons .btn.big {
+  min-height: 52px;
+  font-size: var(--t-m);
+}
+
+/* Pause: each sub-dial's name above it, so − / + belong to the dial under its name. */
+.pause-layer .edit-label {
+  color: var(--muted);
+  font-size: var(--t-xs);
+  text-align: center;
+  order: 0;
+}
+
+/* Calendar: today, selected and the legend keys are all different marks. */
+/* Calendar: today glows phosphor green (user choice); orange stays for the best day. */
+.cal-day.today {
+  border-color: transparent;
+  box-shadow: inset 0 -3px 0 var(--phosphor), 0 4px 8px -5px var(--phosphor);
+}
+
+.cal-key.today {
+  border-color: transparent;
+  box-shadow: inset 0 -3px 0 var(--phosphor);
+}
+
+/* Editor rows: reps typed in place, like Today's list. */
+.step-sum .ex-reps {
+  width: 2.4rem;
+}
+
+/* Room for Today's "?" beside the header; sticky headers never cover what is scrolled into view. */
+.screen.tab-train > .today-head {
+  padding-right: 3.4rem;
+}
+
+html {
+  margin: 0;
+  height: 100%;
+  background: var(--case);
+  color: var(--text);
+  font-family: var(--font-text);
+  font-size: var(--t-root);
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 5rem;
+}
+
+.crown.notched.out .crown-knob::after {
+  background: var(--lume);
+  box-shadow: none;
+}
+
+/* Inline text button ("Turn all back on"). */
+/* Text links keep a 48px-high touch area without changing the line. */
+/* Small actions inside a line (Add a round, Turn all back on): cream label, thin orange edge (user choice),
+   so the crown stays the only filled orange. */
+/* In-line chips: dark granite, low-key, with a red-orange edge (user choice). */
+.btn.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 0.9rem;
+  margin: 0.4rem 0.4rem 0 0;
+  border: 1px solid var(--hand);
+  border-radius: var(--r-2);
+  color: var(--text);
+  font: 600 var(--t-s) var(--font-text);
+  text-decoration: none;
+  border-color: oklch(0.66 0.2 36);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0.9 0 0 0 0 0.86 0 0 0 0 0.8 0 0 0 1.4 -0.95'/%3E%3C/filter%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.08' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.5 -0.1'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23d)'/%3E%3Crect width='140' height='140' filter='url(%23g)' opacity='0.55'/%3E%3C/svg%3E"), var(--dial);
+  background-size: 140px;
+  box-shadow: inset 0 1px 0 oklch(0.93 0.03 85 / 0.08);
+}
+
+/* Intro: the top line starts below the "?". */
+.workout[data-phase='intro'] .overlay {
+  padding-top: calc(3.6rem + var(--safe-t));
+}
+
 @keyframes rep-flash {
   0% {
     color: var(--flash);
@@ -2898,7 +2946,7 @@ body:has(.step-list) .toast {
 
 @media (orientation: landscape) and (max-height: 520px) {
   .workout {
-    --dial-size: min(64vh, 46vw);
+    --dial-size: min(56vh, 46vw);
   }
 
   /* The gauge sits below the name, centred in the space left of the button column. */
@@ -2951,7 +2999,7 @@ body:has(.step-list) .toast {
   }
 
   .mode-tag.lost {
-    font-size: min(var(--t-far), 11vh);
+    font-size: min(var(--t-far), 9vh);
   }
 
   .ov-title.intro {
@@ -2967,7 +3015,7 @@ body:has(.step-list) .toast {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-                                                         screen uses: titles are centred or left, buttons run to the bottom. */
+                                                             screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -3259,10 +3307,6 @@ body:has(.step-list) .toast {
     grid-column: 2;
   }
 
-  .workout > .help-btn {
-    right: 140px;
-  }
-
   .guide {
     right: 140px;
     top: calc(var(--safe-t) + 5.6rem);
@@ -3283,8 +3327,17 @@ body:has(.step-list) .toast {
     top: auto;
   }
 
+  /* The "?" sits in the free bottom-left corner beside the round dial; the header keeps its full width. */
   .today-help {
-    right: calc(140px + var(--safe-r));
+    position: fixed;
+    top: auto;
+    right: auto;
+    bottom: calc(0.8rem + var(--safe-b));
+    left: calc(0.8rem + var(--safe-l));
+  }
+
+  .screen.tab-train > .today-head {
+    padding-right: 0;
   }
 
   /* Finish: the Undo bar under the gauge, clear of the controls on the right. */
@@ -3295,9 +3348,23 @@ body:has(.step-list) .toast {
     right: auto;
     max-width: 34vw;
   }
+
+  /* The "?" goes top left, so the top-right Undo bar never covers it. */
+  .workout > .help-btn {
+    right: auto;
+    left: calc(0.6rem + var(--safe-l));
+  }
+
+  .workout[data-phase='intro'] .overlay {
+    padding-top: calc(0.6rem + var(--safe-t));
+  }
 }
 
 @media (max-width: 359px) {
+  .workout[data-phase='rest'] .ov-buttons {
+    flex-direction: column;
+  }
+
   /* Small phones: smaller sub-dials and narrower − / +, so two fit side by side and Pause fits. */
   .pause-layer .stepper-value {
     width: 56px;

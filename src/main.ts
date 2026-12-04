@@ -519,10 +519,10 @@ function sessionLine(seq: Sequence): string {
 /** The short help: in Settings, and as a sheet over Today from its "?". */
 function howItWorks(): HTMLElement[] {
   return [
-    h('p', null, h('b', null, 'Camera or Tap. '), 'With Camera, the phone counts your reps; set it 2–3 m away at hip height so your whole body is in the picture. With Tap, press +1 for each rep, or Done when the set is done. Choose per exercise in Edit sequence; exercises the camera counts less reliably still have +1.'),
+    h('p', null, h('b', null, 'Camera or Tap. '), 'With Camera, the phone counts your reps; set it 2–3\u00a0m away at hip height so your whole body is in the picture. With Tap, press +1 for each rep, or Done when the set is done. Choose per exercise in Edit sequence; exercises the camera counts less reliably still have +1.'),
     h('p', null, h('b', null, 'Today. '), 'Press START on the dial to begin. Tap an exercise, in the list or on the dial, to skip it in the next workout only; tap its number to change the reps. Edit sequence turns an exercise off for good. After a partial day the crown has a notch: pull it outward to do only the rounds left.'),
     h('p', null, h('b', null, 'During a workout. '), 'A pale frame means counting, orange means get into position, red means the camera cannot see all of you. Rest starts by itself after each round. Skip, End workout and deleting a workout can be undone for 5 seconds.'),
-    h('p', null, h('b', null, 'Progress. '), 'A day counts once a round is finished. A week counts when it reaches your training days a week; rest days never break your run of weeks.'),
+    h('p', null, h('b', null, 'Progress. '), 'A day counts once a round is finished. A week counts when it reaches your training days a week; rest days never break your run of weeks. The year dial has a tick per day (raised = trained, orange = best day), an inner ring of weekly reps, and the run of weeks at your goal; the level meter shows this week, one column per day.'),
     h('p', { class: 'keys' }, h('b', null, 'Keys. '), 'Space +1, S skip, U undo, Esc pause, Enter start now.'),
   ];
 }
@@ -833,6 +833,10 @@ function renderSetup(): void {
         : undefined,
     }),
     helpBtn,
+    // First three workouts only (in case the first one goes unread); afterwards it lives in How it works.
+    loadHistory().length < 3
+      ? h('p', { class: 'tip' }, 'Prop the phone 2–3\u00a0m away at hip height, so your whole body is in the picture, head to feet. Turn the volume up.')
+      : null,
     h(
       'div',
       { class: 'seq-line' },
@@ -898,10 +902,6 @@ function renderSetup(): void {
       }),
     ),
     h('p', { class: 'muted small', role: 'status' }, repsNote || 'Tap a number to change reps. Tap an exercise to skip it once.'),
-    // First three workouts only (in case the first one goes unread); afterwards it lives in How it works.
-    loadHistory().length < 3
-      ? h('p', { class: 'tip' }, 'Prop the phone 2–3 m away at hip height, so your whole body is in the picture, head to feet. Turn the volume up.')
-      : null,
     h(
       'details',
       { class: 'adjust', open: adjustOpen, ontoggle: (e: Event) => (adjustOpen = (e.target as HTMLDetailsElement).open) },
@@ -953,12 +953,12 @@ function renderSetup(): void {
             },
             sequences.map((sq) => h('option', { value: sq.id, selected: sq.id === seq.id }, sq.name)),
           ),
-          h('button', { type: 'button', class: 'btn', onclick: () => edit(seq.id) }, 'Edit sequence'),
+          h('button', { type: 'button', class: 'btn link', onclick: () => edit(seq.id) }, 'Edit sequence'),
           h(
             'button',
             {
               type: 'button',
-              class: 'btn',
+              class: 'btn link quiet-link',
               onclick: () => {
                 const fresh: Sequence = { id: uid(), name: 'New sequence', steps: [], rounds: 3, restSec: 120 };
                 sequences.push(fresh);

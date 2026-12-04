@@ -153,7 +153,7 @@ function yearDial(log: HistoryEntry[], days: Map<number, DayTotal>, now: number,
     if (a.earnedAt === undefined) continue;
     const d = dayOf(a.earnedAt);
     if (d < first || d >= first + length) continue;
-    const [x, y] = at(137.5, angle(d));
+    const [x, y] = at(114, angle(d));
     svg.append(sv('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 1.9, class: 'yd-mark' }));
   }
 
@@ -166,7 +166,7 @@ function yearDial(log: HistoryEntry[], days: Map<number, DayTotal>, now: number,
     );
   };
   sub(C - 54, String(trained), 'days');
-  sub(C + 54, String(streak), streak === 1 ? 'week' : 'weeks');
+  sub(C + 54, String(streak), 'wk run');
   svg.append(
     sv('text', { x: C, y: C + 58, class: 'yd-total' }, num(yearReps)),
     sv('text', { x: C, y: C + 74, class: 'dial-cap' }, `reps in ${year}`),
