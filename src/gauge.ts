@@ -56,14 +56,15 @@ export function createGauge(): Gauge {
       track.setAttribute('stroke-dasharray', `${Array(n).fill(block).join(' ')} 0 ${360 - SWEEP}`);
       lit.setAttribute('stroke-dasharray', `${Array(d).fill(block).join(' ')} 0 ${360 - d * seg}`.trim());
       point(d * seg);
+      marker.style.visibility = '';
     },
     timer(fraction) {
       const f = Math.min(1, Math.max(0, fraction));
       track.setAttribute('stroke-dasharray', `${SWEEP} ${360 - SWEEP}`);
       lit.setAttribute('stroke-dasharray', `${SWEEP * f} ${360 - SWEEP * f}`);
       point(SWEEP * f);
-      // On a full ring the marker would sit on the arc's end and read as a double tick.
-      marker.style.visibility = f >= 0.995 ? 'hidden' : '';
+      // The draining ring is the hand: a marker at its end would read as a double tick.
+      marker.style.visibility = 'hidden';
     },
   };
 }

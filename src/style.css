@@ -3016,6 +3016,59 @@ html {
   line-height: 1.45;
 }
 
+/* Read by screen readers only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Pause's Resume says the state first ("Paused"), then turns into "Resume" after 3 s (user choice). */
+.btn.resume {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.rs-state {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: opacity var(--d-fade) var(--ease), translate var(--d-fade) var(--ease);
+}
+
+.rs-state .icon {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.rs-state.is-paused {
+  color: var(--muted);
+}
+
+.rs-state.is-resume {
+  opacity: 0;
+  translate: 0 0.8em;
+}
+
+.btn.resume.swapped .is-paused {
+  opacity: 0;
+  translate: 0 -0.8em;
+}
+
+.btn.resume.swapped .is-resume {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.icon-play path {
+  fill: currentColor;
+}
+
 @keyframes rep-flash {
   0% {
     color: var(--flash);
@@ -3102,7 +3155,7 @@ html {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-                                                                     screen uses: titles are centred or left, buttons run to the bottom. */
+                                                                         screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -3222,7 +3275,7 @@ html {
   /* Finish in landscape: the rounds dial on the left, everything else beside it, above the fold. */
   .workout[data-phase='finished'] .ov-inner {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: min(64vh, 36vw) minmax(0, 1fr);
     grid-auto-flow: row dense;
     column-gap: 2rem;
     row-gap: 0.3rem;
@@ -3245,8 +3298,12 @@ html {
     grid-row: 2 / span 3;
     align-self: center;
     z-index: 1;
-    translate: 0 calc(min(64vh, 36vw) * 0.2);
+    translate: 0 calc(min(64vh, 36vw) * 0.24);
     font-size: var(--t-xs);
+    justify-self: center;
+    max-width: 6.5rem;
+    text-wrap: balance;
+    line-height: 1.25;
   }
 
   .workout[data-phase='finished'] .ov-inner > .dial.finish {
@@ -3361,15 +3418,15 @@ html {
 
   /* While the Undo bar shows under it, the gauge steps down so the bar never touches the arc. */
   .workout[data-phase='finished']:has(.undo:not([hidden])) .ov-inner > .dial.finish {
-    width: min(50vh, 36vw);
+    width: min(56vh, 36vw);
   }
 
   .workout[data-phase='finished']:has(.undo:not([hidden])) .dial.finish .ov-count {
-    font-size: calc(min(50vh, 36vw) * 0.3);
+    font-size: calc(min(56vh, 36vw) * 0.3);
   }
 
   .workout[data-phase='finished']:has(.undo:not([hidden])) .ov-inner > .dial.finish + .ov-sub {
-    translate: 0 calc(min(50vh, 36vw) * 0.2);
+    translate: 0 calc(min(56vh, 36vw) * 0.24);
   }
 
   .workout[data-phase='finished'] .ov-buttons {
@@ -3455,13 +3512,16 @@ html {
     padding-right: 0;
   }
 
-  /* Finish: the Undo bar under the gauge, clear of the controls on the right. */
+  /* Finish: the Undo bar under the gauge, inside the gauge's fixed column, clear of the controls on the right. */
   .workout[data-phase='finished'] .undo {
     top: auto;
     bottom: calc(0.6rem + var(--safe-b));
-    left: 0.6rem;
+    left: 1rem;
     right: auto;
-    max-width: 34vw;
+    max-width: min(64vh, 36vw);
+    box-sizing: border-box;
+    gap: 0.6rem;
+    white-space: nowrap;
   }
 
   /* The "?" goes top left, so the top-right Undo bar never covers it. */
@@ -3552,9 +3612,28 @@ html {
     transition: none;
   }
 
+  .rs-state {
+    transition: none;
+  }
+
   @keyframes rep-flash-still {
     0% {
       color: var(--flash);
     }
+  }
+}
+
+/* Short phones: on rest the Undo bar takes the top, left of the "?", so it never covers End workout. */
+@media (max-height: 700px) and (orientation: portrait) {
+  /* Short phones: a slightly smaller dial with less air, so the sequence list starts above the fold. */
+  .dial-wrap {
+    margin: 0.4rem auto 0.2rem;
+    width: min(66vw, 19rem);
+  }
+
+  .workout[data-phase='rest'] .undo {
+    top: calc(0.4rem + var(--safe-t));
+    bottom: auto;
+    right: 4rem;
   }
 }

@@ -543,7 +543,7 @@ function howItWorks(): HTMLElement[] {
       'A day counts once a round is finished.',
       'A week counts when it reaches your training days a week; rest days never break your run.',
       'Year dial: a tick per day (raised = trained, orange = best day), an inner ring of weekly reps.',
-      'Pale green ticks: this week. Faint: days without training and older weeks. Small rings: marks you earned.',
+      'Pale ticks: this week. Faint: days without training and older weeks. Small rings: marks you earned.',
       '"wk run": weeks in a row at your goal. The level meter shows this week, a column per day.',
     ]),
     sec('Keys', ['Space +1 · S skip · U undo · Esc pause · Enter start now'], 'help-sec keys'),
@@ -606,6 +606,8 @@ function refreshHeadline(seq: Sequence): void {
 }
 
 const SEEN_MARKS = 'kbflow.seenMarks.v1';
+/** Set once the dial's skip has been used or pointed out: the one-time hint never shows again. */
+const DIAL_HINT = 'kbflow.dialHint.v1';
 
 /** Marks earned since they were last shown, kept for the rest of that day: the surprise moment for a mark. */
 function newMarks(history: HistoryEntry[], now: number): string[] {
@@ -789,6 +791,19 @@ function renderSetup(): void {
     if (skips.has(i)) skips.delete(i);
     else skips.add(i);
     saveSkips(seq.id, skips);
+    // The bezel skip is hidden after the first workouts (user choice); the first skip from the list
+    // points to it once, in the hint line under the list (user choice).
+    let hinted = true;
+    try {
+      hinted = localStorage.getItem(DIAL_HINT) !== null;
+      if (from === 'dial' || skips.has(i)) localStorage.setItem(DIAL_HINT, '1');
+    } catch {
+      /* no storage: no hint */
+    }
+    if (!hinted && from === 'list' && skips.has(i)) {
+      repsNote = 'You can also tap the dial to skip.';
+      window.setTimeout(() => ((repsNote = ''), onSetupScreen && renderSetup()), 5000);
+    }
     renderSetup();
     if (from === 'dial') flashDial(getExercise(seq.steps[i].exercise).name, skips.has(i));
     // Keep keyboard focus on what was just toggled; after a tap, focus nothing (no focus box on touch).

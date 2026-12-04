@@ -4,6 +4,7 @@
  */
 const PATHS = {
   pause: 'M8 5v14M16 5v14',
+  play: 'M7 5l12 7-12 7z',
   skip: 'M5 5l9 7-9 7zM18 5v14',
   check: 'M4 12.5l5 5L20 6.5',
   edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',

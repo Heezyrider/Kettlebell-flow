@@ -78,7 +78,7 @@ function sv<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, 
 
 /**
  * The year bezel: one tick per day of the calendar year (trained days raised,
- * full workouts in orange, the best day in lume), an inner ring of weekly
+ * this week in lume, the best day in orange), an inner ring of weekly
  * volume, month initials outside, marks for achievements earned this year, and
  * the hand on today.
  */

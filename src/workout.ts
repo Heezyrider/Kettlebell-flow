@@ -99,6 +99,9 @@ export class Workout {
   private forceManual = false;
   /** No red alarm before this time (performance.now()): the user is walking back to their spot. */
   private graceUntil = 0;
+  /** When the pause sheet opened, and the timer that turns its "Paused" button into "Resume". */
+  private pausedAt = 0;
+  private resumeSwap: number | undefined;
   /** Exercises whose placement hint has been spoken this session. */
   private hinted = new Set<string>();
   private debugEl = h('div', { class: 'debug', hidden: true });
@@ -986,8 +989,10 @@ export class Workout {
     this.pauseBtn.disabled = paused;
     // While paused, everything behind the pause sheet is out of reach for keyboard and screen readers.
     for (const el of this.el.children) if (el !== this.pauseLayer) (el as HTMLElement).inert = paused;
+    window.clearTimeout(this.resumeSwap);
     if (paused) {
       stopSpeaking();
+      this.pausedAt = performance.now();
       this.renderPause();
       this.pauseLayer.querySelector<HTMLElement>('.btn.resume')?.focus({ preventScroll: true });
       this.pauseLayer.scrollTop = 0;
@@ -1107,16 +1112,28 @@ export class Workout {
       ),
     );
     this.showHelp = false;
+    // "‖ Paused" on the button first, then after 3 s it turns into "▶ Resume" (user choice).
+    const resume = h(
+      'button',
+      { type: 'button', class: 'btn big hand-edge resume', 'aria-label': 'Resume', onclick: () => this.setPaused(false) },
+      h('span', { class: 'rs-state is-paused', 'aria-hidden': 'true' }, icon('pause'), 'Paused'),
+      h('span', { class: 'rs-state is-resume', 'aria-hidden': 'true' }, icon('play'), 'Resume'),
+    );
+    window.clearTimeout(this.resumeSwap);
+    const left = 3000 - (performance.now() - this.pausedAt);
+    if (left <= 0) resume.classList.add('swapped');
+    else this.resumeSwap = window.setTimeout(() => resume.classList.add('swapped'), left);
     clear(this.pauseLayer);
     this.pauseLayer.append(
       h(
         'div',
         { class: 'ov-inner' },
-        h('h2', { class: 'ov-title', id: 'pause-title' }, 'Paused'),
+        // The state is said by the Resume button itself (user choice); the heading stays for screen readers.
+        h('h2', { class: 'sr-only', id: 'pause-title' }, 'Paused'),
         setGauge,
         h('div', { class: 'ov-kicker' }, this.whereNow()),
         h('div', { class: 'pause-settings' }, rows.length ? h('div', { class: 'edit-list reps-dials' }, ...rows) : null, h('div', { class: 'edit-list set-dials' }, ...setRows)),
-        h('button', { type: 'button', class: 'btn big hand-edge resume', onclick: () => this.setPaused(false) }, 'Resume'),
+        resume,
         h('button', { type: 'button', class: 'btn big end', onclick: () => this.endEarly() }, 'End workout'),
         help,
       ),
