@@ -546,7 +546,12 @@ private fun WorkoutScreen(config: Config, coach: Coach, onFinish: (LogEntry?) ->
             )
             Phase.REST -> RestFace(seconds, fraction, engine.round + 1, engine.rounds,
                 onMore = { act { engine.addRest(30) } }, onGo = { act { engine.nextRound() } }, onFinish = { act { engine.finish() } })
-            Phase.RATING -> RatingFace(engine.roundsDone, engine.rounds, engine.totalReps, onRate = { save(it) }, onSkip = { save(null) }, onMore = { act { engine.oneMoreRound() } })
+            Phase.RATING -> RatingFace(
+                engine.roundsDone, engine.rounds, engine.totalReps,
+                skippedRound = if (engine.skippedRound) engine.round else null,
+                onRate = { save(it) }, onSkip = { save(null) }, onMore = { act { engine.oneMoreRound() } },
+                onRestart = { act { engine.restartRound() } },
+            )
         }
         if (engine.paused) {
             MenuFace(
@@ -609,18 +614,33 @@ private fun RestFace(seconds: Int, fraction: Float, nextRound: Int, rounds: Int,
             Label("next: round $nextRound/$rounds", size = 9.sp)
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Pill("+30s", height = 34.dp, onClick = onMore)
-                Pill("Go", primary = true, height = 34.dp, onClick = onGo)
+                // Grey with an orange edge, like Start now on the phone's rest screen.
+                Pill("Go", edge = true, height = 34.dp, onClick = onGo)
             }
             // Finish used to sit on the round-done screen, which is gone now that rest starts by itself.
-            Pill("Finish", Modifier.padding(top = 4.dp), danger = true, height = 30.dp, onClick = onFinish)
+            // Cream with a grey edge, never red: ending is a choice, not a danger (DESIGN.md, Rest).
+            Pill("Finish", Modifier.padding(top = 4.dp), height = 30.dp, onClick = onFinish)
         }
     }
 }
 
 @Composable
-private fun RatingFace(roundsDone: Int, rounds: Int, reps: Int, onRate: (Int) -> Unit, onSkip: () -> Unit, onMore: () -> Unit) {
+private fun RatingFace(
+    roundsDone: Int, rounds: Int, reps: Int, skippedRound: Int?,
+    onRate: (Int) -> Unit, onSkip: () -> Unit, onMore: () -> Unit, onRestart: () -> Unit,
+) {
+    // Nothing counted: nothing to rate or log. Restart the skipped round, or leave.
+    if (reps == 0) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Label(if (skippedRound != null) "round $skippedRound skipped" else "nothing counted", size = 11.sp, color = Dash.muted)
+            Label("not logged", size = 9.sp)
+            if (skippedRound != null) Pill("Restart round", edge = true, height = 34.dp, onClick = onRestart)
+            Pill("Leave", height = 30.dp, onClick = onSkip)
+        }
+        return
+    }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Label("how hard?  1 easy · 6 max", size = 9.sp, color = Dash.orange)
+        Label(if (skippedRound != null) "round $skippedRound skipped · how hard?" else "how hard?  1 easy · 6 max", size = 9.sp, color = Dash.orange)
         for (row in 0..1) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (col in 1..3) {
@@ -631,7 +651,8 @@ private fun RatingFace(roundsDone: Int, rounds: Int, reps: Int, onRate: (Int) ->
         }
         Label("$roundsDone/$rounds rounds · $reps reps", size = 9.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Pill("+1 round", height = 28.dp, onClick = onMore)
+            // After a skipped round the offer is to do that round, not to add one.
+            if (skippedRound != null) Pill("Restart", height = 28.dp, onClick = onRestart) else Pill("+1 round", height = 28.dp, onClick = onMore)
             Pill("Skip", height = 28.dp, onClick = onSkip)
         }
     }
@@ -646,10 +667,10 @@ private fun MenuFace(phase: Phase, onResume: () -> Unit, onSkip: () -> Unit, onD
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Label("paused", size = 11.sp, color = Dash.orange)
-            Pill("Resume", Modifier.fillMaxWidth(), primary = true, onClick = onResume)
+            Pill("Resume", Modifier.fillMaxWidth(), edge = true, onClick = onResume)
             if (phase == Phase.ACTIVE) Pill("Done", Modifier.fillMaxWidth(), onClick = onDone)
             if (phase == Phase.ACTIVE || phase == Phase.INTRO) Pill("Skip exercise", Modifier.fillMaxWidth(), onClick = onSkip)
-            Pill("End workout", Modifier.fillMaxWidth(), danger = true, onClick = onEnd)
+            Pill("End workout", Modifier.fillMaxWidth(), onClick = onEnd)
         }
     }
 }

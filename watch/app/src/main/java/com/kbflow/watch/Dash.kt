@@ -110,6 +110,8 @@ fun Pill(
     primary: Boolean = false,
     danger: Boolean = false,
     height: Dp = 40.dp,
+    /** Grey with an orange edge: the main act on a screen where filled orange belongs elsewhere (Resume, Go). */
+    edge: Boolean = false,
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(50)
@@ -118,7 +120,7 @@ fun Pill(
             .height(height)
             .clip(shape)
             .background(if (primary) Dash.orange else Dash.panel)
-            .border(1.5.dp, if (primary) Dash.orange else if (danger) Dash.red else Dash.dim, shape)
+            .border(1.5.dp, if (primary || edge) Dash.orange else if (danger) Dash.red else Dash.dim, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,

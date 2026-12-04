@@ -78,7 +78,8 @@ private fun weekStart(day: Long): Long = LocalDate.ofEpochDay(day).with(DayOfWee
 /** Training days so far in the week containing [now]. */
 fun daysThisWeek(log: List<LogEntry>, now: Long, zone: ZoneId = ZoneId.systemDefault()): Int {
     val week = weekStart(dayOf(now, zone))
-    return log.map { dayOf(it.at, zone) }.toSet().count { weekStart(it) == week }
+    // A day counts once a round was finished: a workout with no finished round is not a training day (same as the phone).
+    return log.filter { it.rounds > 0 }.map { dayOf(it.at, zone) }.toSet().count { weekStart(it) == week }
 }
 
 /**
@@ -87,7 +88,7 @@ fun daysThisWeek(log: List<LogEntry>, now: Long, zone: ZoneId = ZoneId.systemDef
  * the run, because it is not over yet. Rest days never break it. Mirrors weekStreak in src/stats.ts.
  */
 fun weekStreak(log: List<LogEntry>, now: Long, goal: Int = DEFAULT_WEEK_GOAL, zone: ZoneId = ZoneId.systemDefault()): Int {
-    val perWeek = log.map { dayOf(it.at, zone) }.toSet().groupingBy { weekStart(it) }.eachCount()
+    val perWeek = log.filter { it.rounds > 0 }.map { dayOf(it.at, zone) }.toSet().groupingBy { weekStart(it) }.eachCount()
     fun met(monday: Long) = (perWeek[monday] ?: 0) >= goal
     var monday = weekStart(dayOf(now, zone))
     var n = if (met(monday)) 1 else 0

@@ -18,6 +18,8 @@ fun introPhrase(round: Int, firstOfRound: Boolean, step: Step): String =
 
 /** One phrase, not two: a new phrase cuts off the one playing. */
 fun roundDonePhrase(round: Int): String = "Round $round complete. Rest."
+/** Every exercise in the round was skipped: it does not count and the workout stops there (DESIGN.md, Today). */
+fun roundSkippedPhrase(round: Int): String = "Round $round skipped."
 const val COMPLETE_PHRASE = "Workout complete. How hard was it?"
 const val ENDED_PHRASE = "Workout ended. How hard was it?"
 
@@ -30,6 +32,8 @@ fun workoutPhrases(steps: List<Step>, rounds: Int): List<String> {
         for (round in 1..rounds + 1) add(introPhrase(round, true, on[0]))
         on.drop(1).forEach { add(introPhrase(1, false, it)) }
         for (round in 1..rounds) add(roundDonePhrase(round))
+        // One round beyond the plan covers a skipped "one more round".
+        for (round in 1..rounds + 1) add(roundSkippedPhrase(round))
         add(COMPLETE_PHRASE)
         add(ENDED_PHRASE)
     }
@@ -64,8 +68,13 @@ class WorkoutEngine(
         private set
     var totalReps = 0
         private set
+    /** Rounds that count: a round where every exercise was skipped is not a round done. */
     var roundsDone = 0
         private set
+    /** The round just ended had every exercise skipped: no rest, no next round, the rating screen offers a restart. */
+    var skippedRound = false
+        private set
+    private var roundStartReps = 0
     var paused = false
     var timerMs = 0L
         private set
@@ -143,7 +152,15 @@ class WorkoutEngine(
     }
 
     private fun roundDone() {
-        roundsDone = round
+        // Nothing done in this round: it does not count, and there is nothing to rest from (user decision).
+        if (totalReps == roundStartReps) {
+            skippedRound = true
+            paused = false
+            phase = Phase.RATING
+            cues.say(roundSkippedPhrase(round))
+            return
+        }
+        roundsDone++
         if (round >= rounds) {
             finish()
         } else {
@@ -163,6 +180,15 @@ class WorkoutEngine(
     fun nextRound() {
         if (phase != Phase.REST && phase != Phase.RATING) return
         round++
+        roundStartReps = totalReps
+        skippedRound = false
+        intro(0)
+    }
+
+    /** After a fully skipped round: the same round again, from its first exercise. */
+    fun restartRound() {
+        if (phase != Phase.RATING || !skippedRound) return
+        skippedRound = false
         intro(0)
     }
 

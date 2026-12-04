@@ -55,7 +55,7 @@ class EngineTest {
     @Test
     fun `rest counts down and starts the next round by itself`() {
         val e = engine()
-        e.skip(); e.skip()
+        e.begin(); e.addRep(); e.skip(); e.skip()
         // No tap: the end of a round goes straight into rest.
         assertEquals(Phase.REST, e.phase)
         assertEquals(1, e.roundsDone)
@@ -97,10 +97,30 @@ class EngineTest {
     @Test
     fun `the phrase list covers everything a workout says`() {
         val e = engine(rounds = 2)
-        e.skip(); e.skip(); e.nextRound(); e.skip(); e.skip()
-        e.oneMoreRound(); e.finish()
+        e.begin(); e.addRep(); e.skip(); e.skip(); e.nextRound(); e.skip(); e.skip()
+        e.restartRound(); e.begin(); e.addRep(); e.skip(); e.skip()
+        e.oneMoreRound(); e.skip(); e.skip(); e.finish()
         val known = workoutPhrases(steps, 2)
         assertEquals(emptyList<String>(), cues.said.filter { it !in known })
+    }
+
+    @Test
+    fun `a round with every exercise skipped does not count and offers a restart`() {
+        val e = engine()
+        e.skip(); e.skip()
+        // No rest and no next round: the rating screen, with the round still to do.
+        assertEquals(Phase.RATING, e.phase)
+        assertTrue(e.skippedRound)
+        assertEquals(0, e.roundsDone)
+        assertEquals(roundSkippedPhrase(1), cues.said.last())
+        e.restartRound()
+        assertEquals(Phase.INTRO, e.phase)
+        assertEquals(1, e.round)
+        assertFalse(e.skippedRound)
+        // Doing something in it makes it count.
+        e.begin(); e.addRep(); e.skip(); e.skip()
+        assertEquals(Phase.REST, e.phase)
+        assertEquals(1, e.roundsDone)
     }
 
     @Test
@@ -129,6 +149,12 @@ class LogTest {
     fun `counts training days this week`() {
         assertEquals(2, daysThisWeek(listOf(entry(0, 3), entry(1, 3), entry(1, 3), entry(5, 3)), noon, zone))
         assertFalse(doneToday(listOf(entry(1, 3)), noon, zone))
+    }
+
+    @Test
+    fun `a workout with no finished round is not a training day`() {
+        assertEquals(1, daysThisWeek(listOf(entry(0, 3, rounds = 0), entry(1, 3)), noon, zone))
+        assertEquals(3, weekStreak(week(3) + week(2) + week(1) + week(0).map { it.copy(rounds = 0) }, noon, 4, zone))
     }
 
     @Test
