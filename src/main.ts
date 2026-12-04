@@ -975,7 +975,7 @@ function renderSetup(): void {
       }),
     ),
     // Under the list, so the rows never move under the finger when the first skip makes it appear (user choice).
-    skips.size > 0 && onCount > 0
+    skips.size > 0
       ? h(
           'button',
           {

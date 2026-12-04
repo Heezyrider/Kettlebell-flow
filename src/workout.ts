@@ -275,7 +275,8 @@ export class Workout {
     this.showOverlay(
       h('h2', { class: 'ov-title' }, 'Camera not available'),
       h('p', { class: 'ov-sub' }, `${problem} Tap +1 for each rep, or Done to move on.`),
-      h('button', { type: 'button', class: 'btn primary big', onclick: () => this.startIntro(0) }, 'Count by hand'),
+      // Grey with an orange edge: filled orange belongs to START, the intro's Start now and +1.
+      h('button', { type: 'button', class: 'btn big hand-edge', onclick: () => this.startIntro(0) }, 'Count by hand'),
       h('button', { type: 'button', class: 'btn big', onclick: () => this.exit() }, 'Back'),
     );
   }

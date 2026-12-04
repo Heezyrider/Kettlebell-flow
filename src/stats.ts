@@ -180,7 +180,7 @@ export function achievements(log: HistoryEntry[], goal = DEFAULT_WEEK_GOAL): Ach
  * weeks against the `span` weeks before them. The current, unfinished week is
  * left out. `change` is null when the earlier period has no reps.
  */
-export function weeklyTrend(log: HistoryEntry[], now: number, span = 4): { recent: number; previous: number; change: number | null } {
+export function weeklyTrend(log: HistoryEntry[], now: number, span = 4): { recent: number; previous: number; change: number | null; weeks: number } {
   const days = dayTotals(log);
   const thisMonday = weekStart(dayOf(now));
   const weekReps = (monday: number): number => {
@@ -192,13 +192,16 @@ export function weeklyTrend(log: HistoryEntry[], now: number, span = 4): { recen
   let previous = 0;
   for (let w = 1; w <= span; w++) recent += weekReps(thisMonday - 7 * w);
   for (let w = span + 1; w <= 2 * span; w++) previous += weekReps(thisMonday - 7 * w);
-  recent = Math.round(recent / span);
+  // A young log is averaged over the complete weeks it covers, not over weeks before it began.
+  const firstWeek = days.size > 0 ? weekStart(Math.min(...days.keys())) : thisMonday;
+  const weeks = Math.min(span, Math.max(1, Math.round((thisMonday - firstWeek) / 7)));
+  recent = Math.round(recent / weeks);
   previous = Math.round(previous / span);
   // Compare only when the log reaches back over the whole earlier window: a log that starts partway
   // through it would read as a big rise that is only missing history.
   const firstDay = Math.min(...days.keys());
   const covered = days.size > 0 && firstDay <= thisMonday - 7 * 2 * span + 6;
-  return { recent, previous, change: covered && previous > 0 ? Math.round(((recent - previous) / previous) * 100) : null };
+  return { recent, previous, change: covered && previous > 0 ? Math.round(((recent - previous) / previous) * 100) : null, weeks };
 }
 
 export interface PlanShape {

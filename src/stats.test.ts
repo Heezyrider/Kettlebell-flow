@@ -85,7 +85,7 @@ describe('weeklyTrend', () => {
       ...[1, 2, 3, 4].map((w) => entry(2 + 7 * w - 3, 120)), // last 4 weeks
       ...[5, 6, 7, 8].map((w) => entry(2 + 7 * w - 3, 100)), // 4 weeks before
     ];
-    expect(weeklyTrend(log, wed)).toEqual({ recent: 120, previous: 100, change: 20 });
+    expect(weeklyTrend(log, wed)).toEqual({ recent: 120, previous: 100, change: 20, weeks: 4 });
   });
 
   it('has no change when the log starts partway through the earlier weeks', () => {
@@ -95,7 +95,8 @@ describe('weeklyTrend', () => {
   });
 
   it('has no change when the earlier weeks are empty', () => {
-    expect(weeklyTrend([entry(5, 80)], wed)).toEqual({ recent: 20, previous: 0, change: null });
+    // One complete week in the log: its reps are the average, not a quarter of them.
+    expect(weeklyTrend([entry(5, 80)], wed)).toEqual({ recent: 80, previous: 0, change: null, weeks: 1 });
   });
 });
 

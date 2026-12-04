@@ -134,7 +134,7 @@ export function sessionDial(opts: DialOptions): HTMLElement {
   const perRound = opts.steps.reduce((sum, st) => sum + (st.enabled ? st.reps : 0), 0);
   svg.append(
     s('text', { x: C, y: C + 80, class: 'dial-main', 'data-dial': 'main' }, perRound ? String(perRound) : '–'),
-    s('text', { x: C, y: C + 97, class: 'dial-cap', 'data-dial': 'cap' }, perRound ? 'per round' : 'nothing planned'),
+    s('text', { x: C, y: C + 97, class: 'dial-cap', 'data-dial': 'cap' }, perRound ? 'per round' : ''),
   );
 
   // The hand rests at twelve: the start of the first exercise.
@@ -259,8 +259,8 @@ export function sessionDial(opts: DialOptions): HTMLElement {
       : h(
           'p',
           { class: 'crown-why', id: 'crown-why' },
-          'Every exercise is skipped. ',
-          opts.onRestore ? h('button', { type: 'button', class: 'btn link', onclick: opts.onRestore }, 'Turn all back on') : 'Turn one on in Edit sequence.',
+          // One line of reason; "Turn all back on" stays under the list, where it always is (user choice).
+          opts.onRestore ? 'Every exercise is skipped.' : 'Every exercise is skipped. Turn one on in Edit sequence.',
         ),
   );
 }

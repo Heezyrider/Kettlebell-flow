@@ -229,7 +229,7 @@ export function progressCards(
       trend.recent === 0 && trend.previous === 0
         ? 'Train for a few weeks and the trend shows here: your weekly reps against the month before.'
         : trend.change === null
-          ? [h('b', null, num(trend.recent)), ' reps a week over the last four weeks.']
+          ? [h('b', null, num(trend.recent)), trend.weeks === 1 ? ' reps last week.' : ` reps a week over the last ${trend.weeks === 4 ? 'four' : trend.weeks} weeks.`]
           : trend.change === 0
             ? [h('b', null, num(trend.recent)), ` reps a week over the last four weeks, level with the four before (${num(trend.previous)}).`]
             : [

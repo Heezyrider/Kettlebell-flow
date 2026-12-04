@@ -774,7 +774,7 @@ h1 {
   stroke-width: 3;
   stroke-linecap: round;
   transform-origin: 150px 150px;
-  transition: transform 320ms var(--ease);
+  transition: transform var(--d-fade) var(--ease);
 }
 
 .dial-pin {
@@ -938,7 +938,7 @@ h1 {
   color: var(--muted);
   background: none;
   border: 1.5px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   min-height: 46px;
   padding: 2px 0;
   display: flex;
@@ -960,7 +960,7 @@ h1 {
   font-family: var(--font-display);
   font-size: var(--t-xs);
   color: var(--muted);
-  border-radius: 10px;
+  border-radius: var(--r-2);
 }
 
 .cal-sum.has {
@@ -985,7 +985,7 @@ h1 {
 .cal-key {
   width: 14px;
   height: 14px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   border: 1.5px solid var(--line);
 }
 
@@ -1116,7 +1116,7 @@ h1 {
 }
 
 .meter {
-  border-radius: 6px;
+  border-radius: var(--r-1);
   background: var(--line);
   overflow: hidden;
   height: 3px;
@@ -1414,6 +1414,8 @@ video.cam {
 .crown-why {
   margin: 0;
   text-align: center;
+  text-wrap: balance;
+  max-width: 100%;
   font-weight: 600;
   color: var(--muted);
 }
@@ -1490,8 +1492,10 @@ video.cam {
   padding-bottom: calc(1rem + var(--safe-b));
 }
 
+/* The Undo bar's place at the top is always kept, so nothing moves under a finger when the bar leaves. */
 .workout[data-phase='finished'] .overlay {
   padding-bottom: calc(1rem + var(--safe-b));
+  padding-top: calc(5rem + var(--safe-t));
 }
 
 .btn.quiet {
@@ -1953,7 +1957,7 @@ h2.ov-title {
 
 .btn.seg.on {
   background: oklch(0.62 0.12 50 / 0.14);
-  border-color: var(--hand-muted);
+  border-color: var(--hand);
   color: var(--text);
 }
 
@@ -2079,8 +2083,6 @@ h2.ov-title {
 
 /* Today: the add-a-round suggestion is a quiet line; the crown stays the only orange call to act. */
 .suggest {
-  border-width: 1px;
-  border-radius: 14px;
   flex-direction: column;
   gap: 0.6rem;
   border: 0;
@@ -2492,11 +2494,14 @@ body:has(.toast) .screen {
 .workout[data-phase='finished'] .undo {
   top: calc(0.6rem + var(--safe-t));
   bottom: auto;
+  left: 1rem;
+  right: 1rem;
 }
 
-.workout[data-phase='finished']:has(.undo:not([hidden])) .overlay {
-  padding-bottom: calc(5rem + var(--safe-b));
-  padding-top: calc(5rem + var(--safe-t));
+/* On rest too the bar shares the buttons' column edge. */
+.workout[data-phase='rest'] .undo {
+  left: 1rem;
+  right: 1rem;
 }
 
 /* Editor: its Undo bar sits under the sticky header, clear of the add row at the bottom. */
@@ -2565,11 +2570,11 @@ body:has(.step-list) .toast {
 
 .btn.toggle.on::before {
   transform: translateX(26px);
-  background: var(--hand-muted);
+  background: var(--hand);
 }
 
 .btn.toggle.on::after {
-  border-color: var(--hand-muted);
+  border-color: var(--hand);
   background: oklch(0.62 0.12 50 / 0.14);
 }
 
@@ -3206,7 +3211,7 @@ html {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-                 screen uses: titles are centred or left, buttons run to the bottom. */
+                   screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -3298,6 +3303,7 @@ html {
 
   .workout[data-phase='finished'] .overlay {
     padding-right: 1rem;
+    padding-top: calc(0.8rem + var(--safe-t));
   }
 
   /* Rest in landscape: the dial on the left, Next and the buttons on the right, all above the fold. */
@@ -3341,7 +3347,7 @@ html {
   }
 
   /* The left column (heading, gauge, caption) is laid out on its own, pinned to the top: whatever opens
-                 on the right ("Correct the reps", the rating) never moves it. */
+                   on the right ("Correct the reps", the rating) never moves it. */
   .workout[data-phase='finished'] .ov-inner > .ov-title.finish {
     grid-column: 1;
     grid-row: auto;
@@ -3401,7 +3407,14 @@ html {
   .workout[data-phase='rest'] .undo {
     top: auto;
     bottom: calc(0.6rem + var(--safe-b));
+    left: auto;
     right: 0.6rem;
+  }
+
+  /* The reason under the dial never grows wider than the dial, so it cannot squeeze the list beside it. */
+  .crown-why {
+    max-width: 18rem;
+    margin-inline: auto;
   }
 
   .tabbar {
@@ -3482,11 +3495,6 @@ html {
 
   .pause-layer .ov-title {
     font-size: var(--t-m);
-  }
-
-  .workout[data-phase='finished']:has(.undo:not([hidden])) .overlay {
-    padding-bottom: 1rem;
-    padding-top: calc(0.8rem + var(--safe-t));
   }
 
   .workout[data-phase='finished'] .ov-buttons {
