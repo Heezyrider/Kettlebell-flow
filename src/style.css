@@ -2323,9 +2323,10 @@ input[type='range']::-moz-range-thumb {
 }
 
 /* Ring names printed into the rings at twelve, faint, knocking out the ticks behind them. */
+/* Ring names in the text face, like the month letters: Tektur breaks up this small (user). */
 .yd-legend {
-  font: 700 7.5px var(--font-display);
-  letter-spacing: 0.04em;
+  font: 600 7.5px var(--font-text);
+  letter-spacing: 0.1em;
   fill: var(--text);
   fill-opacity: 0.4;
   stroke: var(--case);
