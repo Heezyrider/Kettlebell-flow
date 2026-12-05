@@ -58,7 +58,6 @@
   --t-ml: 24px;
   --t-l2: 48px;
   --t-xl: 96px;
-  --hand-muted: oklch(0.62 0.12 50);
   --t-root: 17px;
   --phosphor: oklch(0.86 0.19 145);
   --t-far: clamp(2.4rem, 11vw, 3.6rem);
@@ -411,7 +410,7 @@
   bottom: -3px;
   width: 10px;
   margin-left: -5px;
-  border-radius: 5px;
+  border-radius: var(--r-2);
   background: var(--lume);
 }
 
@@ -419,7 +418,7 @@
   min-height: 44px;
   min-width: 44px;
   padding: 0 0.6rem;
-  border-radius: 10px;
+  border-radius: var(--r-2);
 }
 
 .dbg-ctl b {
@@ -1129,7 +1128,7 @@ h1 {
 .meter i {
   display: block;
   height: 100%;
-  border-radius: 6px;
+  border-radius: var(--r-1);
   background: var(--hand);
 }
 
@@ -1408,7 +1407,7 @@ video.cam {
 .crown:focus-visible {
   outline: 3px solid var(--hand);
   outline-offset: 3px;
-  border-radius: 0.9rem;
+  border-radius: var(--r-3);
 }
 
 .crown-why {
@@ -1978,7 +1977,8 @@ h2.ov-title {
   min-height: calc(112px - 1.2rem);
 }
 
-.workout[data-phase='rest']:has(.undo:not([hidden])) .overlay {
+/* The Undo bar's place under the buttons is always kept, so nothing moves under a finger when the bar leaves. */
+.workout.workout[data-phase='rest'] .overlay {
   padding-bottom: calc(5.5rem + var(--safe-b));
 }
 
@@ -3211,7 +3211,7 @@ html {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-                   screen uses: titles are centred or left, buttons run to the bottom. */
+                     screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -3228,8 +3228,13 @@ html {
     bottom: 0.6rem;
   }
 
-  .workout[data-phase='rest']:has(.undo:not([hidden])) .overlay {
+  .workout.workout[data-phase='rest'] .overlay {
     padding-bottom: 1rem;
+  }
+
+  /* No button column while loading or when the camera is missing: the message is centred on the whole screen. */
+  .workout[data-phase='loading'] .overlay {
+    padding-right: 1rem;
   }
 
   .workout.workout[data-phase='intro'] .undo {
@@ -3347,7 +3352,7 @@ html {
   }
 
   /* The left column (heading, gauge, caption) is laid out on its own, pinned to the top: whatever opens
-                   on the right ("Correct the reps", the rating) never moves it. */
+                     on the right ("Correct the reps", the rating) never moves it. */
   .workout[data-phase='finished'] .ov-inner > .ov-title.finish {
     grid-column: 1;
     grid-row: auto;
@@ -3408,7 +3413,7 @@ html {
     top: auto;
     bottom: calc(0.6rem + var(--safe-b));
     left: auto;
-    right: 0.6rem;
+    right: 1rem;
   }
 
   /* The reason under the dial never grows wider than the dial, so it cannot squeeze the list beside it. */
@@ -3446,7 +3451,7 @@ html {
   .screen.tab-train {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 5.5rem;
+    column-gap: min(5.5rem, 10vw);
     align-items: start;
   }
 
@@ -3462,8 +3467,9 @@ html {
     grid-column: 2;
   }
 
+  /* On narrower phones held sideways the dial gives way, so the session and list keep a usable column. */
   .screen.tab-train .dial-wrap {
-    width: min(340px, calc(100vh - 2rem));
+    width: min(340px, calc(100vh - 2rem), 40.5vw);
     margin: 0;
     translate: 0 0;
   }
@@ -3594,7 +3600,7 @@ html {
     bottom: calc(0.6rem + var(--safe-b));
     left: 1rem;
     right: auto;
-    max-width: min(64vh, 36vw);
+    width: min(64vh, 36vw);
     box-sizing: border-box;
     gap: 0.6rem;
     white-space: nowrap;

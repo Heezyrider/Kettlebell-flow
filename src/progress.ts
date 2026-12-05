@@ -211,6 +211,8 @@ export function progressCards(
   // Same rule as the sub-dial and the week: a day counts once a round was finished (user decision).
   const trainedDays = [...days].filter(([d, t]) => t.rounds > 0 && d >= dayOf(new Date(new Date(now).getFullYear(), 0, 1).getTime())).length;
   const lastWeekDays = daysThisWeek(log, now - 7 * 86400000);
+  // A log that began this week has no "last week" to compare with: those lines are left out, not shown as zeros.
+  const hadLastWeek = Math.min(...days.keys()) < weekStart(today);
   cards.push(
     h(
       'p',
@@ -219,7 +221,9 @@ export function progressCards(
       ' this year. ',
       streak > 0
         ? [h('b', null, `${streak} ${streak === 1 ? 'week' : 'weeks'} in a row`), ` at ${goal} days.`]
-        : `Last week: ${lastWeekDays} of ${goal} days.`,
+        : hadLastWeek
+          ? `Last week: ${lastWeekDays} of ${goal} days.`
+          : '',
     ),
   );
   cards.push(
@@ -405,7 +409,7 @@ export function progressCards(
       ),
       // An empty week is one line, not an empty chart.
       week.total === 0
-        ? h('p', { class: 'muted small' }, `No training yet this week. Last week: ${num(lastWeek)} reps.`)
+        ? h('p', { class: 'muted small' }, hadLastWeek ? `No training yet this week. Last week: ${num(lastWeek)} reps.` : 'No training yet this week.')
         : h(
         'div',
         { class: 'bars' },
@@ -435,8 +439,8 @@ export function progressCards(
             'span',
             null,
             h('b', null, num(week.total)),
-            ' reps. Last week by this day: ',
-            h('b', null, num(week.lastWeekSoFar)),
+            hadLastWeek ? ' reps. Last week by this day: ' : ' reps.',
+            hadLastWeek ? h('b', null, num(week.lastWeekSoFar)) : null,
             showChange ? h('span', { class: (change as number) > 0 ? 'up' : 'muted' }, ` (${(change as number) > 0 ? '+' : '−'}${Math.abs(change as number)}%)`) : '',
           ),
       // "Last week" is already in the lead line and the comparison above: no third figure.

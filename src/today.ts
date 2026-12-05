@@ -258,7 +258,8 @@ export function sessionDial(opts: DialOptions): HTMLElement {
       ? null
       : h(
           'p',
-          { class: 'crown-why', id: 'crown-why' },
+          // The headline already says "Nothing planned": this reason is for screen readers (it describes the disabled START).
+          { class: opts.onRestore ? 'crown-why sr-only' : 'crown-why', id: 'crown-why' },
           // One line of reason; "Turn all back on" stays under the list, where it always is (user choice).
           opts.onRestore ? 'Every exercise is skipped.' : 'Every exercise is skipped. Turn one on in Edit sequence.',
         ),
