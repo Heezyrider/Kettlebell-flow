@@ -126,7 +126,7 @@ Skeleton states: `--text` = measuring, `--hand` = get into position, `--red` = n
 English and Estonian. Settings → Language: Automatic (follows the phone), English or Eesti. Every string is written in English and translated in `src/i18n-et.ts`; a unit test fails if any translated string lacks its Estonian line.
 
 - **Natural Estonian, not word for word.** After a number other than 1 the noun takes the partitive singular ("5 kordust", "3 ringi"); "x of y" is the number plus the elative ("2 päeva 4-st"). A round is a **seeria** ("Seeria 2/5", "5 seeriat"), not "ring" (user choice); so the "Tap" mode's Done is said "at the end of the exercise", never "of the set". Estonian quotation marks („…“). Informal "sina", as the English speaks to "you".
-- **No invented or Estonianized words.** Exercise names are the ones the user chose (Sõudmine, Rinnale tõste, Kiik, Kükk, Biitsepsi kõverdused, Tritsepsi sirutus, Ülepea tõsted, Halo vaheldumisi, Kätekõverdus); START stays START (user choice); Beeps are Helisignaalid (user choice).
+- **No invented or Estonianized words.** Exercise names are the ones the user chose (Sõudmine, Rinnale tõste, Kiik, Kükk, Biitsepsi kõverdused, Tritsepsi sirutused, Ülepea tõsted, Halo vaheldumisi, Kätekõverdused); START stays START (user choice); Beeps are Helisignaalid (user choice).
 - **Dates and numbers** come from the browser's Estonian formats ("R, 4. dets", "detsember 2026", month initials J V M A M J J A S O N D).
 - **The voice** speaks Estonian only when the phone has an Estonian voice; otherwise the announcements stay in English, so an English voice is never asked to read Estonian.
 - **Longer words fit:** the intro's exercise name is sized by its longest word, and buttons with two words stay on one line.
