@@ -1,3 +1,4 @@
+import { t, voiceLang } from './i18n';
 /**
  * Workout screen: the state machine that walks through a sequence, plus its UI.
  *
@@ -8,7 +9,7 @@
  */
 import { doneBeep, goBeep, repBeep, speak, stopSpeaking, tickBeep, unlockAudio } from './audio';
 import { clear, h, stepper, ratingScale, undoToast } from './dom';
-import { getExercise, type Detector, type ExerciseDef, type Landmark } from './exercises';
+import { exerciseHint, exerciseName, getExercise, type Detector, type ExerciseDef, type Landmark } from './exercises';
 import { createFigure } from './figure';
 import { icon } from './icons';
 import { createGauge, type Gauge } from './gauge';
@@ -88,8 +89,8 @@ export class Workout {
   /** When the offer clock started: the first moment the warning showed (after the grace period). */
   private offerSince: number | null = null;
   /** One line of guidance on the counting screen, first workouts only. */
-  private guide = h('p', { class: 'guide', hidden: true }, 'Pale frame: counting · orange: get in position · red: step back');
-  private helpBtn = h('button', { type: 'button', class: 'btn help-btn', 'aria-label': 'How it works', onclick: () => this.openHelp() }, '?');
+  private guide = h('p', { class: 'guide', hidden: true }, t('Pale frame: counting · orange: get in position · red: step back'));
+  private helpBtn = h('button', { type: 'button', class: 'btn help-btn', 'aria-label': t('How it works'), onclick: () => this.openHelp() }, '?');
   private showHelp = false;
   private guided = loadHistory().filter((e) => e.rounds > 0).length < GUIDED_WORKOUTS;
   private repsEl = h('span', { class: 'reps-now' }, '0');
@@ -142,16 +143,16 @@ export class Workout {
     const canvas = h('canvas', { class: 'cam skeleton' });
     this.stage = h('div', { class: 'stage' }, video, canvas);
     this.engine = new PoseEngine(video, canvas);
-    this.engine.onFrame = (lm, aspect, t) => this.handleFrame(lm, aspect, t);
+    this.engine.onFrame = (lm, aspect, time) => this.handleFrame(lm, aspect, time);
 
-    this.pauseBtn = h('button', { type: 'button', class: 'btn bar-btn', onclick: () => this.setPaused(true) }, icon('pause'), h('small', null, 'Pause'));
-    this.skipBtn = h('button', { type: 'button', class: 'btn bar-btn', onclick: () => this.skip() }, icon('skip'), h('small', null, 'Skip exercise'));
-    this.doneBtn = h('button', { type: 'button', class: 'btn bar-btn done', hidden: true, onclick: () => this.doneByHand() }, icon('check'), h('small', null, 'Done'));
+    this.pauseBtn = h('button', { type: 'button', class: 'btn bar-btn', onclick: () => this.setPaused(true) }, icon('pause'), h('small', null, t('Pause')));
+    this.skipBtn = h('button', { type: 'button', class: 'btn bar-btn', onclick: () => this.skip() }, icon('skip'), h('small', null, t('Skip exercise')));
+    this.doneBtn = h('button', { type: 'button', class: 'btn bar-btn done', hidden: true, onclick: () => this.doneByHand() }, icon('check'), h('small', null, t('Done')));
     this.plusBtn = h('button', { type: 'button', class: 'btn bar-btn plus', onclick: () => this.addRep() }, '+1');
 
     this.el = h(
       'main',
-      { class: 'workout', 'data-phase': 'loading', tabindex: -1, 'aria-label': 'Workout' },
+      { class: 'workout', 'data-phase': 'loading', tabindex: -1, 'aria-label': t('Workout') },
       this.stage,
       h('div', { class: 'hud-top' }, this.hudRound, this.hudName),
       // The left/right tally sits inside the gauge, under "OF 5", so it moves with the gauge on every screen.
@@ -225,7 +226,7 @@ export class Workout {
     unlockAudio();
     void this.wake.enable();
     this.applyMirror();
-    const status = h('p', { class: 'ov-sub' }, 'Step 1 of 2: starting the camera…');
+    const status = h('p', { class: 'ov-sub' }, t('Step 1 of 2: starting the camera…'));
     const byHand = h(
       'button',
       {
@@ -237,14 +238,14 @@ export class Workout {
           this.startIntro(0);
         },
       },
-      'Count by hand',
+      t('Count by hand'),
     );
     this.showOverlay(
-      h('h2', { class: 'ov-title' }, 'Getting ready'),
+      h('h2', { class: 'ov-title' }, t('Getting ready')),
       status,
-      h('p', { class: 'ov-sub tip' }, 'Prop the phone 2–3\u00a0m away at hip height, so your whole body is in the picture. Turn the volume up.'),
+      h('p', { class: 'ov-sub tip' }, t('Prop the phone 2–3\u00a0m away at hip height, so your whole body is in the picture. Turn the volume up.')),
       byHand,
-      h('button', { type: 'button', class: 'btn big', onclick: () => this.exit() }, 'Back'),
+      h('button', { type: 'button', class: 'btn big', onclick: () => this.exit() }, t('Back')),
     );
     // A slow network or camera: offer to go on without it.
     window.setTimeout(() => {
@@ -257,14 +258,14 @@ export class Workout {
       problem = cameraProblem(e);
     }
     if (!problem) {
-      status.textContent = 'Step 2 of 2: loading the rep counter (the first time needs the internet)…';
+      status.textContent = t('Step 2 of 2: loading the rep counter (the first time needs the internet)…');
       try {
         await this.engine.loadModel();
         this.engine.start();
       } catch (e) {
         problem = this.settings.debug
-          ? `Counting by camera did not load (${errText(e)}).`
-          : 'Counting by camera did not load: it needs the internet once to download. Check your connection, or count by hand.';
+          ? t('Counting by camera did not load ({err}).', { err: errText(e) })
+          : t('Counting by camera did not load: it needs the internet once to download. Check your connection, or count by hand.');
       }
     }
     if (this.phase !== 'loading') return; // user left meanwhile
@@ -273,11 +274,11 @@ export class Workout {
       return;
     }
     this.showOverlay(
-      h('h2', { class: 'ov-title' }, 'Camera not available'),
-      h('p', { class: 'ov-sub' }, `${problem} Tap +1 for each rep, or Done to move on.`),
+      h('h2', { class: 'ov-title' }, t('Camera not available')),
+      h('p', { class: 'ov-sub' }, t('{problem} Tap +1 for each rep, or Done to move on.', { problem })),
       // Grey with an orange edge: filled orange belongs to START, the intro's Start now and +1.
-      h('button', { type: 'button', class: 'btn big hand-edge', onclick: () => this.startIntro(0) }, 'Count by hand'),
-      h('button', { type: 'button', class: 'btn big', onclick: () => this.exit() }, 'Back'),
+      h('button', { type: 'button', class: 'btn big hand-edge', onclick: () => this.startIntro(0) }, t('Count by hand')),
+      h('button', { type: 'button', class: 'btn big', onclick: () => this.exit() }, t('Back')),
     );
   }
 
@@ -404,18 +405,18 @@ export class Workout {
   private renderTimer(): void {
     if (!this.timerEl) return;
     const sec = Math.max(0, Math.ceil(this.timerMs / 1000));
-    this.timerEl.textContent = this.phase === 'rest' ? formatTime(sec) : `Starts in ${sec} s`;
+    this.timerEl.textContent = this.phase === 'rest' ? formatTime(sec) : t('Starts in {n} s', { n: sec });
     this.timerGauge?.timer(this.timerMs / this.timerTotalMs);
   }
 
   private updateHud(): void {
     const n = this.seq.steps.length;
-    this.hudRound.textContent = `Round ${this.round} of ${this.seq.rounds}`;
-    this.hudRound.title = `Exercise ${this.stepIdx + 1} of ${n}`;
+    this.hudRound.textContent = t('Round {n} of {total}', { n: this.round, total: this.seq.rounds });
+    this.hudRound.title = t('Exercise {n} of {total}', { n: this.stepIdx + 1, total: n });
     this.el.dataset.phase = this.phase;
     this.hudName.textContent = this.exercise.name;
     this.repsEl.textContent = String(this.reps);
-    this.targetEl.textContent = `of ${this.step.reps}`;
+    this.targetEl.textContent = t('of {n}', { n: this.step.reps });
     this.repGauge.reps(this.reps, this.step.reps);
     const playing = this.phase === 'active';
     this.plusBtn.disabled = !playing;
@@ -442,9 +443,12 @@ export class Workout {
     this.renderIntro();
     const ex = this.exercise;
     // The placement hint is spoken the first time an exercise comes up: nobody reads 16px text from the mat.
-    const hint = this.cameraCounts(this.step) && !this.hinted.has(ex.id) ? ` ${ex.hint}` : '';
+    const v = voiceLang();
+    const hint = this.cameraCounts(this.step) && !this.hinted.has(ex.id) ? ` ${exerciseHint(ex, v)}` : '';
     this.hinted.add(ex.id);
-    speak(`${idx === 0 ? `Round ${this.round}. ` : ''}${ex.name}, ${this.step.reps} reps.${hint}`);
+    const name = exerciseName(ex, v);
+    const reps = t('{n} reps', { n: this.step.reps }, v);
+    speak(`${idx === 0 ? t('Round {n}. ', { n: this.round }, v) : ''}${t('{name}, {reps}.', { name, reps }, v)}${hint}`, v);
     this.setTimer(this.settings.delaySec, () => this.beginActive());
   }
 
@@ -457,8 +461,9 @@ export class Workout {
     const timer = h('div', { class: 'ov-starts' });
     const introDial = createGauge();
     this.showOverlay(
-      h('div', { class: 'ov-kicker' }, `Round ${this.round} of ${this.seq.rounds}, exercise ${this.stepIdx + 1} of ${this.seq.steps.length}`),
-      h('h2', { class: 'ov-title intro' }, ex.name),
+      h('div', { class: 'ov-kicker' }, t('Round {n} of {total}, exercise {i} of {count}', { n: this.round, total: this.seq.rounds, i: this.stepIdx + 1, count: this.seq.steps.length })),
+      // The longest word sets the size, so a long single word ("KÄTEKÕVERDUS") always fits the width.
+      h('h2', { class: 'ov-title intro', style: `--word: ${Math.max(...ex.name.split(/\s+/).map((w) => w.length))}` }, ex.name),
       h(
         'div',
         { class: 'ov-row' },
@@ -467,13 +472,13 @@ export class Workout {
           'div',
           { class: 'ov-side' },
           // The dial shows the reps; the ring draining is the countdown (user choice A).
-          h('div', { class: 'dial small' }, introDial.el, h('div', { class: 'ov-reps' }, h('b', null, step.reps), h('span', null, 'reps'))),
+          h('div', { class: 'dial small' }, introDial.el, h('div', { class: 'ov-reps' }, h('b', null, step.reps), h('span', null, t('reps (caption)', { n: step.reps })))),
           timer,
         ),
       ),
-      h('p', { class: 'ov-sub' }, camera ? `The camera counts. ${ex.hint}` : 'Tap +1 for each rep, or Done. Change reps under Pause.'),
-      h('p', { class: 'ov-next' }, next ? `Then: ${getExercise(next.exercise).name}` : this.round < this.seq.rounds ? 'Next: rest' : 'Last exercise'),
-      h('button', { type: 'button', class: 'btn primary big', onclick: () => this.beginActive() }, 'Start now'),
+      h('p', { class: 'ov-sub' }, camera ? t('The camera counts. {hint}', { hint: ex.hint }) : t('Tap +1 for each rep, or Done. Change reps under Pause.')),
+      h('p', { class: 'ov-next' }, next ? t('Then: {name}', { name: getExercise(next.exercise).name }) : this.round < this.seq.rounds ? t('Next: rest') : t('Last exercise')),
+      h('button', { type: 'button', class: 'btn primary big', onclick: () => this.beginActive() }, t('Start now')),
     );
     this.stopFigure = fig.stop;
     this.timerEl = timer;
@@ -525,7 +530,7 @@ export class Workout {
     } else {
       this.counter = null;
       this.detector = null;
-      this.modeTag.textContent = 'Tap +1 per rep, or Done for all';
+      this.modeTag.textContent = t('Tap +1 per rep, or Done for all');
       this.modeTag.className = 'mode-tag manual';
       this.modeTag.hidden = false;
       this.debugEl.hidden = true;
@@ -536,15 +541,15 @@ export class Workout {
     this.updateHud();
   }
 
-  private handleFrame(lm: Landmark[] | null, aspect: number, t: number): void {
+  private handleFrame(lm: Landmark[] | null, aspect: number, time: number): void {
     if (this.phase !== 'active' || this.paused || !this.counter || !this.detector) return;
     const raw = lm ? this.detector.signal({ lm, aspect }) : null;
     if (raw === null) {
       // Joints this exercise needs are hidden or out of frame.
-      if (this.lostSince === null) this.lostSince = t;
+      if (this.lostSince === null) this.lostSince = time;
       // One alarm only: the red frame plus one large label (set in setTrack), after the grace period.
       // Nobody at all in the picture reads differently from a body that is only partly in it.
-      if (t - this.lostSince >= WARN_AFTER_MS && performance.now() >= this.graceUntil) this.setTrack('lost', lm ? 'Step back' : 'Not in view');
+      if (time - this.lostSince >= WARN_AFTER_MS && performance.now() >= this.graceUntil) this.setTrack('lost', lm ? t('Step back') : t('Not in view'));
       if (this.track === 'lost') {
         const now = performance.now();
         if (this.offerSince === null) this.offerSince = now;
@@ -556,7 +561,7 @@ export class Workout {
       this.stopOffer();
         // NaN = visible, but not in the posture this exercise is counted in.
       this.setTrack(Number.isNaN(raw) ? 'hold' : 'ok');
-      if (this.counter.update(raw, t)) {
+      if (this.counter.update(raw, time)) {
         const side = this.counter.lastStartSide;
         if (this.detector.directions && side) {
           this.tally[this.detector.directions[side]]++;
@@ -577,9 +582,9 @@ export class Workout {
   }
 
   /** Reflects the tracking state in the status tag and the skeleton colour. */
-  private setTrack(state: 'lost' | 'hold' | 'ok', lostLabel = 'Step back'): void {
+  private setTrack(state: 'lost' | 'hold' | 'ok', lostLabel = t('Step back')): void {
     this.engine.skeletonColor = SKELETON[state];
-    const label = state === 'ok' ? 'In position' : state === 'hold' ? 'Get into position' : lostLabel;
+    const label = state === 'ok' ? t('In position') : state === 'hold' ? t('Get into position') : lostLabel;
     if (state === this.track && this.trackLabel === label) return;
     this.trackLabel = label;
     this.stopOffer();
@@ -600,7 +605,7 @@ export class Workout {
     this.engine.flashUntil = performance.now() + 350;
     this.doneBy.set(this.step.exercise, (this.doneBy.get(this.step.exercise) ?? 0) + 1);
     this.repsEl.textContent = String(this.reps);
-    if (!this.counter) this.modeTag.textContent = `Done keeps ${this.reps}`;
+    if (!this.counter) this.modeTag.textContent = t('Done keeps {n}', { n: this.reps });
     this.repGauge.reps(this.reps, this.step.reps);
     this.repsEl.classList.remove('pulse');
     void this.repsEl.offsetWidth; // restart the CSS animation
@@ -643,7 +648,7 @@ export class Workout {
 
   /** Brings a skipped exercise back, from the start, with its partial reps taken off the log. */
   private offerUndo(u: { round: number; roundsDone: number; roundsCounted: number; idx: number; reps: number; exercise: string; name: string }): void {
-    this.showUndo(`Skipped ${u.name}`, () => {
+    this.showUndo(t('Skipped {name}', { name: u.name }), () => {
       this.clearTimer();
       this.doneBy.set(u.exercise, Math.max(0, (this.doneBy.get(u.exercise) ?? 0) - u.reps));
       this.totalReps -= u.reps;
@@ -675,7 +680,7 @@ export class Workout {
             undo();
           },
         },
-        'Undo',
+        t('Undo'),
       ),
     );
     this.undoEl.hidden = false;
@@ -686,7 +691,7 @@ export class Workout {
   private finishWithUndo(): void {
     const left = this.timerMs;
     this.finish(false);
-    this.showUndo('Workout ended', () => {
+    this.showUndo(t('Workout ended'), () => {
       this.phase = 'rest';
       this.setTimer(left / 1000, () => this.nextRound());
       this.renderRest();
@@ -722,7 +727,7 @@ export class Workout {
       return;
     }
     // Rest starts by itself: the phone is across the room (DESIGN.md, Keep).
-    speak(`Round ${this.round} complete. Rest ${spokenDuration(this.seq.restSec)}.`);
+    speak(t('Round {n} complete. Rest {time}.', { n: this.round, time: spokenDuration(this.seq.restSec, voiceLang()) }, voiceLang()), voiceLang());
     this.startRest();
   }
 
@@ -738,10 +743,10 @@ export class Workout {
     const restDial = createGauge();
     const first = this.seq.steps[0];
     this.showOverlay(
-      h('h2', { class: 'ov-title rest' }, 'Rest'),
-      h('div', { class: 'ov-kicker' }, `Round ${this.round + 1} of ${this.seq.rounds} starts by itself`),
+      h('h2', { class: 'ov-title rest' }, t('Rest')),
+      h('div', { class: 'ov-kicker' }, t('Round {n} of {total} starts by itself', { n: this.round + 1, total: this.seq.rounds })),
       h('div', { class: 'dial' }, restDial.el, timer),
-      h('p', { class: 'ov-next big' }, `Next: ${getExercise(first.exercise).name} × ${first.reps}`),
+      h('p', { class: 'ov-next big' }, t('Next: {name} × {reps}', { name: getExercise(first.exercise).name, reps: first.reps })),
       h(
         'div',
         { class: 'ov-buttons' },
@@ -758,9 +763,9 @@ export class Workout {
           },
           '+30 s',
         ),
-        h('button', { type: 'button', class: 'btn big hand-edge', onclick: () => this.nextRound() }, 'Start now'),
+        h('button', { type: 'button', class: 'btn big hand-edge', onclick: () => this.nextRound() }, t('Start now')),
       ),
-      h('button', { type: 'button', class: 'btn big end', onclick: () => this.finishWithUndo() }, 'End workout'),
+      h('button', { type: 'button', class: 'btn big end', onclick: () => this.finishWithUndo() }, t('End workout')),
     );
     this.timerEl = timer;
     this.timerGauge = restDial;
@@ -790,35 +795,36 @@ export class Workout {
     const nothing = h('p', { class: 'ov-sub nothing', role: 'status' });
     const skipRating = h('button', { type: 'button', class: 'btn big', onclick: () => this.record(mins) });
     // With no reps, nothing will be saved: no rating, just "Correct the reps" (open) and one way out.
-    const question = h('h2', { class: 'ov-question' }, 'How hard was it?');
-    const ruler = ratingScale(DIFFICULTY_LABELS, undefined, (n) => this.record(mins, n));
+    const question = h('h2', { class: 'ov-question' }, t('How hard was it?'));
+    const ruler = ratingScale(DIFFICULTY_LABELS.map((l) => t(l)), undefined, (n) => this.record(mins, n));
     const showStats = (): void => {
       const n = this.repsDone();
-      stats.textContent = `${n === 1 ? 'rep' : 'reps'} in ${mins < 1 ? 'under 1 min' : `${mins} min`}`;
+      stats.textContent = mins < 1 ? t('reps in under 1 min', { n }) : t('reps in {m} min', { n, m: mins });
       // With nothing counted there is no result to caption: the 0 stands alone.
       stats.hidden = n === 0;
       // A workout with no reps is not logged; say so instead of dropping it silently.
       const none = this.repsDone() === 0;
       nothing.textContent = none
         ? skipped
-          ? 'Every exercise was skipped, so nothing is logged. Restart, or add reps below.'
-          : 'No reps counted, so nothing is logged. Add reps below to keep it.'
+          ? t('Every exercise was skipped, so nothing is logged. Restart, or add reps below.')
+          : t('No reps counted, so nothing is logged. Add reps below to keep it.')
         : '';
       nothing.hidden = !none;
-      skipRating.textContent = none ? 'Leave' : 'Save without rating';
+      skipRating.textContent = none ? t('Leave') : t('Save without rating');
       question.hidden = none;
       ruler.hidden = none;
     };
     showStats();
     // With no reps there is no rating to ask for: say the numbers only.
+    const v = voiceLang();
     const ask = skipped
-      ? `Round ${this.round} skipped.`
+      ? t('Round {n} skipped.', { n: this.round }, v)
       : this.repsDone() > 0
-        ? `${this.roundsCounted} of ${this.seq.rounds} rounds. How hard was it?`
-        : 'Nothing counted, not logged.';
-    if (announce) speak(ask);
+        ? t('{n} rounds done.', { n: this.roundsCounted }, v) + t(' How hard was it?', {}, v)
+        : t('Nothing counted, not logged.', {}, v);
+    if (announce) speak(ask, v);
     // Ended with an Undo on screen: ask only once the Undo window has passed.
-    else window.setTimeout(() => this.phase === 'finished' && !this.recorded && speak(ask), 5000);
+    else window.setTimeout(() => this.phase === 'finished' && !this.recorded && speak(ask, v), 5000);
     // The instrument again: one block per planned round, lit for the rounds done; the numeral is the reps.
     const roundsDial = createGauge();
     roundsDial.reps(this.roundsCounted, this.seq.rounds);
@@ -832,7 +838,7 @@ export class Workout {
       'div',
       { class: 'ov-buttons' },
       button(
-        skipped ? `Restart round\u00a0${this.round}` : early ? `Resume round\u00a0${this.round}` : this.round < this.seq.rounds ? `Start round\u00a0${this.round + 1}` : 'One more round',
+        skipped ? t('Restart round\u00a0{n}', { n: this.round }) : early ? t('Resume round\u00a0{n}', { n: this.round }) : this.round < this.seq.rounds ? t('Start round\u00a0{n}', { n: this.round + 1 }) : t('One more round'),
         () => {
           this.wakeUp();
           this.skippedRound = false;
@@ -849,7 +855,7 @@ export class Workout {
       skipRating,
       // Ended before any round was finished: it does not count as a training day, so leaving is offered too.
       this.roundsCounted < 1 && this.repsDone() > 0
-        ? h('button', { type: 'button', class: 'btn big quiet discard', onclick: () => this.discard(mins) }, "Don't log this")
+        ? h('button', { type: 'button', class: 'btn big quiet discard', onclick: () => this.discard(mins) }, t("Don't log this"))
         : null,
     );
     // With no reps there is nothing to rate or log: the ways out come first, above the open fold-out, and the
@@ -863,17 +869,17 @@ export class Workout {
     };
     this.showOverlay(
       // Neutral: the numbers, not a verdict (DESIGN.md, voice).
-      h('h2', { class: `ov-title finish${complete ? ' done' : ''}` }, `${this.roundsCounted} of ${this.seq.rounds} rounds`),
+      h('h2', { class: `ov-title finish${complete ? ' done' : ''}` }, t('{n} of {total} rounds', { n: this.roundsCounted, total: this.seq.rounds })),
       h('div', { class: 'dial finish' }, roundsDial.el, repsNum),
       stats,
       nothing,
       // With no reps at all, the "nothing" line already says it; this note is for a skipped round after counted ones.
-      skipped && this.repsDone() > 0 ? h('p', { class: 'ov-sub note' }, `Every exercise in round ${this.round} was skipped, so it does not count.`) : null,
-      this.roundsCounted < 1 && this.repsDone() > 0 ? h('p', { class: 'ov-sub note' }, 'No round finished, so this will not count as a training day.') : null,
+      skipped && this.repsDone() > 0 ? h('p', { class: 'ov-sub note' }, t('Every exercise in round {n} was skipped, so it does not count.', { n: this.round })) : null,
+      this.roundsCounted < 1 && this.repsDone() > 0 ? h('p', { class: 'ov-sub note' }, t('No round finished, so this will not count as a training day.')) : null,
       h(
         'details',
         { class: 'fix-reps', open: this.repsDone() === 0 || skipped },
-        h('summary', null, 'Correct the reps'),
+        h('summary', null, t('Correct the reps')),
         h('div', { class: 'fix-body' },
         this.exerciseTotals().map(({ exercise }) =>
           h(
@@ -884,7 +890,7 @@ export class Workout {
               value: this.doneBy.get(exercise) ?? 0,
               min: 0,
               max: 999,
-              label: `${getExercise(exercise).name} reps`,
+              label: t('{name} reps', { name: getExercise(exercise).name }),
               onChange: (v) => {
                 this.doneBy.set(exercise, v);
                 showStats();
@@ -926,10 +932,10 @@ export class Workout {
     if (saved) {
       const id = saved.id;
       undoToast(
-        difficulty ? `Saved, rated ${difficulty}` : 'Saved',
+        difficulty ? t('Saved, rated {n}', { n: difficulty }) : t('Saved'),
         () => window.dispatchEvent(new CustomEvent('kbflow-open-entry', { detail: id })),
         () => {},
-        'Change',
+        t('Change'),
       );
     }
   }
@@ -942,7 +948,7 @@ export class Workout {
     this.modeTag.classList.add('offer');
     this.modeTag.setAttribute('role', 'button');
     this.modeTag.tabIndex = 0;
-    this.modeTag.append(h('small', null, 'Tap here to count by hand'));
+    this.modeTag.append(h('small', null, t('Tap here to count by hand')));
   }
 
   private stopOffer(): void {
@@ -966,7 +972,7 @@ export class Workout {
       this.track = null;
       delete this.el.dataset.track;
       this.engine.clearCanvas();
-      this.modeTag.textContent = 'Tap +1 per rep, or Done for all';
+      this.modeTag.textContent = t('Tap +1 per rep, or Done for all');
       this.modeTag.className = 'mode-tag manual';
       this.modeTag.hidden = false;
       this.debugEl.hidden = true;
@@ -990,7 +996,7 @@ export class Workout {
     this.recorded = true;
     this.exit();
     if (entry)
-      undoToast('Workout not logged', () => {
+      undoToast(t('Workout not logged'), () => {
         addHistory(entry);
         window.dispatchEvent(new Event('kbflow-history'));
       });
@@ -1023,7 +1029,7 @@ export class Workout {
     clearTimeout(this.transitionTimeout);
     const was = { phase: this.phase, left: this.timerMs };
     this.finish(false);
-    this.showUndo('Workout ended', () => {
+    this.showUndo(t('Workout ended'), () => {
       if (was.phase === 'rest') {
         this.phase = 'rest';
         this.setTimer(was.left / 1000, () => this.nextRound());
@@ -1079,10 +1085,10 @@ export class Workout {
 
   /** "Round 2 of 5" (or "Rows, round 2 of 5" when no Now row names it): what the pause sheet is pausing. */
   private whereNow(): string {
-    if (this.phase === 'rest') return `Rest before round ${this.round + 1} of ${this.seq.rounds}`;
+    if (this.phase === 'rest') return t('Rest before round {n} of {total}', { n: this.round + 1, total: this.seq.rounds });
     // While counting, "Now: Rows" names the exercise just below; elsewhere the line names it.
-    if (this.phase === 'active') return `Round ${this.round} of ${this.seq.rounds}`;
-    return `${this.exercise.name}, round ${this.round} of ${this.seq.rounds}`;
+    if (this.phase === 'active') return t('Round {n} of {total}', { n: this.round, total: this.seq.rounds });
+    return t('{name}, round {n} of {total}', { name: this.exercise.name, n: this.round, total: this.seq.rounds });
   }
 
   private renderPause(): void {
@@ -1098,7 +1104,7 @@ export class Workout {
 
     if (this.phase === 'active') {
       row(
-        `Now: ${this.exercise.name}`,
+        t('Now: {name}', { name: this.exercise.name }),
         stepper({ value: this.step.reps, min: Math.max(1, this.reps), max: 99, onChange: (v) => (this.step.reps = v) }),
       );
     }
@@ -1106,10 +1112,10 @@ export class Workout {
     const upIdx = this.phase === 'intro' ? this.stepIdx : this.phase === 'active' || this.phase === 'transition' ? this.stepIdx + 1 : 0;
     const up = this.seq.steps[upIdx] ?? (this.round < this.seq.rounds ? this.seq.steps[0] : undefined);
     if (up) {
-      row(`Next: ${getExercise(up.exercise).name}`, stepper({ value: up.reps, min: 1, max: 99, onChange: (v) => (up.reps = v) }));
+      row(t('Next: {name}', { name: getExercise(up.exercise).name }), stepper({ value: up.reps, min: 1, max: 99, onChange: (v) => (up.reps = v) }));
     }
     row(
-      'Countdown',
+      t('Countdown'),
       stepper({
         value: s.delaySec,
         min: 3,
@@ -1120,15 +1126,15 @@ export class Workout {
         },
       }),
       setRows,
-      'Countdown before each exercise, seconds',
+      t('Countdown before each exercise, seconds'),
       'edit-row countdown-row',
     );
-    row('Rounds', stepper({ value: this.seq.rounds, min: this.round, max: 30, onChange: (v) => (this.seq.rounds = v) }), setRows);
+    row(t('Rounds'), stepper({ value: this.seq.rounds, min: this.round, max: 30, onChange: (v) => (this.seq.rounds = v) }), setRows);
     // The camera failed or miscounts mid-set: switch the rest of this workout to +1 without leaving it.
     if (this.engine.cameraReady && this.engine.modelReady) {
       const on = this.forceManual;
       row(
-        'Count by hand',
+        t('Count by hand'),
         h(
           'button',
           {
@@ -1136,16 +1142,16 @@ export class Workout {
             class: `btn toggle${on ? ' on' : ''}`,
             role: 'switch',
             'aria-checked': String(on),
-            'aria-label': 'Count by hand',
+            'aria-label': t('Count by hand'),
             onclick: () => {
               this.forceManual = !on;
               this.renderPause();
             },
           },
-          on ? 'On' : 'Off',
+          on ? t('On') : t('Off'),
         ),
         setRows,
-        'Count by hand',
+        t('Count by hand'),
         'edit-row switch-row',
       );
     }
@@ -1154,19 +1160,19 @@ export class Workout {
     if (this.phase === 'active') {
       const g = createGauge();
       g.reps(this.reps, this.step.reps);
-      setGauge = h('div', { class: 'dial set-gauge', 'aria-hidden': 'true' }, g.el, h('div', { class: 'ov-count' }, String(this.reps), h('span', { class: 'ov-of' }, `of ${this.step.reps}`)));
+      setGauge = h('div', { class: 'dial set-gauge', 'aria-hidden': 'true' }, g.el, h('div', { class: 'ov-count' }, String(this.reps), h('span', { class: 'ov-of' }, t('of {n}', { n: this.step.reps }))));
     }
     const help = h(
       'details',
       { class: 'adjust help', open: this.showHelp },
-      h('summary', null, 'How it works'),
+      h('summary', null, t('How it works')),
       h(
         'div',
         { class: 'help-body' },
-        h('p', null, 'Put the phone 2–3\u00a0m away at hip height, so your whole body is in the picture, head to feet.'),
-        h('p', null, 'The frame shows what the camera sees: a pale frame = counting, orange = get into position, red = step back into the picture.'),
-        h('p', null, '+1 always works, also when the camera counts. Count by hand turns the camera off for the rest of this workout.'),
-        h('p', null, 'Skip moves to the next exercise, with 5 seconds to undo.'),
+        h('p', null, t('Put the phone 2–3\u00a0m away at hip height, so your whole body is in the picture, head to feet.')),
+        h('p', null, t('The frame shows what the camera sees: a pale frame = counting, orange = get into position, red = step back into the picture.')),
+        h('p', null, t('+1 always works, also when the camera counts. Count by hand turns the camera off for the rest of this workout.')),
+        h('p', null, t('Skip moves to the next exercise, with 5 seconds to undo.')),
       ),
     );
     this.showHelp = false;
@@ -1174,15 +1180,15 @@ export class Workout {
     const resume = h(
       'button',
       // The spoken name carries the visible word too ("Paused, resume"), so voice control can say what it sees.
-      { type: 'button', class: 'btn big hand-edge resume', 'aria-label': 'Paused, resume', onclick: () => this.setPaused(false) },
-      h('span', { class: 'rs-state is-paused', 'aria-hidden': 'true' }, icon('pause'), 'Paused'),
-      h('span', { class: 'rs-state is-resume', 'aria-hidden': 'true' }, icon('play'), 'Resume'),
+      { type: 'button', class: 'btn big hand-edge resume', 'aria-label': t('Paused, resume'), onclick: () => this.setPaused(false) },
+      h('span', { class: 'rs-state is-paused', 'aria-hidden': 'true' }, icon('pause'), t('Paused')),
+      h('span', { class: 'rs-state is-resume', 'aria-hidden': 'true' }, icon('play'), t('Resume')),
     );
     window.clearTimeout(this.resumeSwap);
     const left = 3000 - (performance.now() - this.pausedAt);
     const swap = (): void => {
       resume.classList.add('swapped');
-      resume.setAttribute('aria-label', 'Resume');
+      resume.setAttribute('aria-label', t('Resume'));
     };
     if (left <= 0) swap();
     else this.resumeSwap = window.setTimeout(swap, left);
@@ -1192,12 +1198,12 @@ export class Workout {
         'div',
         { class: 'ov-inner' },
         // The state is said by the Resume button itself (user choice); the heading stays for screen readers.
-        h('h2', { class: 'sr-only', id: 'pause-title' }, 'Paused'),
+        h('h2', { class: 'sr-only', id: 'pause-title' }, t('Paused')),
         setGauge,
         h('div', { class: 'ov-kicker' }, this.whereNow()),
         h('div', { class: 'pause-settings' }, rows.length ? h('div', { class: 'edit-list reps-dials' }, ...rows) : null, h('div', { class: 'edit-list set-dials' }, ...setRows)),
         resume,
-        h('button', { type: 'button', class: 'btn big end', onclick: () => this.endEarly() }, 'End workout'),
+        h('button', { type: 'button', class: 'btn big end', onclick: () => this.endEarly() }, t('End workout')),
         help,
       ),
     );
@@ -1276,9 +1282,9 @@ export class Workout {
 
 /** Why the camera did not start, and what to do about it. */
 function cameraProblem(e: unknown): string {
-  if (e instanceof DOMException && e.name === 'NotAllowedError') return 'The camera is blocked. Allow camera access for this site in your browser settings, or count by hand.';
-  if (e instanceof DOMException && e.name === 'NotFoundError') return 'No camera was found on this device.';
-  return 'The camera did not start. Close other apps that use it and try again, or count by hand.';
+  if (e instanceof DOMException && e.name === 'NotAllowedError') return t('The camera is blocked. Allow camera access for this site in your browser settings, or count by hand.');
+  if (e instanceof DOMException && e.name === 'NotFoundError') return t('No camera was found on this device.');
+  return t('The camera did not start. Close other apps that use it and try again, or count by hand.');
 }
 
 function errText(e: unknown): string {

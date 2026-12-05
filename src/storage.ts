@@ -1,3 +1,4 @@
+import { t, type Lang } from './i18n';
 import { EXERCISES, cameraByDefault, getExercise } from './exercises';
 
 export type Mode = 'camera' | 'manual';
@@ -34,6 +35,8 @@ export interface Settings {
   thresholds: Record<string, { lo: number; hi: number }>;
   /** Id of the last log entry when "Not now" was tapped on the add-a-round suggestion. */
   suggestionDismissedAt?: string;
+  /** App language: "auto" follows the phone. */
+  language?: 'auto' | 'en' | 'et';
 }
 
 const SEQ_KEY = 'kbflow.sequences.v1';
@@ -130,13 +133,13 @@ export function formatTime(sec: number): string {
 }
 
 /** A duration for the voice: "2 minutes 30 seconds", never "2:30", which a voice reads as a time of day. */
-export function spokenDuration(sec: number): string {
+export function spokenDuration(sec: number, lang: Lang = 'en'): string {
   const s = Math.max(0, Math.round(sec));
   const m = Math.floor(s / 60);
   const r = s % 60;
-  const min = m ? `${m} ${m === 1 ? 'minute' : 'minutes'}` : '';
-  const secs = r ? `${r} ${r === 1 ? 'second' : 'seconds'}` : '';
-  return [min, secs].filter(Boolean).join(' ') || '0 seconds';
+  const min = m ? t('{n} minutes', { n: m }, lang) : '';
+  const secs = r ? t('{n} seconds', { n: r }, lang) : '';
+  return [min, secs].filter(Boolean).join(' ') || t('{n} seconds', { n: 0 }, lang);
 }
 
 /*

@@ -1263,6 +1263,7 @@ video.cam {
   color: var(--hand);
   border-color: var(--hand);
   min-height: 48px;
+  white-space: nowrap;
 }
 
 /* Exercises in the next workout are orange; skipped ones are grey (user decision). The wind-up
@@ -1867,7 +1868,7 @@ h2.label {
 .ov-title.intro {
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  font-size: var(--t-far-l);
+  font-size: min(var(--t-far-l), calc((100vw - 2.5rem) / var(--word, 1) / 0.74));
 }
 
 .ov-reps b {
@@ -3123,6 +3124,12 @@ html {
   margin-right: 0;
 }
 
+/* Rest's buttons stay on one line each, in every language (Estonian labels run longer). */
+.workout[data-phase='rest'] .ov-buttons .btn.big {
+  white-space: nowrap;
+  padding-inline: 0.4rem;
+}
+
 /* Pause has no heading on screen: its content starts at the top instead of floating in the middle. */
 .pause-layer .ov-inner {
   margin: 0 auto auto;
@@ -3213,7 +3220,7 @@ html {
   }
 
   .ov-title.intro {
-    font-size: min(var(--t-far-l), 12vh);
+    font-size: min(var(--t-far-l), 12vh, calc((100vw - 132px - 3rem) / var(--word, 1) / 0.74));
   }
 
   .ov-title.rest {
@@ -3225,7 +3232,7 @@ html {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-                                 screen uses: titles are centred or left, buttons run to the bottom. */
+                                     screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -3361,10 +3368,6 @@ html {
     font-size: calc(min(72vh, 40vw) * 0.25);
   }
 
-  .workout[data-phase='rest'] .ov-next.big {
-    font-size: var(--t-l);
-  }
-
   /* Finish in landscape: the rounds dial on the left, everything else beside it, above the fold. */
   .workout[data-phase='finished'] .ov-inner {
     display: grid;
@@ -3383,7 +3386,7 @@ html {
   }
 
   /* The left column (heading, gauge, caption) is laid out on its own, pinned to the top: whatever opens
-                                 on the right ("Correct the reps", the rating) never moves it. */
+                                     on the right ("Correct the reps", the rating) never moves it. */
   .workout[data-phase='finished'] .ov-inner > .ov-title.finish {
     grid-column: 1;
     grid-row: auto;
@@ -3445,6 +3448,17 @@ html {
     bottom: calc(0.6rem + var(--safe-b));
     left: auto;
     right: 1rem;
+  }
+
+  /* Rest in landscape: the next line one size down and the buttons on one line each, so End workout stays
+         above the Undo bar in the corner, also with longer words. */
+  .workout[data-phase='rest'] .ov-next.big {
+    font-size: var(--t-ml);
+  }
+
+  .workout[data-phase='rest'] .ov-buttons .btn.big {
+    padding-inline: 0.4rem;
+    white-space: nowrap;
   }
 
   /* The reason under the dial never grows wider than the dial, so it cannot squeeze the list beside it. */
@@ -3700,11 +3714,11 @@ html {
 
   .ov-title.intro {
     padding-inline: 3.2rem;
-    font-size: min(var(--t-far-l), 12vh, 5.6vw);
+    font-size: min(var(--t-far-l), 12vh, 5.6vw, calc((100vw - 132px - 9.4rem) / var(--word, 1) / 0.74));
   }
 
   /* The gauge sits left of centre, so the "Not in view / Tap here to count by hand" label in the
-             bottom-right corner never lies over its arc or its numbers. */
+                 bottom-right corner never lies over its arc or its numbers. */
   .counter {
     left: calc((100% - 132px) * 0.32);
   }
@@ -3798,7 +3812,7 @@ html {
 /* Short phones: a slightly smaller dial with less air, so the sequence list starts above the fold. */
 @media (max-height: 700px) and (orientation: portrait) {
   /* Rest on short phones: a smaller dial and tighter lines, so End workout stays above the Undo bar's place
-       and +30 s and Start now stay on one line each. */
+           and +30 s and Start now stay on one line each. */
   .workout[data-phase='rest'] .dial {
     width: min(66vw, 32vh);
   }
@@ -3813,8 +3827,12 @@ html {
     font-size: var(--t-m);
   }
 
+  .workout[data-phase='rest'] .ov-next.big {
+    font-size: var(--t-ml);
+  }
+
   /* Counting: the gauge is sized from the height that is left, so its arc ends stay above the two-line
-             "Not in view / Tap here to count by hand" label, and below the first-workouts guide when it shows. */
+                 "Not in view / Tap here to count by hand" label, and below the first-workouts guide when it shows. */
   .counter {
     top: calc(var(--safe-t) + 112px);
     transform: translateX(-50%);
@@ -3838,7 +3856,7 @@ html {
   }
 
   /* The intro fits above the button bar on short phones, also with a two-line exercise name:
-                 a smaller figure and dial, less air, and the name capped to the screen's width. */
+                     a smaller figure and dial, less air, and the name capped to the screen's width. */
   .workout[data-phase='intro'] .overlay {
     padding-top: calc(3.2rem + var(--safe-t));
   }
@@ -3848,7 +3866,7 @@ html {
   }
 
   .ov-title.intro {
-    font-size: min(var(--t-far-l), 11.5vw);
+    font-size: min(var(--t-far-l), 11.5vw, calc((100vw - 2.5rem) / var(--word, 1) / 0.74));
     line-height: 1.05;
   }
 
@@ -3865,6 +3883,11 @@ html {
 @media (max-height: 600px) and (orientation: portrait) {
   .workout[data-phase='intro'] .ov-sub {
     display: none;
+  }
+
+  /* Very short phones: the rest dial one more step down, so End workout stays above the Undo bar's place. */
+  .workout[data-phase='rest'] .dial {
+    width: min(60vw, 27vh);
   }
 }
 

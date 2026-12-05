@@ -1,3 +1,4 @@
+import { num, t } from './i18n';
 /**
  * Numbers for the Progress tab, all derived from the workout log.
  * Days are local calendar day numbers (see dayOf); weeks run Monday to Sunday.
@@ -141,19 +142,19 @@ const mostDaysInAWeek = (log: HistoryEntry[]): number => Math.max(0, ...[...week
 /** Consistency is measured in weeks at the user's goal, not days in a row: rest days are part of the plan. */
 const defs = (goal: number): AchievementDef[] => [
   // Only workouts with a finished round count, as for the weekly goal (user decision).
-  { id: 'first', name: 'First workout', target: 1, value: (l) => l.filter((e) => e.rounds > 0).length },
-  { id: 'goalweek', name: `First week with ${goal} training days`, target: goal, value: mostDaysInAWeek },
+  { id: 'first', name: t('First workout'), target: 1, value: (l) => l.filter((e) => e.rounds > 0).length },
+  { id: 'goalweek', name: t('First week with {goal} training days', { goal }), target: goal, value: mostDaysInAWeek },
   ...[2, 4, 8, 12].map((n) => ({
     id: `weeks${n}`,
-    name: `${n} weeks in a row at ${goal} days`,
+    name: t('{n} weeks in a row at {goal} days', { n, goal }),
     target: n,
     value: (l: HistoryEntry[]) => longestWeekStreak(l, goal)?.weeks ?? 0,
   })),
-  ...[10, 25, 50, 100].map((n) => ({ id: `workouts${n}`, name: `${n} workouts`, target: n, value: (l: HistoryEntry[]) => l.filter((e) => e.rounds > 0).length })),
-  ...[500, 1000, 2500, 5000, 10000].map((n) => ({ id: `reps${n}`, name: `${n.toLocaleString('en')} reps in total`, target: n, value: (l: HistoryEntry[]) => sum(l, (e) => e.reps) })),
-  { id: 'day300', name: '300 reps in one day', target: 300, value: (l) => bestDay(l)?.reps ?? 0 },
-  { id: 'weeks26', name: `26 weeks in a row at ${goal} days`, target: 26, value: (l) => longestWeekStreak(l, goal)?.weeks ?? 0 },
-  { id: 'watch', name: 'First workout on the watch', target: 1, value: (l) => l.filter((e) => e.source === 'watch').length },
+  ...[10, 25, 50, 100].map((n) => ({ id: `workouts${n}`, name: t('{n} workouts', { n }), target: n, value: (l: HistoryEntry[]) => l.filter((e) => e.rounds > 0).length })),
+  ...[500, 1000, 2500, 5000, 10000].map((n) => ({ id: `reps${n}`, name: t('{n} reps in total', { n: num(n) }), target: n, value: (l: HistoryEntry[]) => sum(l, (e) => e.reps) })),
+  { id: 'day300', name: t('300 reps in one day'), target: 300, value: (l) => bestDay(l)?.reps ?? 0 },
+  { id: 'weeks26', name: t('{n} weeks in a row at {goal} days', { n: 26, goal }), target: 26, value: (l) => longestWeekStreak(l, goal)?.weeks ?? 0 },
+  { id: 'watch', name: t('First workout on the watch'), target: 1, value: (l) => l.filter((e) => e.source === 'watch').length },
 ];
 
 /** Every achievement with its progress; earned ones carry the time of the workout that earned them. */

@@ -48,12 +48,19 @@ export function doneBeep(): void {
   setTimeout(() => beep(1319, 260), 140);
 }
 
-export function speak(text: string): void {
+/** Speaks `text` in `lang` ("en" or "et"); an Estonian voice is used when the phone has one. */
+export function speak(text: string, lang: 'en' | 'et' = 'en'): void {
   if (!audioPrefs.voice || !('speechSynthesis' in window)) return;
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'en-US';
+    u.lang = lang === 'et' ? 'et-EE' : 'en-US';
+    try {
+      const voice = lang === 'et' ? speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith('et')) : undefined;
+      if (voice) u.voice = voice;
+    } catch {
+      /* the language tag alone picks a voice */
+    }
     u.rate = 1.05;
     speechSynthesis.speak(u);
   } catch {

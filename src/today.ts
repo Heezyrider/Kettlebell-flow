@@ -1,3 +1,4 @@
+import { t } from './i18n';
 /**
  * The Today screen's session dial (DESIGN.md: "The session is a dial").
  *
@@ -57,7 +58,7 @@ function arc(r: number, a0: number, a1: number): string {
 export function sessionDial(opts: DialOptions): HTMLElement {
   const n = Math.max(1, opts.steps.length);
   const gap = n > 1 ? 0.05 : 0;
-  const svg = s('svg', { viewBox: '0 0 300 300', role: 'group', 'aria-label': "Today's exercises" });
+  const svg = s('svg', { viewBox: '0 0 300 300', role: 'group', 'aria-label': t("Today's exercises") });
 
   // Minute-track ticks inside the bezel.
   for (let i = 0; i < 60; i++) {
@@ -75,7 +76,9 @@ export function sessionDial(opts: DialOptions): HTMLElement {
   opts.steps.forEach((step, i) => {
     const a0 = (i / n) * TAU + gap / 2;
     const a1 = ((i + 1) / n) * TAU - gap / 2;
-    const label = `${step.name}, ${step.reps} reps, ${step.enabled ? 'in the next workout' : 'skipped in the next workout'}`;
+    const label = step.enabled
+      ? t('{name}, {reps}, in the next workout', { name: step.name, reps: t('{n} reps', { n: step.reps }) })
+      : t('{name}, {reps}, skipped in the next workout', { name: step.name, reps: t('{n} reps', { n: step.reps }) });
     const toggle = (viaKeyboard = false): void => opts.onToggle(step.index, viaKeyboard);
     const hit = s('path', { d: arc(131, a0, a1), class: 'sector-hit' });
     const sector = s('path', {
@@ -127,14 +130,14 @@ export function sessionDial(opts: DialOptions): HTMLElement {
       s('text', { x: cx, y: C + 18, class: 'subdial-cap' }, caption),
     );
   };
-  subdial(C - 58, String(opts.rounds), opts.rounds === 1 ? 'round' : 'rounds', 'rounds');
-  subdial(C + 58, opts.rest, 'rest', 'rest');
+  subdial(C - 58, String(opts.rounds), t('rounds (caption)', { n: opts.rounds }), 'rounds');
+  subdial(C + 58, opts.rest, t('rest'), 'rest');
 
   // Reps in one round, at six o'clock.
   const perRound = opts.steps.reduce((sum, st) => sum + (st.enabled ? st.reps : 0), 0);
   svg.append(
     s('text', { x: C, y: C + 80, class: 'dial-main', 'data-dial': 'main' }, perRound ? String(perRound) : '–'),
-    s('text', { x: C, y: C + 97, class: 'dial-cap', 'data-dial': 'cap' }, perRound ? 'per round' : ''),
+    s('text', { x: C, y: C + 97, class: 'dial-cap', 'data-dial': 'cap' }, perRound ? t('per round') : ''),
   );
 
   // The hand rests at twelve: the start of the first exercise.
@@ -152,7 +155,7 @@ export function sessionDial(opts: DialOptions): HTMLElement {
       type: 'button',
       class: `crown${opts.roundsLeft ? ' notched' : ''}`,
       disabled: !anyOn,
-      'aria-label': 'Start workout',
+      'aria-label': t('Start workout'),
       'aria-describedby': anyOn ? (opts.roundsLeft ? 'start-line' : undefined) : 'crown-why',
     },
     h('span', { class: 'crown-knob', 'aria-hidden': 'true' }, 'Start'),
@@ -195,7 +198,7 @@ export function sessionDial(opts: DialOptions): HTMLElement {
           main.textContent = st.name;
           main.classList.add('flash');
           main.style.fontSize = `${Math.min(22, Math.floor(150 / (st.name.length * 0.66)))}px`;
-          cap.textContent = `${st.reps} reps`;
+          cap.textContent = t('{n} reps', { n: st.reps });
           cap.classList.add('flash');
         }
       }, 160 + k * step),
@@ -261,7 +264,7 @@ export function sessionDial(opts: DialOptions): HTMLElement {
           // The headline already says "Nothing planned": this reason is for screen readers (it describes the disabled START).
           { class: opts.onRestore ? 'crown-why sr-only' : 'crown-why', id: 'crown-why' },
           // One line of reason; "Turn all back on" stays under the list, where it always is (user choice).
-          opts.onRestore ? 'Every exercise is skipped.' : 'Every exercise is skipped. Turn one on in Edit sequence.',
+          opts.onRestore ? t('Every exercise is skipped.') : t('Every exercise is skipped. Turn one on in Edit sequence.'),
         ),
   );
 }
@@ -280,7 +283,7 @@ export function flashDial(name: string, skipped: boolean): void {
   cap.classList.add('flash');
   // Fit long names ("Alternating halos") inside the minute track: about 150 units of width at that height.
   main.style.fontSize = `${Math.min(22, Math.floor(150 / (name.length * 0.66)))}px`;
-  cap.textContent = skipped ? 'skipped once' : 'back in';
+  cap.textContent = skipped ? t('skipped once') : t('back in');
   window.setTimeout(() => {
     if (!main.isConnected) return;
     [main.textContent, cap.textContent] = before;

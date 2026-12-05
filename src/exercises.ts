@@ -1,3 +1,4 @@
+import { t, type Lang } from './i18n';
 /**
  * Exercise catalogue.
  *
@@ -404,6 +405,20 @@ export const EXERCISES: ExerciseDef[] = [
     detector: pushups,
   },
 ];
+
+/*
+ * Names and placement hints are written in English and shown in the app's language: reading `name` or `hint`
+ * translates on the fly. exerciseName() / exerciseHint() give them in another language (the voice's).
+ */
+const EN_TEXT = new Map(EXERCISES.map((ex) => [ex.id, { name: ex.name, hint: ex.hint }]));
+for (const ex of EXERCISES) {
+  const en = EN_TEXT.get(ex.id) as { name: string; hint: string };
+  Object.defineProperty(ex, 'name', { get: () => t(en.name), enumerable: true });
+  Object.defineProperty(ex, 'hint', { get: () => t(en.hint), enumerable: true });
+}
+
+export const exerciseName = (ex: ExerciseDef, lang: Lang): string => t(EN_TEXT.get(ex.id)?.name ?? ex.name, {}, lang);
+export const exerciseHint = (ex: ExerciseDef, lang: Lang): string => t(EN_TEXT.get(ex.id)?.hint ?? ex.hint, {}, lang);
 
 export function getExercise(id: string): ExerciseDef {
   return EXERCISES.find((e) => e.id === id) ?? EXERCISES[0];

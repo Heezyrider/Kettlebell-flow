@@ -1,3 +1,4 @@
+import { locale, num, shortDay, t, workoutLine } from './i18n';
 /**
  * The Progress tab (DESIGN.md): a year bezel with the trend in one sentence,
  * then records, this week, the calendar, reps per exercise and marks.
@@ -36,11 +37,10 @@ export interface ProgressState {
   calMoved?: boolean;
 }
 
-const fmt = (day: number, options: Intl.DateTimeFormatOptions): string => dayDate(day).toLocaleDateString(undefined, { timeZone: 'UTC', ...options });
+const fmt = (day: number, options: Intl.DateTimeFormatOptions): string => dayDate(day).toLocaleDateString(locale(), { timeZone: 'UTC', ...options });
 const shortDate = (day: number): string => fmt(day, { day: 'numeric', month: 'short' });
-const num = (n: number): string => n.toLocaleString();
-const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-const WEEKDAYS_LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+/** Weekday names, Monday first, in the app's language (5 Jan 2026 is a Monday). */
+const weekdays = (style: 'narrow' | 'long'): string[] => [...Array(7).keys()].map((i) => new Date(2026, 0, 5 + i).toLocaleDateString(locale(), { weekday: style }));
 
 function bar(fraction: number, cls = ''): HTMLElement {
   const fill = h('i', null);
@@ -63,7 +63,7 @@ function achievementRow(a: Achievement): HTMLElement {
       'div',
       { class: 'ach-body' },
       h('b', null, a.name),
-      earned ? h('small', null, new Date(a.earnedAt as number).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })) : null,
+      earned ? h('small', null, new Date(a.earnedAt as number).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })) : null,
     ),
   );
 }
@@ -102,18 +102,18 @@ function yearDial(log: HistoryEntry[], days: Map<number, DayTotal>, now: number,
   let trained = 0;
   let best = { day: -1, reps: 0 };
   for (let d = first; d < first + length; d++) {
-    const t = days.get(d);
-    if (t) {
-      yearReps += t.reps;
-      if (t.rounds > 0) trained++;
-      if (t.reps > best.reps) best = { day: d, reps: t.reps };
+    const tot = days.get(d);
+    if (tot) {
+      yearReps += tot.reps;
+      if (tot.rounds > 0) trained++;
+      if (tot.reps > best.reps) best = { day: d, reps: tot.reps };
     }
   }
   for (let d = first; d < first + length; d++) {
-    const t = days.get(d);
+    const tot = days.get(d);
     const a = angle(d);
-    if (!t) svg.append(line(128, d > today ? 124 : 122, a, `yd-day${d > today ? ' future' : ''}`));
-    else svg.append(line(134, 116, a, `yd-day on${t.full ? ' full' : ''}${d === best.day ? ' best' : ''}${d >= weekStart(today) ? ' now' : ''}`));
+    if (!tot) svg.append(line(128, d > today ? 124 : 122, a, `yd-day${d > today ? ' future' : ''}`));
+    else svg.append(line(134, 116, a, `yd-day on${tot.full ? ' full' : ''}${d === best.day ? ' best' : ''}${d >= weekStart(today) ? ' now' : ''}`));
   }
 
   // Weekly volume: one radial bar per week, length = reps that week.
@@ -132,7 +132,7 @@ function yearDial(log: HistoryEntry[], days: Map<number, DayTotal>, now: number,
   for (let m = 0; m < 12; m++) {
     const d = dayOf(new Date(year, m, 1).getTime());
     const [x, y] = at(147, angle(d) + (TAU / 12) * 0.5);
-    svg.append(sv('text', { x: x.toFixed(1), y: (y + 3.5).toFixed(1), class: 'yd-month' }, new Date(year, m, 1).toLocaleDateString(undefined, { month: 'narrow' })));
+    svg.append(sv('text', { x: x.toFixed(1), y: (y + 3.5).toFixed(1), class: 'yd-month' }, new Date(year, m, 1).toLocaleDateString(locale(), { month: 'narrow' })));
   }
 
   // What each ring is, printed faintly into the ring at twelve like a watch face (user choice).
@@ -142,13 +142,13 @@ function yearDial(log: HistoryEntry[], days: Map<number, DayTotal>, now: number,
     const [x0, y0] = at(r, -0.4);
     const [x1, y1] = at(r, 0.4);
     defs.append(sv('path', { id, d: `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}` }));
-    const t = sv('text', { class: 'yd-legend', 'aria-hidden': 'true' });
-    t.append(sv('textPath', { href: `#${id}`, startOffset: '50%' }, text));
-    svg.append(t);
+    const tot = sv('text', { class: 'yd-legend', 'aria-hidden': 'true' });
+    tot.append(sv('textPath', { href: `#${id}`, startOffset: '50%' }, text));
+    svg.append(tot);
   };
-  ringLabel(143, 'MONTHS', 'yd-l-months');
-  ringLabel(122.5, 'DAYS', 'yd-l-days');
-  ringLabel(101.5, 'WEEKS', 'yd-l-weeks');
+  ringLabel(143, t('MONTHS'), 'yd-l-months');
+  ringLabel(122.5, t('DAYS'), 'yd-l-days');
+  ringLabel(101.5, t('WEEKS'), 'yd-l-weeks');
 
   // Achievements earned this year, engraved as small marks just outside the ticks.
   for (const a of achievements(log, goal)) {
@@ -167,16 +167,16 @@ function yearDial(log: HistoryEntry[], days: Map<number, DayTotal>, now: number,
       sv('text', { x: cx, y: C + 18, class: 'subdial-cap' }, caption),
     );
   };
-  sub(C - 54, String(trained), 'days');
-  sub(C + 54, String(streak), 'wk run');
+  sub(C - 54, String(trained), t('days (caption)', { n: trained }));
+  sub(C + 54, String(streak), t('wk run'));
   svg.append(
     sv('text', { x: C, y: C + 58, class: 'yd-total' }, num(yearReps)),
-    sv('text', { x: C, y: C + 74, class: 'dial-cap' }, `reps in ${year}`),
+    sv('text', { x: C, y: C + 74, class: 'dial-cap' }, t('reps in {year}', { year })),
   );
   // The hand stops short of the day ticks, so today's and this week's marks stay visible.
   const [hx, hy] = at(104, angle(today));
   svg.append(sv('line', { x1: C, y1: C, x2: hx.toFixed(2), y2: hy.toFixed(2), class: 'dial-hand' }), sv('circle', { cx: C, cy: C, r: 5, class: 'dial-pin' }));
-  svg.setAttribute('aria-label', `${year}: ${num(yearReps)} reps on ${trained} days; ${streak} weeks in a row at ${goal} days.`);
+  svg.setAttribute('aria-label', t('{year}: {reps} reps on {days} days; {streak} weeks in a row at {goal} days.', { year, reps: yearReps, days: trained, streak, goal }));
 
   const dial = h('div', { class: 'sdial sapphire' });
   dial.append(svg);
@@ -200,7 +200,7 @@ export function progressCards(
   // A brand-new log: one sentence and nothing else, instead of a wall of zeros.
   if (!log.length) {
     cards.push(
-      h('p', { class: 'trend' }, 'No workouts yet. Start one from Today: it appears on this year\'s dial, and after a few weeks this page shows whether you are getting stronger.'),
+      h('p', { class: 'trend' }, t("No workouts yet. Start one from Today: it appears on this year's dial, and after a few weeks this page shows whether you are getting stronger.")),
     );
     return cards;
   }
@@ -209,7 +209,7 @@ export function progressCards(
   cards.push(yearDial(log, days, now, streak, goal));
   // What the two sub-dials count, in words; with no run yet, last week's days instead of a bold zero.
   // Same rule as the sub-dial and the week: a day counts once a round was finished (user decision).
-  const trainedDays = [...days].filter(([d, t]) => t.rounds > 0 && d >= dayOf(new Date(new Date(now).getFullYear(), 0, 1).getTime())).length;
+  const trainedDays = [...days].filter(([d, tot]) => tot.rounds > 0 && d >= dayOf(new Date(new Date(now).getFullYear(), 0, 1).getTime())).length;
   const lastWeekDays = daysThisWeek(log, now - 7 * 86400000);
   // A log that began this week, or part-way through last week, has no full "last week" to compare with: those lines are left out, not shown as zeros.
   // "Had" = the log reaches back to last Monday or before, so the whole of last week is in it.
@@ -218,12 +218,12 @@ export function progressCards(
     h(
       'p',
       { class: 'trend' },
-      h('b', null, `${trainedDays} training ${trainedDays === 1 ? 'day' : 'days'}`),
-      ' this year. ',
+      h('b', null, t('{n} training days', { n: trainedDays })),
+      t(' this year. '),
       streak > 0
-        ? [h('b', null, `${streak} ${streak === 1 ? 'week' : 'weeks'} in a row`), ` at ${goal} days.`]
+        ? [h('b', null, t('{n} weeks in a row', { n: streak })), t(' at {goal} days.', { goal })]
         : hadLastWeek
-          ? `Last week: ${lastWeekDays} of ${goal} days.`
+          ? t('Last week: {days}.', { days: t('{n} of {total} days', { n: lastWeekDays, total: goal }) })
           : '',
     ),
   );
@@ -232,16 +232,16 @@ export function progressCards(
       'p',
       { class: 'trend' },
       trend.recent === 0 && trend.previous === 0
-        ? 'Train for a few weeks and the trend shows here: your weekly reps against the month before.'
+        ? t('Train for a few weeks and the trend shows here: your weekly reps against the month before.')
         : trend.change === null
-          ? [h('b', null, num(trend.recent)), trend.weeks === 1 ? ' reps last week.' : ` reps a week over the last ${trend.weeks === 4 ? 'four' : trend.weeks} weeks.`]
+          ? [h('b', null, num(trend.recent)), trend.weeks === 1 ? t(' reps last week.', { n: trend.recent }) : t('reps a week over the last {n} weeks.', { n: trend.weeks })]
           : trend.change === 0
-            ? [h('b', null, num(trend.recent)), ` reps a week over the last four weeks, level with the four before (${num(trend.previous)}).`]
+            ? [h('b', null, num(trend.recent)), t(' reps a week over the last four weeks, level with the four before ({prev}).', { prev: num(trend.previous) })]
             : [
                 h('b', null, num(trend.recent)),
-                ' reps a week over the last four weeks, ',
-                h('b', { class: trend.change > 0 ? 'up' : 'down' }, `${trend.change > 0 ? 'up' : 'down'} ${Math.abs(trend.change)}%`),
-                ` on the four before (${num(trend.previous)}).`,
+                t(' reps a week over the last four weeks, '),
+                h('b', { class: trend.change > 0 ? 'up' : 'down' }, t(trend.change > 0 ? 'up {n}%' : 'down {n}%', { n: Math.abs(trend.change) })),
+                t(' on the four before ({prev}).', { prev: num(trend.previous) }),
               ],
     ),
   );
@@ -258,11 +258,11 @@ export function progressCards(
       h(
         'section',
         { class: 'card' },
-        recordRow('All time', num(totalReps), `${num(log.length)} workouts, ${num(totalRounds)} rounds.`),
-        recordRow('Best day', bd ? num(bd.reps) : '–', bd ? shortDate(bd.day) : ''),
-        recordRow('Best week', bw ? num(bw.reps) : '–', bw ? `${shortDate(bw.start)} – ${shortDate(bw.start + 6)}` : ''),
-        recordRow('Longest run', ls ? `${ls.weeks}` : '–', ls ? `weeks at ${goal} days, to ${shortDate(ls.end + 6)}` : `weeks at ${goal} days`),
-        recordRow('Effort, last 5', avg, 'of 6'),
+        recordRow(t('All time'), num(totalReps), t('{w} workouts, {r} rounds.', { w: log.length, r: totalRounds })),
+        recordRow(t('Best day'), bd ? num(bd.reps) : '–', bd ? shortDate(bd.day) : ''),
+        recordRow(t('Best week'), bw ? num(bw.reps) : '–', bw ? `${shortDate(bw.start)} – ${shortDate(bw.start + 6)}` : ''),
+        recordRow(t('Longest run'), ls ? `${ls.weeks}` : '–', ls ? t('weeks at {goal} days, to {date}', { goal, date: shortDate(ls.end + 6) }) : t('weeks at {goal} days', { goal })),
+        recordRow(t('Effort, last 5'), avg, t('of 6')),
       ),
     );
   }
@@ -279,8 +279,8 @@ export function progressCards(
   const length = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
   const lead = (first.getDay() + 6) % 7;
   const recordDay = bd?.day;
-  const cells: HTMLElement[] = WEEKDAYS.map((d) => h('span', { class: 'cal-head' }, d));
-  cells.push(h('span', { class: 'cal-head' }, 'Week'));
+  const cells: HTMLElement[] = weekdays('narrow').map((d) => h('span', { class: 'cal-head' }, d));
+  cells.push(h('span', { class: 'cal-head' }, t('Week')));
   // Week sums come from the whole log, so a week that spans two months shows its full total.
   const weekReps = weekTotals(log);
   for (let slot = 0; slot < Math.ceil((lead + length) / 7) * 7; slot++) {
@@ -288,12 +288,12 @@ export function progressCards(
     if (date < 1 || date > length) {
       // A neighbouring month's day: shown faintly with its reps, so the week total adds up to what is on screen.
       const day = firstDay + date - 1;
-      const t = days.get(day);
-      cells.push(h('span', { class: 'cal-day other', 'aria-hidden': 'true' }, h('small', null, dayDate(day).getUTCDate()), t ? h('b', null, num(t.reps)) : null));
+      const tot = days.get(day);
+      cells.push(h('span', { class: 'cal-day other', 'aria-hidden': 'true' }, h('small', null, dayDate(day).getUTCDate()), tot ? h('b', null, num(tot.reps)) : null));
     } else {
       const day = firstDay + date - 1;
-      const t = days.get(day);
-      const cls = ['cal-day', t ? (t.full ? 'full' : t.rounds > 0 ? 'part' : 'started') : '', day === today ? 'today' : '', day === state.selectedDay ? 'selected' : '', t && day === recordDay ? 'best' : '']
+      const tot = days.get(day);
+      const cls = ['cal-day', tot ? (tot.full ? 'full' : tot.rounds > 0 ? 'part' : 'started') : '', day === today ? 'today' : '', day === state.selectedDay ? 'selected' : '', tot && day === recordDay ? 'best' : '']
         .filter(Boolean)
         .join(' ');
       cells.push(
@@ -302,16 +302,16 @@ export function progressCards(
           {
             type: 'button',
             class: cls,
-            disabled: !t,
-            'aria-label': `${shortDate(day)}${t ? `, ${t.reps} reps, ${t.full ? 'all rounds' : t.rounds > 0 ? 'partial' : 'started, no round finished'}${day === recordDay ? ', best day' : ''}` : ''}${day === today ? ', today' : ''}`,
-            'aria-pressed': t ? String(day === state.selectedDay) : undefined,
+            disabled: !tot,
+            'aria-label': `${shortDate(day)}${tot ? `, ${t('{n} reps', { n: tot.reps })}, ${tot.full ? t('all rounds') : tot.rounds > 0 ? t('partial') : t('started, no round finished')}${day === recordDay ? t(', best day') : ''}` : ''}${day === today ? t(', today') : ''}`,
+            'aria-pressed': tot ? String(day === state.selectedDay) : undefined,
             onclick: () => {
               state.selectedDay = state.selectedDay === day ? null : day;
               rerender();
             },
           },
           h('small', null, date),
-          t ? h('b', null, num(t.reps)) : null,
+          tot ? h('b', null, num(tot.reps)) : null,
         ),
       );
     }
@@ -333,7 +333,7 @@ export function progressCards(
         type: 'button',
         class: 'btn icon',
         disabled,
-        'aria-label': delta < 0 ? 'Previous month' : 'Next month',
+        'aria-label': delta < 0 ? t('Previous month') : t('Next month'),
         onclick: () => {
           state.monthOffset += delta;
           state.calMoved = true;
@@ -349,27 +349,27 @@ export function progressCards(
       h(
         'div',
         { class: 'field-row' },
-        h('h2', { class: 'label' }, 'Calendar'),
+        h('h2', { class: 'label' }, t('Calendar')),
         // Lume only for a full day; a partial day is cream, a day that does not count is muted (DESIGN.md).
         todayTotal
-          ? h('span', { class: `today${todayTotal.full ? ' done' : todayTotal.rounds > 0 ? ' part' : ' started'}` }, `Today: ${num(todayTotal.reps)} reps`)
+          ? h('span', { class: `today${todayTotal.full ? ' done' : todayTotal.rounds > 0 ? ' part' : ' started'}` }, t('Today: {n} reps', { n: todayTotal.reps }))
           : null,
       ),
       h(
         'div',
         { class: 'field-row' },
         nav(-1, 'left', shownMonth <= firstMonth),
-        h('b', { class: 'cal-title' }, first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })),
+        h('b', { class: 'cal-title' }, first.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })),
         nav(1, 'right', state.monthOffset >= 0),
       ),
       h('div', { class: 'cal' }, cells),
       h(
         'div',
         { class: 'cal-legend' },
-        h('span', null, h('i', { class: 'cal-key part' }), 'partial'),
-        h('span', null, h('i', { class: 'cal-key full' }), 'all rounds'),
-        h('span', null, h('i', { class: 'cal-key best' }), 'best day'),
-        h('span', null, h('i', { class: 'cal-key today' }), 'today'),
+        h('span', null, h('i', { class: 'cal-key part' }), t('partial')),
+        h('span', null, h('i', { class: 'cal-key full' }), t('all rounds')),
+        h('span', null, h('i', { class: 'cal-key best' }), t('best day')),
+        h('span', null, h('i', { class: 'cal-key today' }), t('today')),
       ),
       selected.length
         ? h(
@@ -379,13 +379,13 @@ export function progressCards(
               h(
                 'li',
                 { class: 'hist-row' },
-                h('span', { class: 'hist-date' }, new Date(e.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })),
-                h('span', { class: 'hist-main' }, `${e.rounds} of ${e.plannedRounds}\u00a0rounds, ${num(e.reps)}\u00a0reps, ${e.minutes < 1 ? 'under\u00a01\u00a0min' : `${e.minutes}\u00a0min`}`),
-                e.difficulty ? h('span', { class: 'hist-rate' }, `${e.difficulty}/6 ${DIFFICULTY_LABELS[e.difficulty - 1]}`) : null,
+                h('span', { class: 'hist-date' }, shortDay(e.at)),
+                h('span', { class: 'hist-main' }, workoutLine(e.rounds, e.plannedRounds, e.reps, e.minutes)),
+                e.difficulty ? h('span', { class: 'hist-rate' }, `${e.difficulty}/6 ${t(DIFFICULTY_LABELS[e.difficulty - 1])}`) : null,
               ),
             ),
           )
-        : h('p', { class: 'muted small' }, 'Tap a day to see its workouts. Edit them in the Log below.'),
+        : h('p', { class: 'muted small' }, t('Tap a day to see its workouts. Edit them in the Log below.')),
     );
 
   /* ---- this week ---- */
@@ -405,12 +405,12 @@ export function progressCards(
       h(
         'div',
         { class: 'field-row' },
-        h('h2', { class: 'label' }, 'This week'),
-        h('span', { class: trainedThisWeek >= goal ? 'up' : 'muted' }, `${trainedThisWeek} of ${goal} days`),
+        h('h2', { class: 'label' }, t('This week')),
+        h('span', { class: trainedThisWeek >= goal ? 'up' : 'muted' }, t('{n} of {total} days', { n: trainedThisWeek, total: goal })),
       ),
       // An empty week is one line, not an empty chart.
       week.total === 0
-        ? h('p', { class: 'muted small' }, hadLastWeek ? `No training yet this week. Last week: ${num(lastWeek)} reps.` : 'No training yet this week.')
+        ? h('p', { class: 'muted small' }, hadLastWeek ? t('No training yet this week. Last week: {n} reps.', { n: lastWeek }) : t('No training yet this week.'))
         : h(
         'div',
         { class: 'bars' },
@@ -427,10 +427,10 @@ export function progressCards(
           for (let j = LEVELS - 1; j >= 0; j--) ladder.append(h('i', { class: j < lit - 1 ? 'on' : j === lit - 1 ? (best ? 'peak' : 'on') : '' }));
           return h(
             'div',
-            { class: `bar-col${i === week.todayIndex ? ' today' : ''}${started ? ' started' : ''}`, 'aria-label': `${WEEKDAYS_LONG[i]}: ${reps ? `${num(reps)} reps` : 'no training'}` },
+            { class: `bar-col${i === week.todayIndex ? ' today' : ''}${started ? ' started' : ''}`, 'aria-label': `${weekdays('long')[i]}: ${reps ? t('{n} reps', { n: reps }) : t('no training')}` },
             h('small', null, reps ? num(reps) : ''),
             ladder,
-            h('span', { 'aria-hidden': 'true' }, WEEKDAYS[i]),
+            h('span', { 'aria-hidden': 'true' }, weekdays('narrow')[i]),
           );
         }),
       ),
@@ -440,7 +440,7 @@ export function progressCards(
             'span',
             null,
             h('b', null, num(week.total)),
-            hadLastWeek ? ' reps. Last week by this day: ' : ' reps.',
+            hadLastWeek ? t(' reps. Last week by this day: ') : t(' reps.'),
             hadLastWeek ? h('b', null, num(week.lastWeekSoFar)) : null,
             showChange ? h('span', { class: (change as number) > 0 ? 'up' : 'muted' }, ` (${(change as number) > 0 ? '+' : '−'}${Math.abs(change as number)}%)`) : '',
           ),
@@ -457,9 +457,9 @@ export function progressCards(
       h(
         'section',
         { class: 'card' },
-        h('h2', { class: 'label' }, 'Reps per exercise'),
+        h('h2', { class: 'label' }, t('Reps per exercise')),
         byExercise.map((x) => h('div', { class: 'ex-row' }, h('span', null, getExercise(x.exercise).name), h('b', null, num(x.reps)), bar(x.reps / most, 'thin'))),
-        h('span', { class: 'muted small' }, 'From workouts that have a per-exercise record.'),
+        h('span', { class: 'muted small' }, t('From workouts that have a per-exercise record.')),
       ),
     );
   }
@@ -471,8 +471,8 @@ export function progressCards(
     h(
       'section',
       { class: 'card' },
-      h('h2', { class: 'label' }, earned.length ? `Marks earned: ${earned.length}` : 'Marks'),
-      earned.length ? (state.allAchievements ? earned : earned.slice(0, 3)).map(achievementRow) : h('p', { class: 'muted small' }, 'Marks appear here as you earn them.'),
+      h('h2', { class: 'label' }, earned.length ? t('Marks earned: {n}', { n: earned.length }) : t('Marks')),
+      earned.length ? (state.allAchievements ? earned : earned.slice(0, 3)).map(achievementRow) : h('p', { class: 'muted small' }, t('Marks appear here as you earn them.')),
       earned.length > 3
         ? h(
             'button',
@@ -484,7 +484,7 @@ export function progressCards(
                 rerender();
               },
             },
-            state.allAchievements ? 'Show fewer' : `All ${earned.length} marks`,
+            state.allAchievements ? t('Show fewer') : t('All {n} marks', { n: earned.length }),
           )
         : null,
     ),
@@ -495,7 +495,7 @@ export function progressCards(
     h(
       'details',
       { class: 'adjust records-fold', open: state.recordsOpen },
-      h('summary', { onclick: () => (state.recordsOpen = !state.recordsOpen) }, 'Records and marks'),
+      h('summary', { onclick: () => (state.recordsOpen = !state.recordsOpen) }, t('Records and marks')),
       h('div', { class: 'adjust-body' }, folded),
     ),
   );

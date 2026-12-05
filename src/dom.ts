@@ -1,3 +1,4 @@
+import { t } from './i18n';
 type Child = Node | string | number | null | false | undefined;
 
 /** Tiny hyperscript helper: h('button', { class: 'x', onclick: fn }, 'Label'). */
@@ -51,9 +52,9 @@ export function stepper(opts: {
   return h(
     'div',
     { class: 'stepper' },
-    h('button', { type: 'button', class: 'btn stepper-btn', 'aria-label': name('decrease'), onclick: () => set(value - step) }, '−'),
+    h('button', { type: 'button', class: 'btn stepper-btn', 'aria-label': name(t('decrease')), onclick: () => set(value - step) }, '−'),
     out,
-    h('button', { type: 'button', class: 'btn stepper-btn', 'aria-label': name('increase'), onclick: () => set(value + step) }, '+'),
+    h('button', { type: 'button', class: 'btn stepper-btn', 'aria-label': name(t('increase')), onclick: () => set(value + step) }, '+'),
   );
 }
 
@@ -99,7 +100,7 @@ export function commitToast(): void {
 }
 
 /** A 5 s bar with one way back; `action` names it ("Undo", or "Change" where going back means editing). */
-export function undoToast(text: string, undo: () => void, done: () => void = () => {}, action = 'Undo'): void {
+export function undoToast(text: string, undo: () => void, done: () => void = () => {}, action = t('Undo')): void {
   commitToast();
   pendingDone = done;
   const undoBtn = h('button', { type: 'button', class: 'btn' }, action);
@@ -119,10 +120,10 @@ export function undoToast(text: string, undo: () => void, done: () => void = () 
  * The 1-6 effort scale as an engraved ruler (user choice D): six numbers over a hairline with a notch
  * each; the chosen one gets the orange hand. Each column is a full-height button (48px+).
  */
-export function ratingScale(labels: readonly string[], selected: number | undefined, onPick: (n: number) => void, question = 'How hard was it'): HTMLElement {
+export function ratingScale(labels: readonly string[], selected: number | undefined, onPick: (n: number) => void, question = t('How hard was it')): HTMLElement {
   return h(
     'div',
-    { class: 'rscale', role: 'group', 'aria-label': `${question}, 1 to ${labels.length}` },
+    { class: 'rscale', role: 'group', 'aria-label': t('{q}, 1 to {n}', { q: question, n: labels.length }) },
     h(
       'div',
       { class: 'rs-keys' },

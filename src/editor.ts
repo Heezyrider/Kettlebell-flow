@@ -1,3 +1,4 @@
+import { t } from './i18n';
 /** Sequence editor: add, remove, reorder exercises; reps; camera or manual; on or off for good. Changes save immediately. */
 import { clear, confirmButton, h, stepper, undoToast } from './dom';
 import { icon } from './icons';
@@ -19,7 +20,7 @@ export function renderEditor(
 
   const renderSteps = (): void => {
     clear(list);
-    if (!seq.steps.length) list.append(h('p', { class: 'muted' }, 'No exercises yet. Add one below.'));
+    if (!seq.steps.length) list.append(h('p', { class: 'muted' }, t('No exercises yet. Add one below.')));
     seq.steps.forEach((step, i) => {
       const ex = getExercise(step.exercise);
       const move = (dir: number): void => {
@@ -33,7 +34,7 @@ export function renderEditor(
         'select',
         {
           class: 'input',
-          'aria-label': 'Exercise',
+          'aria-label': t('Exercise'),
           onchange: (e: Event) => {
             const next = getExercise((e.target as HTMLSelectElement).value);
             step.exercise = next.id;
@@ -64,7 +65,7 @@ export function renderEditor(
           },
           label,
         );
-      const modeBtn = h('div', { class: 'segmented', role: 'group', 'aria-label': `${ex.name}: how reps are counted` }, seg('camera', 'Camera'), seg('manual', 'Tap'));
+      const modeBtn = h('div', { class: 'segmented', role: 'group', 'aria-label': t('{name}: how reps are counted', { name: ex.name }) }, seg('camera', t('Camera')), seg('manual', t('Tap')));
       // Off here = left out of every workout until turned back on (a skip on Today lasts one workout).
       const on = step.enabled !== false;
       const onSwitch = h(
@@ -74,16 +75,16 @@ export function renderEditor(
           class: `btn toggle${on ? ' on' : ''}`,
           role: 'switch',
           'aria-checked': String(on),
-          'aria-label': `${ex.name} in workouts`,
+          'aria-label': t('{name} in workouts', { name: ex.name }),
           onclick: () => {
             step.enabled = !on;
             save();
             renderSteps();
           },
         },
-        on ? 'On' : 'Off',
+        on ? t('On') : t('Off'),
       );
-      const onBtn = h('label', { class: 'in-workouts' }, h('span', null, 'In workouts'), onSwitch);
+      const onBtn = h('label', { class: 'in-workouts' }, h('span', null, t('In workouts')), onSwitch);
       // One compact line per exercise (reps, name, how it counts); the controls fold out under it.
       // Reps are typed straight into the row, as on Today (1-99).
       const repsEl = h('input', {
@@ -93,7 +94,7 @@ export function renderEditor(
         pattern: '[0-9]*',
         maxLength: 3,
         value: String(step.reps),
-        'aria-label': `${ex.name} reps`,
+        'aria-label': t('{name} reps', { name: ex.name }),
         onclick: (ev: Event) => ev.preventDefault(),
         onkeydown: (ev: KeyboardEvent) => {
           ev.stopPropagation();
@@ -121,7 +122,7 @@ export function renderEditor(
           { class: 'step-sum' },
           repsEl,
           h('span', { class: 'step-name' }, ex.name),
-          h('small', null, !on ? 'Off' : camera ? 'Camera' : 'Tap'),
+          h('small', null, !on ? t('Off') : camera ? t('Camera') : t('Tap')),
         ),
         h(
           'div',
@@ -134,7 +135,7 @@ export function renderEditor(
               value: step.reps,
               min: 1,
               max: 99,
-              label: `${ex.name} reps`,
+              label: t('{name} reps', { name: ex.name }),
               onChange: (v) => {
                 step.reps = v;
                 repsEl.value = String(v);
@@ -146,27 +147,27 @@ export function renderEditor(
           onBtn,
           // Reliability is only worth a sentence where it is not simply "reliable".
           !canCamera
-            ? h('small', { class: 'conf' }, 'The camera cannot count this one: tap +1 or Done.')
+            ? h('small', { class: 'conf' }, t('The camera cannot count this one: tap +1 or Done.'))
             : ex.confidence !== 'high'
-              ? h('small', { class: 'conf' }, 'Camera counting is fairly reliable here; +1 is there if it misses one.')
+              ? h('small', { class: 'conf' }, t('Camera counting is fairly reliable here; +1 is there if it misses one.'))
               : null,
           h(
             'div',
             { class: 'step-actions' },
-            h('button', { type: 'button', class: 'btn icon', disabled: i === 0, 'aria-label': `Move ${ex.name} up`, onclick: () => move(-1) }, icon('up')),
-            h('button', { type: 'button', class: 'btn icon', disabled: i === seq.steps.length - 1, 'aria-label': `Move ${ex.name} down`, onclick: () => move(1) }, icon('down')),
+            h('button', { type: 'button', class: 'btn icon', disabled: i === 0, 'aria-label': t('Move {name} up', { name: ex.name }), onclick: () => move(-1) }, icon('up')),
+            h('button', { type: 'button', class: 'btn icon', disabled: i === seq.steps.length - 1, 'aria-label': t('Move {name} down', { name: ex.name }), onclick: () => move(1) }, icon('down')),
             h(
               'button',
               {
                 type: 'button',
                 class: 'btn icon danger',
-                'aria-label': `Remove ${ex.name}`,
+                'aria-label': t('Remove {name}', { name: ex.name }),
                 onclick: () => {
                   const [removed] = seq.steps.splice(i, 1);
                   save();
                   renderSteps();
                   // Removing is instant, with 5 seconds to take it back (DESIGN.md, hard-to-undo actions).
-                  undoToast(`Removed ${ex.name}`, () => {
+                  undoToast(t('Removed {name}', { name: ex.name }), () => {
                     seq.steps.splice(Math.min(i, seq.steps.length), 0, removed);
                     save();
                     renderSteps();
@@ -182,7 +183,7 @@ export function renderEditor(
     });
   };
 
-  const addSelect = h('select', { class: 'input', 'aria-label': 'Exercise to add' }, EXERCISES.map((e) => h('option', { value: e.id }, e.name)));
+  const addSelect = h('select', { class: 'input', 'aria-label': t('Exercise to add') }, EXERCISES.map((e) => h('option', { value: e.id }, e.name)));
 
   clear(root);
   root.append(
@@ -192,20 +193,20 @@ export function renderEditor(
       h(
         'header',
         { class: 'topbar' },
-        h('button', { type: 'button', class: 'btn', onclick: () => onClose(seq.id) }, 'Close'),
-        h('h1', null, 'Edit sequence'),
+        h('button', { type: 'button', class: 'btn', onclick: () => onClose(seq.id) }, t('Close')),
+        h('h1', null, t('Edit sequence')),
       ),
       h(
         'label',
         { class: 'card field' },
-        h('span', { class: 'label' }, 'Name'),
+        h('span', { class: 'label' }, t('Name')),
         h('input', {
           class: 'input',
           type: 'text',
           value: seq.name,
           maxLength: 60,
           oninput: (e: Event) => {
-            seq.name = (e.target as HTMLInputElement).value.trim() || 'Untitled';
+            seq.name = (e.target as HTMLInputElement).value.trim() || t('Untitled');
             save();
           },
         }),
@@ -226,7 +227,7 @@ export function renderEditor(
               renderSteps();
             },
           },
-          'Add exercise',
+          t('Add exercise'),
         ),
       ),
       h(
@@ -240,24 +241,24 @@ export function renderEditor(
             onclick: () => {
               const copy: Sequence = JSON.parse(JSON.stringify(seq));
               copy.id = uid();
-              copy.name = `${seq.name} copy`;
+              copy.name = t('{name} copy', { name: seq.name });
               copy.steps.forEach((s) => (s.id = uid()));
               sequences.push(copy);
               save();
               renderEditor(root, sequences, settings, copy.id, onClose);
             },
           },
-          'Duplicate',
+          t('Duplicate'),
         ),
         Object.assign(
-          confirmButton('Delete sequence', `Tap again to delete "${seq.name}"`, 'btn danger', () => {
+          confirmButton(t('Delete sequence'), t('Tap again to delete "{name}"', { name: seq.name }), 'btn danger', () => {
             sequences.splice(sequences.indexOf(seq), 1);
             save();
             onClose(sequences[0].id);
           }),
           { disabled: sequences.length <= 1 },
         ),
-        sequences.length <= 1 ? h('p', { class: 'muted small' }, 'This is your only sequence, so it cannot be deleted.') : null,
+        sequences.length <= 1 ? h('p', { class: 'muted small' }, t('This is your only sequence, so it cannot be deleted.')) : null,
       ),
     ),
   );
