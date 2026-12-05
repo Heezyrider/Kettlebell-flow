@@ -211,8 +211,9 @@ export function progressCards(
   // Same rule as the sub-dial and the week: a day counts once a round was finished (user decision).
   const trainedDays = [...days].filter(([d, t]) => t.rounds > 0 && d >= dayOf(new Date(new Date(now).getFullYear(), 0, 1).getTime())).length;
   const lastWeekDays = daysThisWeek(log, now - 7 * 86400000);
-  // A log that began this week has no "last week" to compare with: those lines are left out, not shown as zeros.
-  const hadLastWeek = Math.min(...days.keys()) < weekStart(today);
+  // A log that began this week, or part-way through last week, has no full "last week" to compare with: those lines are left out, not shown as zeros.
+  // "Had" = the log reaches back to last Monday or before, so the whole of last week is in it.
+  const hadLastWeek = Math.min(...days.keys()) <= weekStart(today) - 7;
   cards.push(
     h(
       'p',

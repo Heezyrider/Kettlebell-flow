@@ -351,7 +351,7 @@
   z-index: 3;
   background: oklch(0.12 0.008 60 / 0.78);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-2);
   padding: 0.5rem 0.6rem;
   font-size: var(--t-xs);
   font-family: var(--font-text);
@@ -1562,8 +1562,10 @@ video.cam {
   translate: -1.2rem 0;
 }
 
+/* The headline keeps two lines' height, so the list never jumps when it shortens to "Nothing planned". */
 .today-head h1 {
   text-wrap: balance;
+  min-height: 2lh;
 }
 
 /* Nothing to press while the camera loads, except Exit. */
@@ -2425,7 +2427,7 @@ body:has(.toast) .screen {
 .vu i {
   display: block;
   height: 3px;
-  border-radius: 1px;
+  border-radius: var(--r-0);
   background: oklch(0.3 0.02 150);
 }
 
@@ -2550,7 +2552,7 @@ body:has(.step-list) .toast {
   width: 58px;
   height: 32px;
   box-sizing: border-box;
-  border-radius: 16px;
+  border-radius: var(--r-3);
   border: 1px solid var(--line);
   background: var(--deep);
 }
@@ -2725,7 +2727,7 @@ body:has(.step-list) .toast {
   top: 18%;
   bottom: 18%;
   width: 2px;
-  border-radius: 1px;
+  border-radius: var(--r-0);
   background: oklch(0.88 0.08 95 / 0.55);
 }
 
@@ -3075,7 +3077,7 @@ html {
 .countdown-row .stepper-value::after {
   content: 's';
   font-family: var(--font-text);
-  font-size: 0.45em;
+  font-size: var(--t-xs);
   color: var(--muted);
   margin-left: 0.1em;
   margin-top: 0.6em;
@@ -3211,7 +3213,7 @@ html {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-                     screen uses: titles are centred or left, buttons run to the bottom. */
+                         screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -3237,8 +3239,28 @@ html {
     padding-right: 1rem;
   }
 
+  /* "Camera not available" and the loading steps sit in the middle of the screen, as in portrait. */
+  .workout[data-phase='loading'] .ov-inner {
+    margin: auto;
+  }
+
+  /* On the intro the Undo bar sits above Start now, over the hint and "Then" lines, never over the exercise name (user choice). */
   .workout.workout[data-phase='intro'] .undo {
     min-height: 0;
+    top: auto;
+    bottom: calc(4.3rem + var(--safe-b));
+    left: calc((100% - 132px) / 2);
+    right: auto;
+    translate: -50% 0;
+    max-width: calc(100% - 132px - 2rem);
+  }
+
+  /* One line of hint: the intro keeps Start now on screen at every landscape height. */
+  .workout[data-phase='intro'] .ov-sub {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
   }
 
   /* On the intro the bar says "Skipped …", which stands in for the kicker for those 5 s. */
@@ -3251,7 +3273,7 @@ html {
   }
 
   .dial.small {
-    width: 34vh;
+    width: 30vh;
   }
 
   .dial .ov-count {
@@ -3282,7 +3304,7 @@ html {
   }
 
   .figure {
-    width: 30vh;
+    width: 27vh;
   }
 
   .ov-side {
@@ -3352,7 +3374,7 @@ html {
   }
 
   /* The left column (heading, gauge, caption) is laid out on its own, pinned to the top: whatever opens
-                     on the right ("Correct the reps", the rating) never moves it. */
+                         on the right ("Correct the reps", the rating) never moves it. */
   .workout[data-phase='finished'] .ov-inner > .ov-title.finish {
     grid-column: 1;
     grid-row: auto;
@@ -3617,6 +3639,29 @@ html {
   }
 }
 
+/* Narrower phones held sideways: tighter columns, the mode under the name, Progress in one column. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 760px) {
+  .today-head h1 {
+    min-height: 3lh;
+  }
+
+  .ex-item .ex-pick {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    align-content: center;
+  }
+
+  .screen.tab-progress {
+    display: block;
+  }
+
+  .screen.tab-progress > .year-wrap {
+    position: relative;
+    top: auto;
+    margin: 0 auto 1rem;
+  }
+}
+
 @media (max-width: 359px) {
   /* The Undo bar sits lower, with air between it and End workout. */
   .workout[data-phase='rest'] .undo {
@@ -3707,6 +3752,36 @@ html {
   .dial-wrap {
     margin: 0.4rem auto 0.2rem;
     width: min(66vw, 19rem);
+  }
+
+  /* The intro fits above the button bar on short phones, also with a two-line exercise name:
+         a smaller figure and dial, less air, and the name capped to the screen's width. */
+  .workout[data-phase='intro'] .overlay {
+    padding-top: calc(3.2rem + var(--safe-t));
+  }
+
+  .workout[data-phase='intro'] .ov-inner {
+    gap: 0.35rem;
+  }
+
+  .ov-title.intro {
+    font-size: min(var(--t-far-l), 11.5vw);
+    line-height: 1.05;
+  }
+
+  .ov-row .figure {
+    width: min(36vw, 24vh);
+  }
+
+  .dial.small {
+    width: min(27vw, 19vh);
+  }
+}
+
+/* Very short phones: the placement hint is spoken; on screen it gives way to Start now. */
+@media (max-height: 600px) and (orientation: portrait) {
+  .workout[data-phase='intro'] .ov-sub {
+    display: none;
   }
 }
 
