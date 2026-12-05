@@ -9,6 +9,9 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -55,6 +58,43 @@ class Coach(context: Context) : Cues {
         }
     }
 
+    private val estonian = Locale("et", "EE")
+    private var wantEstonian = false
+
+    /**
+     * True when the voice speaks Estonian: the app is in Estonian and the watch has an Estonian voice.
+     * Otherwise the voice stays in English, as on the phone, so an English voice never reads Estonian.
+     */
+    var speaksEstonian by mutableStateOf(false)
+        private set
+
+    /** Follows the app's language; called whenever it may have changed. */
+    fun useLanguage(et: Boolean) {
+        if (et == wantEstonian) return
+        wantEstonian = et
+        applyLanguage()
+    }
+
+    private fun localeFor(tts: TextToSpeech): Locale =
+        if (wantEstonian && runCatching { tts.isLanguageAvailable(estonian) >= TextToSpeech.LANG_AVAILABLE }.getOrDefault(false)) estonian
+        else Locale.US
+
+    private fun applyLanguage() {
+        if (liveReady) runCatching { live.language = localeFor(live) }
+        if (rendererReady) {
+            val locale = localeFor(renderer)
+            val changed = runCatching { renderer.voice?.locale?.language != locale.language }.getOrDefault(true)
+            if (changed) {
+                // Phrases queued for the other language would be rendered in the wrong voice: drop them.
+                // The home screen asks for the new language's phrases straight after.
+                runCatching { renderer.stop() }
+                queued.clear()
+            }
+            runCatching { renderer.language = locale }
+            speaksEstonian = locale == estonian
+        }
+    }
+
     /** Speaks immediately; only used for phrases that have no file yet. */
     private lateinit var live: TextToSpeech
     private var liveReady = false
@@ -69,10 +109,8 @@ class Coach(context: Context) : Cues {
         live = TextToSpeech(app) { status ->
             liveReady = status == TextToSpeech.SUCCESS
             if (liveReady) {
-                runCatching {
-                    live.language = Locale.US
-                    live.setAudioAttributes(speechAttributes)
-                }
+                runCatching { live.setAudioAttributes(speechAttributes) }
+                applyLanguage()
                 pendingSay?.let { say(it) }
             }
             pendingSay = null
@@ -80,10 +118,8 @@ class Coach(context: Context) : Cues {
         renderer = TextToSpeech(app) { status ->
             rendererReady = status == TextToSpeech.SUCCESS
             if (rendererReady) {
-                runCatching {
-                    renderer.language = Locale.US
-                    renderer.setOnUtteranceProgressListener(renderListener)
-                }
+                runCatching { renderer.setOnUtteranceProgressListener(renderListener) }
+                applyLanguage()
                 prepare(pendingRender)
             }
             pendingRender = emptyList()

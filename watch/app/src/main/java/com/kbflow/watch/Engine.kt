@@ -13,29 +13,34 @@ interface Cues {
     fun stepDone()
 }
 
-fun introPhrase(round: Int, firstOfRound: Boolean, step: Step): String =
-    (if (firstOfRound) "Round $round. " else "") + "${step.exercise.title}, ${step.reps} reps"
+/**
+ * The spoken phrases. `et` is the voice's language: Estonian only when the watch has an Estonian voice
+ * (Coach.speaksEstonian), so an English voice never reads Estonian; otherwise English, as on the phone.
+ */
+fun introPhrase(round: Int, firstOfRound: Boolean, step: Step, et: Boolean = false): String =
+    if (et) (if (firstOfRound) "Seeria $round. " else "") + "${step.exercise.label(true)}, ${repsText(step.reps, true)}"
+    else (if (firstOfRound) "Round $round. " else "") + "${step.exercise.title}, ${step.reps} reps"
 
 /** One phrase, not two: a new phrase cuts off the one playing. */
-fun roundDonePhrase(round: Int): String = "Round $round complete. Rest."
+fun roundDonePhrase(round: Int, et: Boolean = false): String = if (et) "Seeria $round tehtud. Puhkus." else "Round $round complete. Rest."
 /** Every exercise in the round was skipped: it does not count and the workout stops there (DESIGN.md, Today). */
-fun roundSkippedPhrase(round: Int): String = "Round $round skipped."
-const val COMPLETE_PHRASE = "Workout complete. How hard was it?"
-const val ENDED_PHRASE = "Workout ended. How hard was it?"
+fun roundSkippedPhrase(round: Int, et: Boolean = false): String = if (et) "Seeria $round jäi vahele." else "Round $round skipped."
+fun completePhrase(et: Boolean = false): String = if (et) "Treening tehtud. Kui raske oli?" else "Workout complete. How hard was it?"
+fun endedPhrase(et: Boolean = false): String = if (et) "Treening lõpetatud. Kui raske oli?" else "Workout ended. How hard was it?"
 
 /** Everything a workout with these settings can say, so the voice can be rendered ahead of time. */
-fun workoutPhrases(steps: List<Step>, rounds: Int): List<String> {
+fun workoutPhrases(steps: List<Step>, rounds: Int, et: Boolean = false): List<String> {
     val on = steps.filter { it.enabled }
     if (on.isEmpty()) return emptyList()
     return buildList {
         // One round beyond the plan covers "one more round".
-        for (round in 1..rounds + 1) add(introPhrase(round, true, on[0]))
-        on.drop(1).forEach { add(introPhrase(1, false, it)) }
-        for (round in 1..rounds) add(roundDonePhrase(round))
+        for (round in 1..rounds + 1) add(introPhrase(round, true, on[0], et))
+        on.drop(1).forEach { add(introPhrase(1, false, it, et)) }
+        for (round in 1..rounds) add(roundDonePhrase(round, et))
         // One round beyond the plan covers a skipped "one more round".
-        for (round in 1..rounds + 1) add(roundSkippedPhrase(round))
-        add(COMPLETE_PHRASE)
-        add(ENDED_PHRASE)
+        for (round in 1..rounds + 1) add(roundSkippedPhrase(round, et))
+        add(completePhrase(et))
+        add(endedPhrase(et))
     }
 }
 
@@ -54,6 +59,8 @@ class WorkoutEngine(
     private val restSec: Int,
     private val delaySec: Int,
     private val cues: Cues,
+    /** Speak in Estonian (see introPhrase). */
+    private val voiceEt: Boolean = false,
 ) {
     val steps: List<Step> = steps.filter { it.enabled }
     var rounds = rounds
@@ -101,7 +108,7 @@ class WorkoutEngine(
         stepIdx = index
         reps = 0
         setTimer(delaySec * 1000L)
-        cues.say(introPhrase(round, index == 0, step))
+        cues.say(introPhrase(round, index == 0, step, voiceEt))
     }
 
     fun tick(dtMs: Long) {
@@ -157,7 +164,7 @@ class WorkoutEngine(
             skippedRound = true
             paused = false
             phase = Phase.RATING
-            cues.say(roundSkippedPhrase(round))
+            cues.say(roundSkippedPhrase(round, voiceEt))
             return
         }
         roundsDone++
@@ -167,7 +174,7 @@ class WorkoutEngine(
             // Rest starts by itself: the watch is on a wrist mid-workout, not in a hand (DESIGN.md, Keep).
             phase = Phase.REST
             setTimer(restSec * 1000L)
-            cues.say(roundDonePhrase(round))
+            cues.say(roundDonePhrase(round, voiceEt))
         }
     }
 
@@ -201,6 +208,6 @@ class WorkoutEngine(
     fun finish() {
         paused = false
         phase = Phase.RATING
-        cues.say(if (complete) COMPLETE_PHRASE else ENDED_PHRASE)
+        cues.say(if (complete) completePhrase(voiceEt) else endedPhrase(voiceEt))
     }
 }

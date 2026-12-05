@@ -112,6 +112,7 @@ fun Pill(
     height: Dp = 40.dp,
     /** Grey with an orange edge: the main act on a screen where filled orange belongs elsewhere (Resume, Go). */
     edge: Boolean = false,
+    textSize: TextUnit = 13.sp,
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(50)
@@ -125,7 +126,7 @@ fun Pill(
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Label(text, size = 13.sp, color = if (primary) Dash.background else if (danger) Dash.red else Dash.cream)
+        Label(text, size = textSize, color = if (primary) Dash.background else if (danger) Dash.red else Dash.cream)
     }
 }
 

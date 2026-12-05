@@ -62,6 +62,9 @@ private enum class Screen { HOME, WORKOUT, LINK, CODE, ENTRY, REC }
 fun App(store: Store, coach: Coach) {
     var screen by remember { mutableStateOf(Screen.HOME) }
     var config by remember { mutableStateOf(store.loadConfig()) }
+    // The language follows the phone (synced with the config); the voice follows when it can.
+    I18n.use(config.language)
+    LaunchedEffect(I18n.et) { coach.useLanguage(I18n.et) }
     var log by remember { mutableStateOf(store.loadLog()) }
     var editingId by remember { mutableStateOf<String?>(null) }
 
@@ -89,7 +92,7 @@ fun App(store: Store, coach: Coach) {
                         }
                         syncNote = ""
                     }
-                    .onFailure { syncNote = "sync failed" }
+                    .onFailure { syncNote = tr("sync failed") }
                 syncing = false
             }
         }
@@ -106,10 +109,10 @@ fun App(store: Store, coach: Coach) {
     val syncStatus = when {
         client == null -> null
         !linked -> ""
-        syncing -> "syncing"
+        syncing -> tr("syncing")
         syncNote.isNotEmpty() -> syncNote
-        client.lastSync > 0 -> "synced ${clock.format(Date(client.lastSync))}"
-        else -> "not synced yet"
+        client.lastSync > 0 -> syncedText(clock.format(Date(client.lastSync)))
+        else -> tr("not synced yet")
     }
 
     Box(Modifier.fillMaxSize().background(Dash.background)) {
@@ -146,7 +149,7 @@ fun App(store: Store, coach: Coach) {
                 error = linkError,
                 onSubmit = { code ->
                     if (client != null) {
-                        linkError = "checking"
+                        linkError = tr("checking")
                         scope.launch {
                             val ok = withContext(Dispatchers.IO) { runCatching { client.join(code) }.getOrDefault(false) }
                             if (ok) {
@@ -154,7 +157,7 @@ fun App(store: Store, coach: Coach) {
                                 screen = Screen.HOME
                                 runSync()
                             } else {
-                                linkError = "wrong or expired code"
+                                linkError = tr("wrong or expired code")
                             }
                         }
                     }
@@ -209,14 +212,14 @@ private fun CodeFace(client: SyncClient, onBack: () -> Unit) {
     }
     BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Label("on the phone: Join with a code", size = 9.sp, maxLines = 2)
+        Label(tr("on the phone: Join with a code"), size = 9.sp, maxLines = 2)
         when {
-            failed -> Label("no connection, try again", size = 10.sp, color = Dash.orange)
+            failed -> Label(tr("no connection, try again"), size = 10.sp, color = Dash.orange)
             code == null -> Label("…", size = 12.sp)
             else -> Digits(code ?: "", 22.sp, color = Dash.orange)
         }
-        Label("valid 10 minutes", size = 9.sp)
-        Pill("Done", Modifier.padding(top = 8.dp).fillMaxWidth(), height = 34.dp, onClick = onBack)
+        Label(tr("valid 10 minutes"), size = 9.sp)
+        Pill(tr("Done"), Modifier.padding(top = 8.dp).fillMaxWidth(), height = 34.dp, onClick = onBack)
     }
 }
 
@@ -233,7 +236,7 @@ private fun LinkFace(error: String, onSubmit: (String) -> Unit, onBack: () -> Un
     }
     BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Label(error.ifEmpty { "code from phone" }, size = 9.sp, color = if (error.isEmpty()) Dash.muted else Dash.orange)
+        Label(error.ifEmpty { tr("code from phone") }, size = 9.sp, color = if (error.isEmpty()) Dash.muted else Dash.orange)
         Digits(code.padEnd(6, '·'), 20.sp, color = Dash.orange)
         for (row in listOf("123", "456", "789", "<0>")) {
             Row(Modifier.padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -250,15 +253,18 @@ private fun LinkFace(error: String, onSubmit: (String) -> Unit, onBack: () -> Un
     }
 }
 
+/** Two pills in a row on the lower part of the round face: Estonian words run longer, so a size smaller. */
+private val compactPill get() = if (I18n.et) 11.sp else 13.sp
+
 /** One log entry: change the rating or delete it. */
 @Composable
 private fun EntryFace(entry: LogEntry, onRate: (Int) -> Unit, onDelete: () -> Unit, onBack: () -> Unit) {
     var confirmDelete by remember { mutableStateOf(false) }
-    val dateFormat = remember { SimpleDateFormat("EEE d MMM", Locale.getDefault()) }
+    val dateFormat = remember { SimpleDateFormat(shortDatePattern(), I18n.locale) }
     BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Label(dateFormat.format(Date(entry.at)), size = 11.sp, color = Dash.orange)
-        Label("${entry.rounds}/${entry.plannedRounds} rounds · ${entry.reps} reps", size = 9.sp)
+        Label(roundsRepsText(entry.rounds, entry.plannedRounds, entry.reps), size = 9.sp, maxLines = 2)
         for (row in 0..1) {
             Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (col in 1..3) {
@@ -268,8 +274,8 @@ private fun EntryFace(entry: LogEntry, onRate: (Int) -> Unit, onDelete: () -> Un
             }
         }
         Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Pill("Back", height = 30.dp, onClick = onBack)
-            Pill(if (confirmDelete) "Sure?" else "Delete", danger = true, height = 30.dp) {
+            Pill(tr("Back"), height = 30.dp, textSize = compactPill, onClick = onBack)
+            Pill(tr(if (confirmDelete) "Sure?" else "Delete"), danger = true, height = 30.dp, textSize = compactPill) {
                 if (confirmDelete) onDelete()
                 confirmDelete = true
             }
@@ -301,7 +307,8 @@ private fun HomeScreen(
     val today = doneToday(log, now)
     val canStart = config.steps.any { it.enabled }
     // Render the voice lines for this workout while the watch is idle on this screen.
-    val phrases = remember(config) { workoutPhrases(config.steps, config.rounds) }
+    val voiceEt = coach.speaksEstonian
+    val phrases = remember(config, voiceEt) { workoutPhrases(config.steps, config.rounds, voiceEt) }
     LaunchedEffect(phrases) {
         delay(1500) // let a burst of setting changes settle first
         coach.prepare(phrases)
@@ -318,7 +325,7 @@ private fun HomeScreen(
         }
     }
     val voiceReady = voice.first >= voice.second
-    val dateFormat = remember { SimpleDateFormat("EEE d MMM", Locale.getDefault()) }
+    val dateFormat = remember { SimpleDateFormat(shortDatePattern(), I18n.locale) }
     val context = LocalContext.current
     val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?" }
 
@@ -335,9 +342,9 @@ private fun HomeScreen(
                 Digits(streak.toString(), 30.sp, color = Dash.orange)
                 Spacer(Modifier.width(8.dp))
                 Column {
-                    Label(if (streak == 1) "week at ${config.weekGoal} days" else "weeks at ${config.weekGoal} days", size = 10.sp)
+                    Label(streakText(streak, config.weekGoal), size = 10.sp)
                     Label(
-                        if (today) "done today" else "this week $thisWeek/${config.weekGoal}",
+                        if (today) tr("done today") else thisWeekText(thisWeek, config.weekGoal),
                         size = 10.sp,
                         color = if (today) Dash.lume else Dash.muted,
                     )
@@ -346,43 +353,43 @@ private fun HomeScreen(
         }
         if (shouldSuggestRound(log, config.rounds, config.sequenceId)) {
             item {
-                Pill("Easy ×$EASY_RUN — go to ${config.rounds + 1} rounds", Modifier.fillMaxWidth()) {
+                Pill(moreRoundsText(config.rounds + 1), Modifier.fillMaxWidth()) {
                     onConfig(config.copy(rounds = config.rounds + 1))
                 }
             }
         }
         item {
-            Pill("Start", Modifier.fillMaxWidth(), primary = voiceReady, height = 52.dp) { if (canStart) onStart() }
+            Pill(tr("Start"), Modifier.fillMaxWidth(), primary = voiceReady, height = 52.dp) { if (canStart) onStart() }
         }
         item {
             Label(
-                if (voiceReady) "voice ready" else "preparing voice ${voice.first}/${voice.second} · wait for buzz",
+                if (voiceReady) tr("voice ready") else preparingVoiceText(voice.first, voice.second),
                 size = 9.sp,
                 color = if (voiceReady) Dash.orange else Dash.muted,
                 maxLines = 2,
             )
         }
         item {
-            StepperRow("rounds", config.rounds.toString(),
+            StepperRow(tr("rounds"), config.rounds.toString(),
                 onMinus = { onConfig(config.copy(rounds = (config.rounds - 1).coerceAtLeast(1))) },
                 onPlus = { onConfig(config.copy(rounds = (config.rounds + 1).coerceAtMost(30))) })
         }
         item {
-            StepperRow("rest", formatTime(config.restSec),
+            StepperRow(tr("rest"), formatTime(config.restSec),
                 onMinus = { onConfig(config.copy(restSec = (config.restSec - 15).coerceAtLeast(30))) },
                 onPlus = { onConfig(config.copy(restSec = (config.restSec + 15).coerceAtMost(300))) })
         }
         item {
-            StepperRow("preview", "${config.delaySec}s",
+            StepperRow(tr("preview"), "${config.delaySec}s",
                 onMinus = { onConfig(config.copy(delaySec = (config.delaySec - 1).coerceAtLeast(3))) },
                 onPlus = { onConfig(config.copy(delaySec = (config.delaySec + 1).coerceAtMost(10))) })
         }
         item {
-            Pill(if (config.sensor) "Sensor counting on" else "Sensor counting off", Modifier.fillMaxWidth(), height = 34.dp) {
+            Pill(tr(if (config.sensor) "Sensor counting on" else "Sensor counting off"), Modifier.fillMaxWidth(), height = 34.dp) {
                 onConfig(config.copy(sensor = !config.sensor))
             }
         }
-        item { Label("exercises · tap to skip", Modifier.padding(top = 6.dp), size = 9.sp) }
+        item { Label(tr("exercises · tap to skip"), Modifier.padding(top = 6.dp), size = 9.sp, maxLines = 2) }
         items(config.steps.size) { index ->
             val step = config.steps[index]
             ExerciseRow(step) {
@@ -390,29 +397,30 @@ private fun HomeScreen(
             }
         }
         if (syncStatus != null) {
-            item { Label("phone sync", Modifier.padding(top = 6.dp), size = 9.sp) }
+            item { Label(tr("phone sync"), Modifier.padding(top = 6.dp), size = 9.sp) }
             if (syncStatus.isEmpty()) {
-                item { Pill("Link phone", Modifier.fillMaxWidth(), onClick = onLink) }
+                item { Pill(tr("Link phone"), Modifier.fillMaxWidth(), onClick = onLink) }
             } else {
                 item { Pill(syncStatus, Modifier.fillMaxWidth(), height = 34.dp, onClick = onSync) }
                 // A new phone joins this watch's log with this code (the old phone may be gone).
-                item { Pill("Link a new phone", Modifier.fillMaxWidth(), height = 34.dp, onClick = onShowCode) }
+                item { Pill(tr("Link a new phone"), Modifier.fillMaxWidth(), height = 34.dp, onClick = onShowCode) }
             }
         }
         if (syncStatus != null) {
             item { Pill("Record motion", Modifier.fillMaxWidth(), height = 34.dp, onClick = onRecord) }
         }
-        item { Label("log · tap to edit", Modifier.padding(top = 6.dp), size = 9.sp) }
+        item { Label(tr("log · tap to edit"), Modifier.padding(top = 6.dp), size = 9.sp, maxLines = 2) }
         if (log.isEmpty()) {
-            item { Label("no workouts yet", size = 10.sp) }
+            item { Label(tr("no workouts yet"), size = 10.sp) }
         }
-        item { Label("build $version", Modifier.padding(top = 6.dp), size = 8.sp) }
+        item { Label(buildText(version), Modifier.padding(top = 6.dp), size = 8.sp) }
         items(log.takeLast(7).reversed()) { entry ->
             Column(Modifier.fillMaxWidth().clickable { onEntry(entry.id) }.padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Label(dateFormat.format(Date(entry.at)) + if (entry.source == "phone") " · phone" else "", size = 10.sp, color = Dash.cream)
+                Label(dateFormat.format(Date(entry.at)) + if (entry.source == "phone") " · " + tr("phone") else "", size = 10.sp, color = Dash.cream)
                 Label(
-                    "${entry.rounds}/${entry.plannedRounds} rounds · ${entry.reps} reps · " + (entry.difficulty?.let { "$it/6" } ?: "–"),
+                    roundsRepsText(entry.rounds, entry.plannedRounds, entry.reps) + " · " + (entry.difficulty?.let { "$it/6" } ?: "–"),
                     size = 9.sp,
+                    maxLines = 2,
                 )
             }
         }
@@ -434,8 +442,8 @@ private fun ExerciseRow(step: Step, onToggle: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Digits(step.reps.toString(), 14.sp, Modifier.width(24.dp), color = if (step.enabled) Dash.orange else Dash.dim)
-        Label(step.exercise.title, Modifier.weight(1f), size = 11.sp, color = if (step.enabled) Dash.cream else Dash.muted)
-        Label(if (step.enabled) "on" else "skip", size = 9.sp, color = if (step.enabled) Dash.orange else Dash.muted)
+        Label(step.exercise.label(), Modifier.weight(1f), size = 11.sp, color = if (step.enabled) Dash.cream else Dash.muted)
+        Label(tr(if (step.enabled) "on" else "skip"), size = 9.sp, color = if (step.enabled) Dash.orange else Dash.muted)
     }
 }
 
@@ -443,7 +451,7 @@ private fun ExerciseRow(step: Step, onToggle: () -> Unit) {
 
 @Composable
 private fun WorkoutScreen(config: Config, coach: Coach, onFinish: (LogEntry?) -> Unit) {
-    val engine = remember { WorkoutEngine(config.steps, config.rounds, config.restSec, config.delaySec, coach).also { it.start() } }
+    val engine = remember { WorkoutEngine(config.steps, config.rounds, config.restSec, config.delaySec, coach, coach.speaksEstonian).also { it.start() } }
     // The engine is plain Kotlin; this counter makes Compose redraw after each tick or action.
     var frame by remember { mutableIntStateOf(0) }
     val act: (() -> Unit) -> Unit = { block ->
@@ -534,7 +542,7 @@ private fun WorkoutScreen(config: Config, coach: Coach, onFinish: (LogEntry?) ->
     val phase = engine.phase
     val seconds = ((engine.timerMs + 999) / 1000).toInt()
     val fraction = engine.timerMs.toFloat() / engine.timerTotalMs
-    val position = "R${engine.round}/${engine.rounds} · ${engine.stepIdx + 1}/${engine.steps.size}"
+    val position = positionText(engine.round, engine.rounds, engine.stepIdx + 1, engine.steps.size)
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         when (phase) {
@@ -573,7 +581,7 @@ private fun IntroFace(step: Step, seconds: Int, fraction: Float, position: Strin
     ) {
         TimerGauge(fraction, Modifier.fillMaxSize())
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Label(step.exercise.title, Modifier.width(130.dp), size = 12.sp, color = Dash.orange, maxLines = 2)
+            Label(step.exercise.label(), Modifier.width(130.dp), size = 12.sp, color = Dash.orange, maxLines = 2)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StickFigure(step.exercise, Modifier.size(78.dp))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -581,7 +589,7 @@ private fun IntroFace(step: Step, seconds: Int, fraction: Float, position: Strin
                     Label("× ${step.reps}", size = 13.sp, color = Dash.cream)
                 }
             }
-            Label("tap to start", size = 8.sp)
+            Label(tr("tap to start"), size = 8.sp)
         }
         Label(position, Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), size = 9.sp)
     }
@@ -595,10 +603,10 @@ private fun ActiveFace(step: Step, reps: Int, done: Boolean, position: String, s
     ) {
         RepGauge(reps, step.reps, Modifier.fillMaxSize())
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Label(step.exercise.title, Modifier.width(120.dp), size = 11.sp, color = Dash.orange, maxLines = 2)
+            Label(step.exercise.label(), Modifier.width(120.dp), size = 11.sp, color = Dash.orange, maxLines = 2)
             Digits(reps.toString(), 70.sp, color = if (done) Dash.orange else Dash.cream)
-            Label("of ${step.reps}", size = 12.sp, color = Dash.cream)
-            Label(if (sensor) "sensor counts · tap +1" else "tap +1 · hold menu", Modifier.padding(top = 2.dp), size = 8.sp, color = if (sensor) Dash.orange else Dash.muted)
+            Label(ofRepsText(step.reps), size = 12.sp, color = Dash.cream)
+            Label(tr(if (sensor) "sensor counts · tap +1" else "tap +1 · hold menu"), Modifier.padding(top = 2.dp), size = 8.sp, color = if (sensor) Dash.orange else Dash.muted)
         }
         Label(position, Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), size = 9.sp)
     }
@@ -609,17 +617,17 @@ private fun RestFace(seconds: Int, fraction: Float, nextRound: Int, rounds: Int,
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         TimerGauge(fraction, Modifier.fillMaxSize())
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Label("rest", size = 12.sp, color = Dash.orange)
+            Label(tr("rest"), size = 12.sp, color = Dash.orange)
             Digits(formatTime(seconds), 44.sp)
-            Label("next: round $nextRound/$rounds", size = 9.sp)
+            Label(nextRoundText(nextRound, rounds), size = 9.sp)
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Pill("+30s", height = 34.dp, onClick = onMore)
+                Pill(plusSecondsText(30), height = 34.dp, onClick = onMore)
                 // Grey with an orange edge, like Start now on the phone's rest screen.
-                Pill("Go", edge = true, height = 34.dp, onClick = onGo)
+                Pill(tr("Go"), edge = true, height = 34.dp, onClick = onGo)
             }
             // Finish used to sit on the round-done screen, which is gone now that rest starts by itself.
             // Cream with a grey edge, never red: ending is a choice, not a danger (DESIGN.md, Rest).
-            Pill("Finish", Modifier.padding(top = 4.dp), height = 30.dp, onClick = onFinish)
+            Pill(tr("Finish"), Modifier.padding(top = 4.dp), height = 30.dp, onClick = onFinish)
         }
     }
 }
@@ -632,15 +640,15 @@ private fun RatingFace(
     // Nothing counted: nothing to rate or log. Restart the skipped round, or leave.
     if (reps == 0) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Label(if (skippedRound != null) "round $skippedRound skipped" else "nothing counted", size = 11.sp, color = Dash.muted)
-            Label("not logged", size = 9.sp)
-            if (skippedRound != null) Pill("Restart round", edge = true, height = 34.dp, onClick = onRestart)
-            Pill("Leave", height = 30.dp, onClick = onSkip)
+            Label(if (skippedRound != null) roundSkippedText(skippedRound) else tr("nothing counted"), size = 11.sp, color = Dash.muted)
+            Label(tr("not logged"), size = 9.sp)
+            if (skippedRound != null) Pill(tr("Restart round"), edge = true, height = 34.dp, onClick = onRestart)
+            Pill(tr("Leave"), height = 30.dp, onClick = onSkip)
         }
         return
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Label(if (skippedRound != null) "round $skippedRound skipped · how hard?" else "how hard?  1 easy · 6 max", size = 9.sp, color = Dash.orange)
+        Label(if (skippedRound != null) roundSkippedRateText(skippedRound) else tr("how hard?  1 easy · 6 max"), size = 9.sp, color = Dash.orange, maxLines = 2)
         for (row in 0..1) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (col in 1..3) {
@@ -649,11 +657,11 @@ private fun RatingFace(
                 }
             }
         }
-        Label("$roundsDone/$rounds rounds · $reps reps", size = 9.sp)
+        Label(roundsRepsText(roundsDone, rounds, reps), size = 9.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             // After a skipped round the offer is to do that round, not to add one.
-            if (skippedRound != null) Pill("Restart", height = 28.dp, onClick = onRestart) else Pill("+1 round", height = 28.dp, onClick = onMore)
-            Pill("Skip", height = 28.dp, onClick = onSkip)
+            if (skippedRound != null) Pill(tr("Restart"), height = 28.dp, textSize = compactPill, onClick = onRestart) else Pill(tr("+1 round"), height = 28.dp, textSize = compactPill, onClick = onMore)
+            Pill(tr("Skip"), height = 28.dp, textSize = compactPill, onClick = onSkip)
         }
     }
 }
@@ -666,11 +674,11 @@ private fun MenuFace(phase: Phase, onResume: () -> Unit, onSkip: () -> Unit, onD
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Label("paused", size = 11.sp, color = Dash.orange)
-            Pill("Resume", Modifier.fillMaxWidth(), edge = true, onClick = onResume)
-            if (phase == Phase.ACTIVE) Pill("Done", Modifier.fillMaxWidth(), onClick = onDone)
-            if (phase == Phase.ACTIVE || phase == Phase.INTRO) Pill("Skip exercise", Modifier.fillMaxWidth(), onClick = onSkip)
-            Pill("End workout", Modifier.fillMaxWidth(), onClick = onEnd)
+            Label(tr("paused"), size = 11.sp, color = Dash.orange)
+            Pill(tr("Resume"), Modifier.fillMaxWidth(), edge = true, onClick = onResume)
+            if (phase == Phase.ACTIVE) Pill(tr("Done"), Modifier.fillMaxWidth(), onClick = onDone)
+            if (phase == Phase.ACTIVE || phase == Phase.INTRO) Pill(tr("Skip exercise"), Modifier.fillMaxWidth(), onClick = onSkip)
+            Pill(tr("End workout"), Modifier.fillMaxWidth(), onClick = onEnd)
         }
     }
 }

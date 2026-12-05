@@ -39,6 +39,8 @@ data class Config(
     val sensor: Boolean = true,
     /** Training days a week the user aims for; set on the phone and synced. */
     val weekGoal: Int = DEFAULT_WEEK_GOAL,
+    /** The phone's language, "en" or "et", synced; null until then (the watch's own language). */
+    val language: String? = null,
 )
 
 /** One finished workout. Field names match the phone app's log. */
@@ -108,6 +110,9 @@ fun shouldSuggestRound(log: List<LogEntry>, currentRounds: Int, sequenceId: Stri
     }
 }
 
+/** "en" or "et" from a config JSON; anything else is no choice. */
+fun language(o: JSONObject): String? = o.optString("language").takeIf { it == "en" || it == "et" }
+
 fun formatTime(totalSec: Int): String = "%d:%02d".format(totalSec / 60, totalSec % 60)
 
 /** Settings and the workout log, kept on the watch. */
@@ -126,6 +131,7 @@ class Store(private val context: Context) {
             o.optString("sequenceId", "default"), o.optString("sequenceName", "Kettlebell Flow"),
             o.optBoolean("sensor", true),
             o.optInt("weekGoal", DEFAULT_WEEK_GOAL).coerceIn(1, 7),
+            language(o),
         )
     }.getOrDefault(Config())
 
@@ -134,6 +140,7 @@ class Store(private val context: Context) {
         c.steps.forEach { steps.put(JSONObject().put("exercise", it.exercise.id).put("reps", it.reps).put("enabled", it.enabled)) }
         val o = JSONObject().put("steps", steps).put("rounds", c.rounds).put("restSec", c.restSec).put("delaySec", c.delaySec)
             .put("sequenceId", c.sequenceId).put("sequenceName", c.sequenceName).put("sensor", c.sensor).put("weekGoal", c.weekGoal)
+        c.language?.let { o.put("language", it) }
         prefs.edit().putString("config", o.toString()).apply()
     }
 

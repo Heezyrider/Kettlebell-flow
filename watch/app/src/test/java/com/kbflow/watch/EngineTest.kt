@@ -105,6 +105,18 @@ class EngineTest {
     }
 
     @Test
+    fun `speaks Estonian when the voice can, with the right case after numbers`() {
+        val et = WorkoutEngine(steps, 2, restSec = 60, delaySec = 5, cues = cues, voiceEt = true).also { it.start() }
+        assertEquals("Seeria 1. Sõudmine, 2 kordust", cues.said.last())
+        et.begin(); et.addRep(); et.skip(); et.skip()
+        assertEquals("Seeria 1 tehtud. Puhkus.", cues.said.last())
+        assertEquals("Kiik, 1 kordus", introPhrase(1, false, Step(Exercise.SWINGS, 1), et = true))
+        et.nextRound(); et.finish()
+        val known = workoutPhrases(steps, 2, et = true)
+        assertEquals(emptyList<String>(), cues.said.filter { it !in known })
+    }
+
+    @Test
     fun `a round with every exercise skipped does not count and offers a restart`() {
         val e = engine()
         e.skip(); e.skip()

@@ -1,4 +1,4 @@
-import { dateText, locale, resolveLang, setLang, shortDay, t, workoutLine } from './i18n';
+import { dateText, getLang, locale, resolveLang, setLang, shortDay, t, workoutLine } from './i18n';
 import './style.css';
 import { audioPrefs } from './audio';
 import { clear, commitToast, confirmButton, h, ratingScale, stepper, undoToast } from './dom';
@@ -135,6 +135,8 @@ function configForWatch(): unknown {
     delaySec: settings.delaySec,
     // Training days a week: the watch counts its weekly runs against the same goal.
     weekGoal: settings.weekGoal,
+    // The watch speaks and shows the phone's language.
+    language: getLang(),
     // The watch runs the same next workout: exercises turned off, or skipped for this workout, are left out.
     steps: seq.steps.map((s, i) => ({ exercise: s.exercise, reps: s.reps, enabled: s.enabled !== false && !skips.has(i) })),
   };
@@ -1096,6 +1098,7 @@ function renderSetup(): void {
                 saveSettings(settings);
                 setLang(resolveLang(settings.language));
                 renderSetup();
+                syncSoon();
               },
             },
             h('option', { value: 'auto', selected: (settings.language ?? 'auto') === 'auto' }, t('Automatic')),

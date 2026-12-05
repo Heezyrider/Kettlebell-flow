@@ -175,7 +175,7 @@ export const ET: Record<string, Entry> = {
     'See kood on vale või aegunud. Loo teises seadmes uus kood ja proovi uuesti.',
   'Joining…': 'Liitun…',
   'Join with a code': 'Liitu koodiga',
-  'On the watch: Link phone, then enter': 'Kellas vali „Link phone“ ja sisesta',
+  'On the watch: Link phone, then enter': 'Kellas vali „Seo telefon“ (inglise keeles „Link phone“) ja sisesta',
   'Valid for 10 minutes, one use. Disappears once the watch has used it.': 'Kehtib 10 minutit ja ühe korra. Kaob, kui kell on seda kasutanud.',
   'Hide code': 'Peida kood',
   'Syncing…': 'Sünkroonin…',
@@ -184,7 +184,7 @@ export const ET: Record<string, Entry> = {
   'Turn off': 'Lülita välja',
   'Tap again to turn off. The log stays.': 'Puuduta uuesti, et välja lülitada. Logi jääb alles.',
   'Code from the watch (Link a new phone)? Enter it here to join its log.':
-    'Kas kell näitab koodi („Link a new phone“)? Sisesta see siia, et kella logiga liituda.',
+    'Kas kell näitab koodi („Seo uus telefon“)? Sisesta see siia, et kella logiga liituda.',
   'Turning on…': 'Lülitan sisse…',
   'Turn on sync': 'Lülita sünkroonimine sisse',
 
