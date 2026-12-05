@@ -1,13 +1,13 @@
 /**
  * Estonian. Keys are the English source text (see i18n.ts). Written as natural Estonian, not word for word:
- * after a number other than 1 the noun takes the partitive singular ("5 kordust", "3 ringi"), and "x of y"
+ * after a number other than 1 the noun takes the partitive singular ("5 kordust", "3 seeriat"), and "x of y"
  * is written with the elative on the number ("2 päeva 4-st"). Quotation marks are Estonian („…“).
  */
 import type { Entry, Params } from './i18n';
 
 const pl = (n: unknown, one: string, other: string): string => (Number(n) === 1 ? one : other);
 const reps = (n: unknown): string => `${n} ${pl(n, 'kordus', 'kordust')}`;
-const rounds = (n: unknown): string => `${n} ${pl(n, 'ring', 'ringi')}`;
+const rounds = (n: unknown): string => `${n} ${pl(n, 'seeria', 'seeriat')}`;
 const days = (n: unknown): string => `${n} ${pl(n, 'päev', 'päeva')}`;
 const weeks = (n: unknown): string => `${n} ${pl(n, 'nädal', 'nädalat')}`;
 const workouts = (n: unknown): string => `${n} ${pl(n, 'treening', 'treeningut')}`;
@@ -34,7 +34,7 @@ export const ET: Record<string, Entry> = {
   '{n} rounds': (p: Params) => rounds(p.n),
   '{n} reps': (p: Params) => reps(p.n),
   'reps (caption)': (p: Params) => pl(p.n, 'kordus', 'kordust'),
-  'rounds (caption)': (p: Params) => pl(p.n, 'ring', 'ringi'),
+  'rounds (caption)': (p: Params) => pl(p.n, 'seeria', 'seeriat'),
   'days (caption)': (p: Params) => pl(p.n, 'päev', 'päeva'),
   '{n} of {total} rounds': (p: Params) => `${rounds(p.n)} ${p.total}-st`,
   '{n} of {total} days': (p: Params) => `${days(p.n)} ${p.total}-st`,
@@ -57,7 +57,7 @@ export const ET: Record<string, Entry> = {
   'Pull the crown out for the {n} rounds left.': (p: Params) => `Tõmba kroon välja, et teha järelejäänud ${rounds(p.n)}.`,
   'New marks: {list}': (p: Params) => `${String(p.count) === '1' ? 'Uus saavutus' : 'Uued saavutused'}: ${p.list}`,
   'Your last {n} workouts felt easy. Go to {r} rounds? ': (p: Params) => `Viimased ${workouts(p.n)} tundusid kerged. Kas proovid ${rounds(p.r)}? `,
-  'Add a round': 'Lisa ring',
+  'Add a round': 'Lisa seeria',
   'Not now': 'Mitte praegu',
   'Prop the phone 2–3 m away at hip height, so your whole body is in the picture, head to feet. Turn the volume up.':
     'Aseta telefon 2–3 m kaugusele puusade kõrgusele, nii et kogu keha oleks pealaest jalatallani pildil. Keera heli valjemaks.',
@@ -73,9 +73,9 @@ export const ET: Record<string, Entry> = {
   'You can also tap the dial to skip.': 'Vahele jätta saab ka sihverplaati puudutades.',
   'Reps: 1 to 99.': 'Kordusi saab olla 1 kuni 99.',
   'Set to 99, the most per exercise.': 'Seatud 99-le – rohkem ühe harjutuse kohta ei saa.',
-  'Rounds, rest and sequence': 'Ringid, puhkus ja kava',
-  Rounds: 'Ringid',
-  'Rest between rounds': 'Puhkus ringide vahel',
+  'Rounds, rest and sequence': 'Seeriad, puhkus ja kava',
+  Rounds: 'Seeriad',
+  'Rest between rounds': 'Puhkus seeriate vahel',
   'Countdown before each exercise': 'Loendus enne iga harjutust',
   Sequence: 'Kava',
   'New sequence': 'Uus kava',
@@ -84,7 +84,7 @@ export const ET: Record<string, Entry> = {
   'Every exercise is skipped. Turn one on in Edit sequence.': 'Kõik harjutused on vahele jäetud. Lülita mõni sisse jaotises „Muuda kava“.',
   '{name}, {reps}, in the next workout': '{name}, {reps}, järgmises treeningus',
   '{name}, {reps}, skipped in the next workout': '{name}, {reps}, järgmises treeningus vahele jäetud',
-  'per round': 'ringis',
+  'per round': 'seerias',
   rest: 'puhkus',
   'skipped once': 'korra vahele',
   'back in': 'jälle sees',
@@ -94,7 +94,7 @@ export const ET: Record<string, Entry> = {
   'Camera or Tap': 'Kaamera või käsitsi',
   'Camera: the phone counts your reps.': 'Kaamera: telefon loeb su kordused ise.',
   'Set it 2–3 m away at hip height, your whole body in the picture.': 'Pane telefon 2–3 m kaugusele puusade kõrgusele, nii et kogu keha oleks pildil.',
-  'Tap: press +1 for each rep, or Done when the set is done.': 'Käsitsi: vajuta pärast iga kordust +1 või seeria lõpus „Valmis“.',
+  'Tap: press +1 for each rep, or Done when the set is done.': 'Käsitsi: vajuta pärast iga kordust +1 või harjutuse lõpus „Valmis“.',
   'Choose per exercise in Edit sequence. +1 always works.': 'Iga harjutuse jaoks saab valida jaotises „Muuda kava“. +1 töötab alati.',
   'Press START on the dial to begin.': 'Alustamiseks vajuta sihverplaadil START.',
   'Tap an exercise, in the list or on the dial, to skip it in the next workout only.':
@@ -102,14 +102,14 @@ export const ET: Record<string, Entry> = {
   'Tap a number to change the reps. Edit sequence turns an exercise off for good.':
     'Korduste muutmiseks puuduta numbrit. Jaotises „Muuda kava“ saab harjutuse jäädavalt välja lülitada.',
   'After a partial day the crown has a notch: pull it outward to do only the rounds left.':
-    'Kui päev jäi pooleli, on kroonil sälk: tõmba kroon välja, et teha ainult järelejäänud ringid.',
+    'Kui päev jäi pooleli, on kroonil sälk: tõmba kroon välja, et teha ainult järelejäänud seeriad.',
   'During a workout': 'Treeningu ajal',
   'Pale frame: counting. Orange: get into position. Red: the camera cannot see all of you.':
     'Hele raam: loendab. Oranž: võta algasend. Punane: kaamera ei näe sind tervenisti.',
-  'Rest starts by itself after each round.': 'Puhkus algab pärast iga ringi iseenesest.',
+  'Rest starts by itself after each round.': 'Puhkus algab pärast iga seeriat iseenesest.',
   'Skip, End workout and deleting a workout can be undone for 5 seconds.':
     'Harjutuse vahelejätmist, treeningu lõpetamist ja treeningu kustutamist saab 5 sekundi jooksul tagasi võtta.',
-  'A day counts once a round is finished.': 'Päev läheb arvesse, kui vähemalt üks ring on tehtud.',
+  'A day counts once a round is finished.': 'Päev läheb arvesse, kui vähemalt üks seeria on tehtud.',
   'A week counts when it reaches your training days a week; rest days never break your run.':
     'Nädal läheb arvesse, kui selles on nii palju treeningpäevi, kui oled eesmärgiks seadnud; puhkepäevad järjestikuste nädalate rida ei katkesta.',
   'Year dial: a tick per day (raised = trained, orange = best day), an inner ring of weekly reps.':
@@ -127,7 +127,7 @@ export const ET: Record<string, Entry> = {
   'Show all {n}': 'Näita kõiki ({n})',
   'Deleted {date}': 'Kustutatud: {date}',
   'How hard was it?': 'Kui raske oli?',
-  'Rounds done': 'Tehtud ringe',
+  'Rounds done': 'Tehtud seeriaid',
   'Reps per exercise': 'Kordused harjutuste kaupa',
   'Edit reps per exercise': 'Muuda kordusi harjutuste kaupa',
   Date: 'Kuupäev',
@@ -151,7 +151,7 @@ export const ET: Record<string, Entry> = {
   Back: 'Tagasi',
   'Mirror front camera': 'Peegelda eesmise kaamera pilti',
   'Voice announcements': 'Häälteated',
-  Beeps: 'Piiksud',
+  Beeps: 'Helisignaalid',
   'Training days a week': 'Treeningpäevi nädalas',
   'A week counts towards your weeks in a row when it reaches this many training days. Rest days never break it.':
     'Nädal läheb järjestikuste nädalate hulka, kui selles on vähemalt nii palju treeningpäevi. Puhkepäevad seda rida ei katkesta.',
@@ -205,13 +205,13 @@ export const ET: Record<string, Entry> = {
   'No camera was found on this device.': 'Selles seadmes kaamerat ei leitud.',
   'The camera did not start. Close other apps that use it and try again, or count by hand.':
     'Kaamera ei käivitunud. Sulge teised rakendused, mis seda kasutavad, ja proovi uuesti või loenda käsitsi.',
-  'Round {n} of {total}': 'Ring {n}/{total}',
+  'Round {n} of {total}': 'Seeria {n}/{total}',
   'Exercise {n} of {total}': 'Harjutus {n}/{total}',
   'of {n}': '/ {n}',
-  'Round {n}. ': 'Ring {n}. ',
+  'Round {n}. ': 'Seeria {n}. ',
   '{name}, {reps}.': '{name}, {reps}.',
   'Starts in {n} s': 'Algab {n} s pärast',
-  'Round {n} of {total}, exercise {i} of {count}': 'Ring {n}/{total}, harjutus {i}/{count}',
+  'Round {n} of {total}, exercise {i} of {count}': 'Seeria {n}/{total}, harjutus {i}/{count}',
   'The camera counts. {hint}': 'Kaamera loendab. {hint}',
   'Tap +1 for each rep, or Done. Change reps under Pause.': 'Vajuta pärast iga kordust +1 või „Valmis“. Kordusi saab muuta pausi ajal.',
   'Then: {name}': 'Seejärel: {name}',
@@ -231,9 +231,9 @@ export const ET: Record<string, Entry> = {
   'Skipped {name}': 'Vahele jäetud: {name}',
   'Workout ended': 'Treening lõpetatud',
   'Workout not logged': 'Treeningut ei salvestatud',
-  'Round {n} complete. Rest {time}.': 'Ring {n} tehtud. Puhkus {time}.',
+  'Round {n} complete. Rest {time}.': 'Seeria {n} tehtud. Puhkus {time}.',
   Rest: 'Puhkus',
-  'Round {n} of {total} starts by itself': 'Ring {n}/{total} algab iseenesest',
+  'Round {n} of {total} starts by itself': 'Seeria {n}/{total} algab iseenesest',
   'Next: {name} × {reps}': 'Järgmine: {name} × {reps}',
   'Start now': 'Alusta kohe',
   'End workout': 'Lõpeta treening',
@@ -245,22 +245,22 @@ export const ET: Record<string, Entry> = {
     'Kordusi ei loendatud, seega midagi ei salvestata. Selle säilitamiseks lisa kordused allpool.',
   Leave: 'Lahku',
   'Save without rating': 'Salvesta hindamata',
-  'Round {n} skipped.': 'Ring {n} jäi vahele.',
+  'Round {n} skipped.': 'Seeria {n} jäi vahele.',
   '{n} rounds done.': (p: Params) => `${rounds(p.n)} tehtud.`,
   ' How hard was it?': ' Kui raske oli?',
   'Nothing counted, not logged.': 'Kordusi ei loendatud, treeningut ei salvestatud.',
-  'Restart round {n}': 'Alusta {n}. ringi uuesti',
-  'Resume round {n}': 'Jätka {n}. ringi',
-  'Start round {n}': 'Alusta {n}. ringi',
-  'One more round': 'Veel üks ring',
-  'Every exercise in round {n} was skipped, so it does not count.': '{n}. ringis jäid kõik harjutused vahele, seega see ei lähe arvesse.',
-  'No round finished, so this will not count as a training day.': 'Ükski ring ei saanud tehtud, seega seda ei loeta treeningpäevaks.',
+  'Restart round {n}': 'Alusta {n}. seeriat uuesti',
+  'Resume round {n}': 'Jätka {n}. seeriat',
+  'Start round {n}': 'Alusta {n}. seeriat',
+  'One more round': 'Veel üks seeria',
+  'Every exercise in round {n} was skipped, so it does not count.': '{n}. seerias jäid kõik harjutused vahele, seega see ei lähe arvesse.',
+  'No round finished, so this will not count as a training day.': 'Ükski seeria ei saanud tehtud, seega seda ei loeta treeningpäevaks.',
   'Correct the reps': 'Paranda kordused',
   "Don't log this": 'Ära salvesta',
   'Saved, rated {n}': 'Salvestatud, hinne {n}',
   Saved: 'Salvestatud',
-  'Rest before round {n} of {total}': 'Puhkus enne ringi {n}/{total}',
-  '{name}, round {n} of {total}': '{name}, ring {n}/{total}',
+  'Rest before round {n} of {total}': 'Puhkus enne seeriat {n}/{total}',
+  '{name}, round {n} of {total}': '{name}, seeria {n}/{total}',
   'Now: {name}': 'Praegu: {name}',
   'Next: {name}': 'Järgmisena: {name}',
   Countdown: 'Loendus',
@@ -278,12 +278,12 @@ export const ET: Record<string, Entry> = {
 
   /* ---- exercises ---- */
   Rows: 'Sõudmine',
-  Cleans: 'Rinnalevõtt',
+  Cleans: 'Rinnale tõste',
   Swings: 'Kiik',
-  'Goblet squats': 'Pokaalkükk',
-  'Bicep curls': 'Biitsepsi painutus',
+  'Goblet squats': 'Kükk',
+  'Bicep curls': 'Biitsepsi kõverdused',
   'Tricep extensions': 'Tritsepsi sirutus',
-  Pullovers: 'Pullover',
+  Pullovers: 'Ülepea tõsted',
   'Alternating halos': 'Halo vaheldumisi',
   'Push-ups': 'Kätekõverdus',
   'Side-on to the camera works best.': 'Kõige paremini sobib seista küljega kaamera poole.',
@@ -322,13 +322,13 @@ export const ET: Record<string, Entry> = {
   'weeks at {goal} days': 'nädalat, vähemalt {goal} päeva nädalas',
   'Effort, last 5': 'Pingutus, viimased 5',
   'of 6': '6-st',
-  'all rounds': 'kõik ringid',
+  'all rounds': 'kõik seeriad',
   'best day': 'parim päev',
   today: 'täna',
   ', today': ', täna',
   Week: 'Nädal',
   partial: 'osaliselt',
-  'started, no round finished': 'alustatud, ükski ring pole tehtud',
+  'started, no round finished': 'alustatud, ükski seeria pole tehtud',
   ', best day': ', parim päev',
   'Previous month': 'Eelmine kuu',
   'Next month': 'Järgmine kuu',

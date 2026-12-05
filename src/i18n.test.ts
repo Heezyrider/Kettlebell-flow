@@ -22,12 +22,12 @@ describe('Estonian', () => {
   });
 
   it('puts the noun after a number in the right case', () => {
-    expect(t('{n} rounds', { n: 1 }, 'et')).toBe('1 ring');
-    expect(t('{n} rounds', { n: 5 }, 'et')).toBe('5 ringi');
+    expect(t('{n} rounds', { n: 1 }, 'et')).toBe('1 seeria');
+    expect(t('{n} rounds', { n: 5 }, 'et')).toBe('5 seeriat');
     expect(t('{n} reps', { n: 1 }, 'et')).toBe('1 kordus');
     expect(t('{n} reps', { n: 12 }, 'et')).toBe('12 kordust');
     expect(t('{n} of {total} days', { n: 2, total: 4 }, 'et')).toBe('2 päeva 4-st');
-    expect(t('{n} of {total} rounds', { n: 1, total: 5 }, 'et')).toBe('1 ring 5-st');
+    expect(t('{n} of {total} rounds', { n: 1, total: 5 }, 'et')).toBe('1 seeria 5-st');
   });
 
   it('keeps English plurals right', () => {
