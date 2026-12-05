@@ -1487,10 +1487,6 @@ video.cam {
   display: none;
 }
 
-.workout[data-phase='rest'] .overlay {
-  padding-bottom: calc(1rem + var(--safe-b));
-}
-
 /* The Undo bar's place at the top is always kept, so nothing moves under a finger when the bar leaves. */
 .workout[data-phase='finished'] .overlay {
   padding-bottom: calc(1rem + var(--safe-b));
@@ -1849,12 +1845,12 @@ h2.label {
   margin-top: 0.3em;
   text-align: center;
   white-space: pre;
-  word-spacing: 0.2em;
+  color: var(--muted);
   font-size: max(var(--t-s), calc(var(--dial-size) * 0.07));
   font-variant-numeric: tabular-nums;
   pointer-events: none;
-  font-family: var(--font-display);
-  font-weight: 700;
+  font-family: var(--font-text);
+  font-weight: 600;
   text-shadow: none;
 }
 
@@ -1979,7 +1975,7 @@ h2.ov-title {
 }
 
 /* The Undo bar's place under the buttons is always kept, so nothing moves under a finger when the bar leaves. */
-.workout.workout[data-phase='rest'] .overlay {
+.workout[data-phase='rest'] .overlay {
   padding-bottom: calc(5.5rem + var(--safe-b));
 }
 
@@ -2916,7 +2912,8 @@ select.input {
 
 /* Pause: each sub-dial's name above it, so − / + belong to the dial under its name. */
 .pause-layer .edit-label {
-  white-space: nowrap;
+  text-wrap: balance;
+  max-width: 100%;
   color: var(--muted);
   font-size: var(--t-xs);
   text-align: center;
@@ -3200,6 +3197,21 @@ html {
     font-size: min(var(--t-far), 8vh);
   }
 
+  /* The offer's second line at fine-print size keeps the label narrow, clear of the gauge's arc. */
+  .mode-tag small {
+    font-size: var(--t-xs);
+  }
+
+  /* The intro's Start now sits at the bottom, so the Undo bar above it never lies on it. */
+  .workout[data-phase='intro'] .ov-inner {
+    min-height: 100%;
+    margin-block: 0;
+  }
+
+  .workout[data-phase='intro'] .ov-inner > .btn.primary {
+    margin-top: auto;
+  }
+
   .ov-title.intro {
     font-size: min(var(--t-far-l), 12vh);
   }
@@ -3213,7 +3225,7 @@ html {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-                             screen uses: titles are centred or left, buttons run to the bottom. */
+                                 screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -3228,10 +3240,6 @@ html {
 
   .workout:has(.undo:not([hidden])) .mode-tag {
     bottom: 0.6rem;
-  }
-
-  .workout.workout[data-phase='rest'] .overlay {
-    padding-bottom: 1rem;
   }
 
   /* No button column while loading or when the camera is missing: the message is centred on the whole screen. */
@@ -3325,6 +3333,7 @@ html {
 
   /* With the button column hidden (rest, finish) the content is centred again. */
   .workout[data-phase='rest'] .overlay {
+    padding-bottom: 1rem;
     padding-right: 1rem;
   }
 
@@ -3374,7 +3383,7 @@ html {
   }
 
   /* The left column (heading, gauge, caption) is laid out on its own, pinned to the top: whatever opens
-                             on the right ("Correct the reps", the rating) never moves it. */
+                                 on the right ("Correct the reps", the rating) never moves it. */
   .workout[data-phase='finished'] .ov-inner > .ov-title.finish {
     grid-column: 1;
     grid-row: auto;
@@ -3695,7 +3704,7 @@ html {
   }
 
   /* The gauge sits left of centre, so the "Not in view / Tap here to count by hand" label in the
-         bottom-right corner never lies over its arc or its numbers. */
+             bottom-right corner never lies over its arc or its numbers. */
   .counter {
     left: calc((100% - 132px) * 0.32);
   }
@@ -3788,8 +3797,24 @@ html {
 
 /* Short phones: a slightly smaller dial with less air, so the sequence list starts above the fold. */
 @media (max-height: 700px) and (orientation: portrait) {
+  /* Rest on short phones: a smaller dial and tighter lines, so End workout stays above the Undo bar's place
+       and +30 s and Start now stay on one line each. */
+  .workout[data-phase='rest'] .dial {
+    width: min(66vw, 32vh);
+  }
+
+  .workout[data-phase='rest'] .ov-inner {
+    gap: 0.45rem;
+  }
+
+  .workout[data-phase='rest'] .ov-buttons .btn.big {
+    padding-inline: 0.4rem;
+    white-space: nowrap;
+    font-size: var(--t-m);
+  }
+
   /* Counting: the gauge is sized from the height that is left, so its arc ends stay above the two-line
-         "Not in view / Tap here to count by hand" label, and below the first-workouts guide when it shows. */
+             "Not in view / Tap here to count by hand" label, and below the first-workouts guide when it shows. */
   .counter {
     top: calc(var(--safe-t) + 112px);
     transform: translateX(-50%);
@@ -3813,7 +3838,7 @@ html {
   }
 
   /* The intro fits above the button bar on short phones, also with a two-line exercise name:
-             a smaller figure and dial, less air, and the name capped to the screen's width. */
+                 a smaller figure and dial, less air, and the name capped to the screen's width. */
   .workout[data-phase='intro'] .overlay {
     padding-top: calc(3.2rem + var(--safe-t));
   }
