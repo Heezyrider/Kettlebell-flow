@@ -1846,12 +1846,11 @@ h2.label {
 }
 
 .tally {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(50% + var(--dial-size) * 0.33);
+  margin-top: 0.3em;
   text-align: center;
-  font-size: var(--t-l);
+  white-space: pre;
+  word-spacing: 0.2em;
+  font-size: max(var(--t-s), calc(var(--dial-size) * 0.07));
   font-variant-numeric: tabular-nums;
   pointer-events: none;
   font-family: var(--font-display);
@@ -3122,6 +3121,11 @@ html {
   text-wrap: balance;
 }
 
+/* "Turn all back on" under the list spans the list's full width. */
+.btn.link.restore {
+  margin-right: 0;
+}
+
 /* Pause has no heading on screen: its content starts at the top instead of floating in the middle. */
 .pause-layer .ov-inner {
   margin: 0 auto auto;
@@ -3181,10 +3185,6 @@ html {
     padding-right: 1rem;
   }
 
-  .tally {
-    right: 132px;
-  }
-
   .hud-top {
     right: 132px;
     text-align: center;
@@ -3213,7 +3213,7 @@ html {
   }
 
   /* Landscape: always the top-right corner (left of the button column when it shows), which no
-                         screen uses: titles are centred or left, buttons run to the bottom. */
+                             screen uses: titles are centred or left, buttons run to the bottom. */
   .undo {
     top: calc(0.6rem + var(--safe-t));
     left: auto;
@@ -3374,7 +3374,7 @@ html {
   }
 
   /* The left column (heading, gauge, caption) is laid out on its own, pinned to the top: whatever opens
-                         on the right ("Correct the reps", the rating) never moves it. */
+                             on the right ("Correct the reps", the rating) never moves it. */
   .workout[data-phase='finished'] .ov-inner > .ov-title.finish {
     grid-column: 1;
     grid-row: auto;
@@ -3579,6 +3579,14 @@ html {
   .guide {
     right: 140px;
     top: calc(var(--safe-t) + 5.6rem);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* While the first-workouts guide shows, the gauge sits just below it. */
+  .workout:has(.guide:not([hidden])) .counter {
+    transform: translate(-50%, calc(-54% + 1.3rem));
   }
 
   .pause-layer .stepper-value {
@@ -3658,7 +3666,38 @@ html {
   .screen.tab-progress > .year-wrap {
     position: relative;
     top: auto;
-    margin: 0 auto 1rem;
+    margin: 1rem auto;
+  }
+
+  /* The Progress title scrolls away here: sticky, it would take a quarter of the screen (user choice). */
+  .screen.tab-progress > .topbar {
+    position: static;
+  }
+
+  /* Fold-out steppers wrap under their label instead of running under the tab rail. */
+  .adjust-body .field-row {
+    flex-wrap: wrap;
+    gap: 0.2rem 1rem;
+  }
+
+  .adjust-body .field-row .stepper {
+    margin-left: auto;
+  }
+
+  /* Intro: the hint is spoken here (no room for it on screen), and long names stay clear of the "?". */
+  .workout[data-phase='intro'] .ov-sub {
+    display: none;
+  }
+
+  .ov-title.intro {
+    padding-inline: 3.2rem;
+    font-size: min(var(--t-far-l), 12vh, 5.6vw);
+  }
+
+  /* The gauge sits left of centre, so the "Not in view / Tap here to count by hand" label in the
+         bottom-right corner never lies over its arc or its numbers. */
+  .counter {
+    left: calc((100% - 132px) * 0.32);
   }
 }
 
@@ -3749,13 +3788,32 @@ html {
 
 /* Short phones: a slightly smaller dial with less air, so the sequence list starts above the fold. */
 @media (max-height: 700px) and (orientation: portrait) {
+  /* Counting: the gauge is sized from the height that is left, so its arc ends stay above the two-line
+         "Not in view / Tap here to count by hand" label, and below the first-workouts guide when it shows. */
+  .counter {
+    top: calc(var(--safe-t) + 112px);
+    transform: translateX(-50%);
+  }
+
+  .workout {
+    --dial-size: min(92vw, 58vh, calc((100vh - 315px) / 0.86));
+  }
+
+  .workout:has(.guide:not([hidden])) {
+    --dial-size: min(92vw, 58vh, calc((100vh - 365px) / 0.86));
+  }
+
+  .workout:has(.guide:not([hidden])) .counter {
+    top: calc(var(--safe-t) + 162px);
+  }
+
   .dial-wrap {
     margin: 0.4rem auto 0.2rem;
     width: min(66vw, 19rem);
   }
 
   /* The intro fits above the button bar on short phones, also with a two-line exercise name:
-         a smaller figure and dial, less air, and the name capped to the screen's width. */
+             a smaller figure and dial, less air, and the name capped to the screen's width. */
   .workout[data-phase='intro'] .overlay {
     padding-top: calc(3.2rem + var(--safe-t));
   }

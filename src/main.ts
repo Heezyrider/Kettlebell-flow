@@ -980,7 +980,7 @@ function renderSetup(): void {
           'button',
           {
             type: 'button',
-            class: 'btn link',
+            class: 'btn link restore',
             onclick: () => {
               clearSkips();
               renderSetup();

@@ -88,7 +88,7 @@ export class Workout {
   /** When the offer clock started: the first moment the warning showed (after the grace period). */
   private offerSince: number | null = null;
   /** One line of guidance on the counting screen, first workouts only. */
-  private guide = h('p', { class: 'guide', hidden: true }, 'Pale frame = counting, orange = get into position, red = step back into the picture. +1 always works.');
+  private guide = h('p', { class: 'guide', hidden: true }, 'Pale frame: counting · orange: get in position · red: step back');
   private helpBtn = h('button', { type: 'button', class: 'btn help-btn', 'aria-label': 'How it works', onclick: () => this.openHelp() }, '?');
   private showHelp = false;
   private guided = loadHistory().filter((e) => e.rounds > 0).length < GUIDED_WORKOUTS;
@@ -154,8 +154,8 @@ export class Workout {
       { class: 'workout', 'data-phase': 'loading', tabindex: -1, 'aria-label': 'Workout' },
       this.stage,
       h('div', { class: 'hud-top' }, this.hudRound, this.hudName),
-      h('div', { class: 'counter' }, this.repGauge.el, h('div', { class: 'counter-inner' }, this.repsEl, this.targetEl)),
-      this.tallyEl,
+      // The left/right tally sits inside the gauge, under "OF 5", so it moves with the gauge on every screen.
+      h('div', { class: 'counter' }, this.repGauge.el, h('div', { class: 'counter-inner' }, this.repsEl, this.targetEl, this.tallyEl)),
       this.guide,
       this.modeTag,
       this.helpBtn,
